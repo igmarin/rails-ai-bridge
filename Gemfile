@@ -6,7 +6,7 @@ source 'https://rubygems.org'
 gemspec
 
 group :development, :test do
-  gem 'archspec', '~> 1.3.0'
+  gem 'archspec', '~> 1.3.1'
   gem 'bundler-audit', '~> 0.9'
   gem 'combustion', '~> 1.3'
   gem 'rails', '~> 8.1'
@@ -24,6 +24,7 @@ group :development, :test do
   # Skunk 0.6 conflicts with RubyCritic's path_expander requirement; keep the newest compatible line.
   gem 'skunk', '~> 0.5'
   gem 'sqlite3', '~> 2.9', '>= 2.9.6'
+  gem 'parallel_tests', '~> 5.9.0'
 end
 
 # Mutation testing requires Ruby >= 3.3.
