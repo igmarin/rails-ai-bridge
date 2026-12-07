@@ -41,7 +41,8 @@ committed context files. It does not write to the host database.
 ## Testing
 
 ```bash
-bundle exec rspec           # Run specs
+bundle exec parallel_rspec  # Run specs in parallel (per-worker dummy apps)
+bundle exec rspec           # Sequential fallback
 bundle exec rubocop         # Lint
 ```
 

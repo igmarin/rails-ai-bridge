@@ -4,13 +4,13 @@ require 'spec_helper'
 require_relative '../../../support/real_fixture_app_context'
 
 # Ensure Combustion models are loaded so live exclusion checks see them.
-require_relative '../../../internal/app/models/application_record'
-require_relative '../../../internal/app/models/user'
-require_relative '../../../internal/app/models/post'
-require_relative '../../../internal/app/models/category'
-require_relative '../../../internal/app/models/categorization'
-require_relative '../../../internal/app/models/group'
-require_relative '../../../internal/app/models/membership'
+require File.join(Rails.application.root.to_s, 'app/models/application_record.rb')
+require File.join(Rails.application.root.to_s, 'app/models/user.rb')
+require File.join(Rails.application.root.to_s, 'app/models/post.rb')
+require File.join(Rails.application.root.to_s, 'app/models/category.rb')
+require File.join(Rails.application.root.to_s, 'app/models/categorization.rb')
+require File.join(Rails.application.root.to_s, 'app/models/group.rb')
+require File.join(Rails.application.root.to_s, 'app/models/membership.rb')
 
 # Parity tables for MCP exclusion coverage. When Server::TOOLS or resource
 # templates grow, add the new entry here or this spec fails.

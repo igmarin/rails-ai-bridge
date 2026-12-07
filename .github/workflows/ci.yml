@@ -51,7 +51,7 @@ jobs:
           bundler-cache: true
 
       - name: Run specs
-        run: bundle exec rspec
+        run: bundle exec parallel_rspec
 
       - name: Run RuboCop
         run: bundle exec rubocop --parallel
@@ -100,7 +100,7 @@ jobs:
           bundler-cache: true
 
       - name: Run full suite for quality metrics
-        run: bundle exec rspec
+        run: bundle exec parallel_rspec
 
       - name: Collect quality metrics
         run: |
@@ -179,7 +179,7 @@ jobs:
           bundler-cache: true
 
       - name: Run tests for coverage data
-        run: bundle exec rspec
+        run: bundle exec parallel_rspec
 
       - name: Run Skunk and enforce score threshold
         run: |

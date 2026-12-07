@@ -24,12 +24,12 @@ if test_env_number.nil?
   Combustion.path = 'spec/internal'
 else
   worker_index = test_env_number.empty? ? 1 : Integer(test_env_number)
-  Combustion.path = File.join('spec', "internal-#{worker_index}")
+  # Live under tmp/ (outside the spec/ tree) so parallel_tests file discovery
+  # does not pick up the dummy app's own spec files once per worker.
+  Combustion.path = File.join('tmp', "parallel-internal-#{worker_index}")
   FileUtils.rm_rf(Combustion.path)
+  FileUtils.mkdir_p(File.dirname(Combustion.path))
   FileUtils.cp_r('spec/internal', Combustion.path)
-  # Copies are for booting the app, not spec discovery: drop the dummy app's
-  # own spec files so parallel_tests does not pick them up once per worker.
-  Dir.glob(File.join(Combustion.path, '**/*_spec.rb')).each { |f| FileUtils.rm_f(f) }
 end
 
 Combustion.initialize! :active_record, :action_controller do

@@ -48,11 +48,14 @@ committed context files. It does not write to the host database.
 ## Testing
 
 ```bash
-bundle exec rspec           # Run specs
+bundle exec parallel_rspec  # Run specs in parallel (per-worker dummy apps under tmp/)
+bundle exec rspec           # Sequential fallback (uses the shared spec/internal app)
 bundle exec rubocop         # Lint
 ```
 
-Uses combustion gem for testing Rails engine behavior in isolation.
+Uses combustion gem for testing Rails engine behavior in isolation. Each
+parallel worker boots its own copy of the dummy app under `tmp/` (never the
+shared `spec/internal`), so concurrent workers never share files.
 
 ## Conventions
 

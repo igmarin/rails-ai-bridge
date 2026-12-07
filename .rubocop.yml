@@ -10,6 +10,7 @@ AllCops:
     - "vendor/**/*"
     - "spec/internal/**/*"
     - "spec/internal-*/**/*" # per-worker dummy app copies from parallel_tests
+    - "tmp/parallel-internal-*/**/*" # per-worker dummy app copies (parallel_tests)
     - "gemfiles/**/*"
     - ".mutant.yml"
     # Generated/rails-boilerplate demo files (rails new, db/schema.rb, bin/,
