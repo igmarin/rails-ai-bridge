@@ -17,7 +17,7 @@ require 'fileutils'
 # when parallel workers write fixture files, e.g. db/migrate or app/models).
 # TEST_ENV_NUMBER is '' for the first worker and '2','3',... afterwards; a
 # serial run (no TEST_ENV_NUMBER) keeps the shared spec/internal path.
-test_env_number = ENV['TEST_ENV_NUMBER']
+test_env_number = ENV.fetch('TEST_ENV_NUMBER', nil)
 worker_index = nil
 if test_env_number.nil?
   # Resolve the dummy app under project ./spec/internal (gem default "/spec/internal" is an absolute path).
@@ -27,6 +27,9 @@ else
   Combustion.path = File.join('spec', "internal-#{worker_index}")
   FileUtils.rm_rf(Combustion.path)
   FileUtils.cp_r('spec/internal', Combustion.path)
+  # Copies are for booting the app, not spec discovery: drop the dummy app's
+  # own spec files so parallel_tests does not pick them up once per worker.
+  Dir.glob(File.join(Combustion.path, '**/*_spec.rb')).each { |f| FileUtils.rm_f(f) }
 end
 
 Combustion.initialize! :active_record, :action_controller do

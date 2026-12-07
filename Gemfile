@@ -9,6 +9,7 @@ group :development, :test do
   gem 'archspec', '~> 1.3.1'
   gem 'bundler-audit', '~> 0.9'
   gem 'combustion', '~> 1.3'
+  gem 'parallel_tests', '~> 5.9.0'
   gem 'rails', '~> 8.1'
   # RubyCritic 4.12.0 requires Reek ~> 6.5.0, < 7.0.
   gem 'reek', '~> 6.5.0'
@@ -24,7 +25,6 @@ group :development, :test do
   # Skunk 0.6 conflicts with RubyCritic's path_expander requirement; keep the newest compatible line.
   gem 'skunk', '~> 0.5'
   gem 'sqlite3', '~> 2.9', '>= 2.9.6'
-  gem 'parallel_tests', '~> 5.9.0'
 end
 
 # Mutation testing requires Ruby >= 3.3.
