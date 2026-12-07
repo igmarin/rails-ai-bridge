@@ -24,9 +24,8 @@ module RailsAiBridge
   class Service
     class << self
       # Class-level entry point that creates an instance and calls it.
+      # Positional and keyword arguments are forwarded verbatim to initialize.
       #
-      # @param args [Array] positional arguments passed to initialize
-      # @param kwargs [Hash] keyword arguments passed to initialize
       # @return [Service::Result] result from the service call
       def call(*, **)
         new(*, **).call

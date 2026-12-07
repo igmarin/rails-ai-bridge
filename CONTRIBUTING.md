@@ -60,10 +60,16 @@ lib/rails_ai_bridge/
 ## Running Tests
 
 ```bash
-bundle exec rspec              # Full test suite
+ bundle exec parallel_rspec     # Full test suite (excludes :perf examples when PERF is unset) (parallel workers, per-worker dummy apps)
+ bundle exec rspec              # Full test suite (excludes :perf examples when PERF is unset) (sequential, uses spec/internal)
 bundle exec rspec spec/lib/    # Just lib specs
 bundle exec rubocop --parallel # Lint check
 ```
+
+Parallel runs give each worker its own copy of the dummy app under `tmp/` (a
+`spec/internal` copy is made per worker), so concurrent workers never share
+files. The perf job stays sequential (`bundle exec rspec --tag perf`) because
+it asserts wall-clock budgets.
 
 ## Pull Request Process
 

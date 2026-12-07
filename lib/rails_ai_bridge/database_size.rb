@@ -26,8 +26,7 @@ module RailsAiBridge
       @context = context
     end
 
-    # @param row_count [Integer, Float, String, nil] approximate row count,
-    #   precomputed safe label, or numeric string
+    # Delegates to {DatabaseSize.bucket}.
     # @return [String, nil] safe size bucket label
     delegate :bucket, to: :class
 

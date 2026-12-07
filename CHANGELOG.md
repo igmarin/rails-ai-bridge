@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.
+
 ## [5.5.0] - 2026-11-20
 
 ### Added

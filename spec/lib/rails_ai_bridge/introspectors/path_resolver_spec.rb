@@ -226,4 +226,141 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
       )
     end
   end
+
+  describe 'ConfiguredPathsError (private helper)' do
+    let(:configured_paths_error) { described_class.const_get(:ConfiguredPathsError) }
+
+    it 're-raises the original error in development' do
+      error = StandardError.new('boom')
+      allow(Rails).to receive(:env).and_return(double('env', development?: true))
+
+      expect { configured_paths_error.new('app/models', error).fallback }.to raise_error(error)
+    end
+
+    it 'logs and returns an empty list outside development' do
+      error = StandardError.new('boom')
+      allow(Rails).to receive(:env).and_return(double('env', development?: false))
+      allow(Rails.logger).to receive(:error)
+
+      expect(configured_paths_error.new('app/models', error).fallback).to eq([])
+      expect(Rails.logger).to have_received(:error).with(%r{failed to read path "app/models"})
+    end
+
+    it 'returns an empty list when the logger is nil' do
+      error = StandardError.new('boom')
+      allow(Rails).to receive_messages(env: double('env', development?: false), logger: nil)
+
+      expect(configured_paths_error.new('app/models', error).fallback).to eq([])
+    end
+
+    it 'returns an empty list when Rails is not defined' do
+      error = StandardError.new('boom')
+      stub_const('Rails', nil)
+
+      expect(configured_paths_error.new('app/models', error).fallback).to eq([])
+    end
+  end
+
+  context 'when a configured path returns a value that is not an array' do
+    let(:app) do
+      double(
+        'Rails::Application',
+        root: fixture[:root],
+        paths: paths_registry
+      )
+    end
+    let(:paths_registry) do
+      double('Rails paths').tap do |registry|
+        allow(registry).to receive(:[]).with('app/models').and_return('app/models')
+      end
+    end
+
+    it 'treats the value as a single relative path' do
+      expect(resolver.directories_for('app/models')).to eq([fixture[:root].join('app/models').to_s])
+    end
+  end
+
+  context 'when a resolved directory does not exist' do
+    it 'returns no files from glob_for' do
+      expect(resolver.glob_for('app/controllers', '**/*.rb')).to eq([])
+    end
+
+    it 'returns no files from files_for' do
+      expect(resolver.files_for('app/controllers', extension: 'rb')).to eq([])
+    end
+  end
+
+  context 'when logical_file_path is given a path outside any configured directory' do
+    it 'returns the root-relative path for paths within the app root' do
+      expect(resolver.logical_file_path(fixture[:root].join('lib/models/user.rb'), logical_path: 'app/models')).to eq(
+        'lib/models/user.rb'
+      )
+    end
+
+    it 'returns the basename for paths outside the app root' do
+      expect(resolver.logical_file_path('/tmp/outside/user.rb', logical_path: 'app/models')).to eq('user.rb')
+    end
+  end
+
+  context 'when max_files_per_path is nil' do
+    around do |example|
+      original = RailsAiBridge.configuration.max_files_per_path
+      RailsAiBridge.configuration.max_files_per_path = nil
+      example.run
+    ensure
+      RailsAiBridge.configuration.max_files_per_path = original
+    end
+
+    it 'falls back to the default of 2000' do
+      expect(resolver.send(:max_files_per_path)).to eq(2000)
+      expect(resolver.files_for('app/models', extension: 'rb').size).to eq(1)
+    end
+  end
+
+  context 'when RailsAiBridge.configuration is nil' do
+    it 'falls back to the default of 2000' do
+      allow(RailsAiBridge).to receive(:configuration).and_return(nil)
+
+      expect(resolver.send(:max_files_per_path)).to eq(2000)
+      expect(resolver.files_for('app/models', extension: 'rb').size).to eq(1)
+    end
+  end
+
+  describe 'real_root_for (private helper)' do
+    it 'returns nil when the root does not exist' do
+      expect(resolver.send(:real_root_for, fixture[:root].join('nope').to_s)).to be_nil
+    end
+
+    it 'returns nil when File.realpath raises ENOENT' do
+      allow(File).to receive(:exist?).and_return(true)
+      allow(File).to receive(:realpath).and_raise(Errno::ENOENT)
+      begin
+        expect(resolver.send(:real_root_for, fixture[:root].to_s)).to be_nil
+      ensure
+        allow(File).to receive(:exist?).and_call_original
+        allow(File).to receive(:realpath).and_call_original
+      end
+    end
+  end
+
+  describe 'path_inside_real_root? (private helper)' do
+    it 'returns false when the root does not exist' do
+      expect(
+        resolver.send(:path_inside_real_root?, '/tmp/x', fixture[:root].join('nope').to_s)
+      ).to be false
+    end
+  end
+
+  describe 'contained_existing_path? (private helper)' do
+    it 'returns false when File.realpath raises ENOENT' do
+      allow(File).to receive(:exist?).and_return(true)
+      allow(File).to receive(:realpath).and_raise(Errno::ENOENT)
+      begin
+        expect(resolver.send(:contained_existing_path?, fixture[:root].to_s, fixture[:root].to_s)).to be false
+      ensure
+        allow(File).to receive(:exist?).and_call_original
+        allow(File).to receive(:realpath).and_call_original
+      end
+    end
+  end
 end

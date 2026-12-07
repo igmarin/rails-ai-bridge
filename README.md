@@ -462,8 +462,9 @@ The docs are layered so new users do not need to read everything at once.
 ```bash
 git clone https://github.com/igmarin/rails-ai-bridge.git
 cd rails-ai-bridge && bundle install
-bundle exec rspec       # runs the full suite
-bundle exec rubocop     # lint
+bundle exec parallel_rspec # runs the full suite in parallel workers
+bundle exec rspec          # sequential fallback
+bundle exec rubocop        # lint
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide: adding introspectors, adding MCP tools, code style rules, PR process, and the maintainer release checklist.

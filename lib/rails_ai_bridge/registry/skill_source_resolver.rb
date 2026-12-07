@@ -59,7 +59,7 @@ module RailsAiBridge
     class DefaultGitRunner
       include GitRunner
 
-      # @param timeout [Integer] seconds before a git operation is forcibly interrupted
+      # Seconds before a git operation is forcibly interrupted.
       attr_reader :timeout
 
       def initialize(timeout: 30)

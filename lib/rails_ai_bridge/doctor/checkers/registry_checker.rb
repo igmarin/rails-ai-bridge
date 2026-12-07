@@ -227,7 +227,7 @@ module RailsAiBridge
           )
         end
 
-        # @param name [String] provider name
+        # @param _name [String] provider name (unused; kept for call-site symmetry)
         # @param provider [ContextProviderDefinition]
         # @return [ContextProviderClient::Result]
         def probe_provider(_name, provider)

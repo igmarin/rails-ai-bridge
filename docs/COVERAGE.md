@@ -11,6 +11,7 @@ COVERAGE=1 bundle exec rspec
 ```
 
 The v5 release floor is **90% line coverage and 90% branch coverage**. Both floors are enforced in CI via SimpleCov (`spec/spec_helper.rb`) on every full-suite run.
+The dummy Rails app the specs boot is excluded from the measurement (the shared `spec/internal` app in serial runs, and each parallel worker's copy under `tmp/parallel-internal-*`), so the floor applies to the gem's own code and serial and parallel runs report over the same file universe.
 
 ## RuboCop
 

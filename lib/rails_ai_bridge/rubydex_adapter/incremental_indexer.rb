@@ -23,7 +23,7 @@ module RailsAiBridge
       # Entry point that creates an instance and dispatches the operation.
       #
       # @param operation [Symbol] +:build+ or +:reindex+
-      # @param options [Hash] forwarded to {#call}
+      # Keyword arguments are forwarded to {#call}.
       # @return [Service::Result]
       def self.call(operation, **)
         new.call(operation, **)

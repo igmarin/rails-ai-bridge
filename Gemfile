@@ -6,9 +6,10 @@ source 'https://rubygems.org'
 gemspec
 
 group :development, :test do
-  gem 'archspec', '~> 1.3.0'
+  gem 'archspec', '~> 1.3.1'
   gem 'bundler-audit', '~> 0.9'
   gem 'combustion', '~> 1.3'
+  gem 'parallel_tests', '~> 5.9.0'
   gem 'rails', '~> 8.1'
   # RubyCritic 4.12.0 requires Reek ~> 6.5.0, < 7.0.
   gem 'reek', '~> 6.5.0'
