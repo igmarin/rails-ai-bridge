@@ -5,6 +5,10 @@ SimpleCov.start do
   enable_coverage :branch
   minimum_coverage line: 90, branch: 90 if (ENV['CI'] || ENV.fetch('COVERAGE', nil)) && !ENV['PERF']
   skip 'spec'
+  # Per-worker dummy app copies live under tmp/, so they escape the skip above;
+  # unskipped they accumulate in coverage/.resultset.json and trigger SimpleCov's
+  # "don't exist on this filesystem" warnings in runs that merge stale entries.
+  skip(%r{tmp/parallel-internal-\d+})
 end
 
 require_relative 'reek_helper'
