@@ -312,6 +312,7 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
     end
 
     it 'falls back to the default of 2000' do
+      expect(resolver.send(:max_files_per_path)).to eq(2000)
       expect(resolver.files_for('app/models', extension: 'rb').size).to eq(1)
     end
   end
@@ -320,6 +321,7 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
     it 'falls back to the default of 2000' do
       allow(RailsAiBridge).to receive(:configuration).and_return(nil)
 
+      expect(resolver.send(:max_files_per_path)).to eq(2000)
       expect(resolver.files_for('app/models', extension: 'rb').size).to eq(1)
     end
   end
