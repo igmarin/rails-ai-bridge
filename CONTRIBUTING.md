@@ -60,8 +60,8 @@ lib/rails_ai_bridge/
 ## Running Tests
 
 ```bash
-bundle exec parallel_rspec     # Full test suite (parallel workers, per-worker dummy apps)
-bundle exec rspec              # Full test suite (sequential, uses spec/internal)
+ bundle exec parallel_rspec     # Full test suite (excludes :perf examples when PERF is unset) (parallel workers, per-worker dummy apps)
+ bundle exec rspec              # Full test suite (excludes :perf examples when PERF is unset) (sequential, uses spec/internal)
 bundle exec rspec spec/lib/    # Just lib specs
 bundle exec rubocop --parallel # Lint check
 ```

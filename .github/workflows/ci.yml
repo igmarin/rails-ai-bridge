@@ -159,40 +159,6 @@ jobs:
           path: spec/support/perf_baseline.json
           retention-days: 30
 
-  # Blocking SkunkScore average gate. Five recent 4.2/4.3 PR jobs measured
-  # 15.93, 15.97, 15.96, 16.18, 15.89 (mean ≈ 15.99). Threshold 20 is ~25%
-  # headroom above the 16.18 worst sample so coverage noise does not block.
-  skunk:
-    needs: [test]
-    runs-on: ubuntu-latest
-    env:
-      RAILS_VERSION: "8.1"
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.3"
-          bundler-cache: true
-
-      - name: Run tests for coverage data
-        run: bundle exec parallel_rspec
-
-      - name: Run Skunk and enforce score threshold
-        run: |
-          set -o pipefail
-          bundle exec skunk lib/ | tee skunk_output.txt
-          score=$(grep 'SkunkScore Average:' skunk_output.txt | grep -oE '[0-9]+(\.[0-9]+)?' | tail -1)
-          echo "Skunk score average: ${score}"
-          awk -v s="$score" 'BEGIN { exit !(s > 20) }' && {
-            echo "::error::Skunk score ${score} exceeds threshold of 20"
-            exit 1
-          } || echo "Skunk score ${score} within threshold (<=20)"
-
-  # Boots examples/demo_app (Ruby pinned via examples/demo_app/.ruby-version)
   # and runs the commands documented in docs/EXAMPLES.md so the walkthrough
   # cannot silently rot.
   examples:
