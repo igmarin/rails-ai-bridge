@@ -155,10 +155,6 @@ module RailsAiBridge
       #   +MCP::Client::HTTP+ delegates connection to Faraday; this factory installs a
       #   custom adapter that connects to the approved address while preserving the
       #   original Host header and TLS SNI.
-      # @param addresses [Array<String>] policy-validated IP addresses. The MCP
-      #   SDK's +MCP::Client::HTTP+ delegates connection to Faraday; this factory
-      #   installs a custom adapter that connects to the approved address while
-      #   preserving the original Host header and TLS SNI.
       # @param headers [Hash]
       # @return [MCP::Client] configured MCP client
       def self.default_transport_factory(uri, addresses, headers)

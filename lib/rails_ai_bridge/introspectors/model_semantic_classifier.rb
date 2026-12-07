@@ -37,12 +37,6 @@ module RailsAiBridge
         names
       end
 
-      # @param core_model_names [Array<String, Symbol>] from {Configuration#core_models}
-      ##
-      # Initialize the classifier with configured core and through-join model names.
-      # @param [Array<String>, Set<String>] core_model_names - Model class names treated as core entities;
-      #   entries are converted to strings and stored as a Set.
-      ##
       # Initialize the classifier with configured core and through model names.
       # @param [Array<String>] core_model_names - Names of models considered core; entries are converted to strings and stored as a Set.
       # @param [Set<String>, Array<String>] through_model_names - Model class names identified as
@@ -53,13 +47,6 @@ module RailsAiBridge
         @through = through_model_names.to_set(&:to_s)
       end
 
-      # @param model [Class] ActiveRecord model
-      ##
-      # Classifies an ActiveRecord model into a semantic tier for downstream semantic context.
-      # @param [Class] model - The ActiveRecord model class to classify.
-      # @return [Hash{Symbol => String}] A hash with keys:
-      #   - :tier => one of "core_entity", "pure_join", "rich_join", or "supporting".
-      ##
       # Classifies an ActiveRecord model into a semantic tier and provides a machine-oriented reason code.
       # @param [Class] model - The ActiveRecord model class to classify.
       # @return [Hash] A hash with :tier and :reason keys. On unexpected errors,
@@ -105,9 +92,6 @@ module RailsAiBridge
 
       ##
       # Determine the tier for a model that has additional (payload) columns.
-      # @param [Boolean] is_through - Whether the model is recognized as a `has_many :through` join model.
-      # @param [Integer] belongs_count - Number of `belongs_to` associations declared on the model.
-      ##
       # Classifies a model that has payload columns as either a rich join or a supporting model.
       # @param [Boolean] is_through - Whether the model is recognized as a `through` join model.
       # @param [Integer] belongs_count - Number of `belongs_to` associations on the model.
@@ -120,11 +104,6 @@ module RailsAiBridge
         end
       end
 
-      ##
-      # Build a formatted classification hash with stringified tier name and reason.
-      # @param [Symbol,String] name - The tier identifier (e.g., :core_entity, :pure_join).
-      # @param [String] reason - Machine-oriented reason code explaining the classification.
-      ##
       # Build a tier result hash for classification.
       # @param [#to_s] name - The tier identifier; will be converted to a string.
       # @param [String] reason - Explanation for why the tier was assigned.
@@ -133,10 +112,6 @@ module RailsAiBridge
         { tier: name.to_s, reason: reason }
       end
 
-      ##
-      # Retrieve column names for the given model as strings.
-      # @param [Class] model - An ActiveRecord model class or instance that responds to `column_names`.
-      ##
       # Return the model's column names as strings, or an empty array if they cannot be read.
       # @param [Class] model - An ActiveRecord model class (or any object responding to `column_names`).
       # @return [Array<String>] Column names converted to strings; returns an empty array if reading `column_names` raises an error.
@@ -146,12 +121,6 @@ module RailsAiBridge
         []
       end
 
-      ##
-      # Determine which metadata column names are present for a given model.
-      # Checks the BASE_METADATA list, the model's inheritance column, and "lock_version" against the provided column names.
-      # @param [Class] model - The ActiveRecord model class whose inheritance column may be included.
-      # @param [Array<String>] column_names - The list of column names available on the model.
-      ##
       # Collects the metadata column names present in the given column list.
       # Includes BASE_METADATA entries found in `column_names`, the model's
       # `inheritance_column` if present, and `"lock_version"` if present.

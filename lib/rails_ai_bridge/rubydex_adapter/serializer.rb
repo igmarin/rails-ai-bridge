@@ -74,8 +74,8 @@ module RailsAiBridge
       end
 
       # Determines the type of a rubydex declaration.
+      # Delegates to {.declaration_type}.
       #
-      # @param decl [Object] rubydex declaration
       # @return [String]
       delegate :declaration_type, to: :class
 

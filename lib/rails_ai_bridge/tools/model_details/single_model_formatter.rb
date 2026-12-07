@@ -13,9 +13,6 @@ module RailsAiBridge
           serialize store delegations delegate_missing_to
         ].freeze
 
-        # @param name [String] model class name
-        # @param data [Hash] model payload from {Introspectors::ModelIntrospector}
-        ##
         # Create a formatter for a single model using the provided introspection data.
         # @param [String] name - The model's class name.
         # @param [Hash] data - Introspection hash containing model details (table, associations, validations,
