@@ -188,6 +188,62 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
     end
   end
 
+  describe 'ai:bridge:check (#376)' do
+    def stub_check(stale: [], missing: [])
+      checker = instance_double(RailsAiBridge::Doctor::StaleContextFiles,
+                                call: RailsAiBridge::Doctor::StaleContextFiles::Result.new(stale: stale, missing: missing))
+      allow(RailsAiBridge::Doctor::StaleContextFiles).to receive(:new).and_return(checker)
+    end
+
+    it 'exits 0 and says so when every file is fresh' do
+      stub_check
+
+      expect { rake['ai:bridge:check'].invoke }.to output(/AI bridge files are up to date/).to_stdout
+    end
+
+    it 'prints stale and missing paths and exits 1' do
+      stub_check(stale: ['CLAUDE.md'], missing: ['AGENTS.md'])
+
+      expect do
+        expect { rake['ai:bridge:check'].invoke }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
+      end.to output(/CLAUDE\.md \(stale\).*AGENTS\.md \(missing\)/m).to_stdout
+    end
+
+    context 'with real generation into a fixture output dir' do
+      around do |example|
+        original = RailsAiBridge.configuration.output_dir
+        RailsAiBridge.configuration.output_dir = Dir.mktmpdir('bridge-check-rake-')
+        example.run
+      ensure
+        FileUtils.rm_rf(RailsAiBridge.configuration.output_dir)
+        RailsAiBridge.configuration.output_dir = original
+        RailsAiBridge::ContextProvider.reset!
+      end
+
+      before { allow(RailsAiBridge).to receive(:generate_context).and_call_original }
+
+      it 'exits 1 on a stale (empty) fixture' do
+        expect do
+          expect { rake['ai:bridge:check'].invoke }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
+        end.to output(/CLAUDE\.md \(missing\)/).to_stdout
+      end
+
+      it 'exits 0 on a freshly generated fixture' do
+        RailsAiBridge.generate_context(format: :all, split_rules: true)
+        RailsAiBridge::ContextProvider.reset!
+
+        expect { rake['ai:bridge:check'].invoke }.to output(/up to date/).to_stdout
+      end
+    end
+
+    it 'never writes files' do
+      stub_check
+
+      expect { rake['ai:bridge:check'].invoke }.to output.to_stdout
+      expect(RailsAiBridge).not_to have_received(:generate_context)
+    end
+  end
+
   describe 'ai:doctor' do
     it 'runs diagnostic checks' do
       doctor_result = { score: 100, checks: [double(name: 'Check1', message: 'OK', status: :pass, fix: nil)] }
