@@ -137,16 +137,39 @@ module RailsAiBridge
         (data.is_a?(Hash) && data[:semantic_tier].presence) || 'supporting'
       end
 
-      # Returns the appropriate test command string for this app's test framework.
+      # Test command per framework value reported by the tests introspector.
+      TEST_COMMANDS = { 'rspec' => 'bundle exec rspec', 'minitest' => 'bin/rails test' }.freeze
+
+      # Hint used instead of a guessed command when the framework is unknown.
+      UNKNOWN_TEST_COMMAND_HINT = 'confirm the command via `rails_get_test_info`'
+
+      # Returns the test command for this app's test framework.
       # Reads +context[:tests][:framework]+ (value returned by the tests introspector:
-      # "rspec" or "minitest"). Falls back to +"bundle exec rspec"+ when the key is
-      # absent, nil, or contains an unrecognised value.
+      # "rspec", "minitest" or "unknown"). Returns +nil+ when the key is absent, nil,
+      # or unrecognised, so callers never guess RSpec for a non-RSpec app.
       #
       # @param context [Hash] full introspection hash
-      # @return [String] copy-pastable test command
+      # @return [String, nil] copy-pastable test command, or +nil+ when unknown
       def test_command(context)
-        framework = context.dig(:tests, :framework).to_s.strip.downcase
-        framework == 'minitest' ? 'bin/rails test' : 'bundle exec rspec'
+        TEST_COMMANDS[context.dig(:tests, :framework).to_s.strip.downcase]
+      end
+
+      # Inline reference to the test command for use inside a sentence.
+      #
+      # @param context [Hash] full introspection hash
+      # @return [String] backticked command, or a pointer to +rails_get_test_info+
+      def test_command_reference(context)
+        command = test_command(context)
+        command ? "`#{command}`" : "the test suite (#{UNKNOWN_TEST_COMMAND_HINT})"
+      end
+
+      # Bullet for a "## Commands" section.
+      #
+      # @param context [Hash] full introspection hash
+      # @return [String] markdown list item
+      def test_command_list_item(context)
+        command = test_command(context)
+        command ? "- `#{command}` — run tests" : "- Tests: #{UNKNOWN_TEST_COMMAND_HINT}"
       end
 
       # Top non-housekeeping columns for a model's table.

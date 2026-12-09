@@ -43,7 +43,7 @@ module RailsAiBridge
             '---',
             ''
           ] + body
-          lines << "- Run `#{ContextSummary.test_command(context)}` after changes"
+          lines << "- Run #{ContextSummary.test_command_reference(context)} after changes"
           lines.join("\n")
         end
 

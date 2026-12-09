@@ -48,7 +48,7 @@ module RailsAiBridge
           '',
           '### Testing',
           '- Prefer request or system specs for HTTP flows and integration; keep model specs tight for business rules.',
-          "- Run the project's test suite after substantive edits (often `bundle exec rspec` — confirm framework via `rails_get_test_info`).",
+          "- Run the project's test suite after substantive edits (confirm the command via `rails_get_test_info`).",
           '',
           '### Repo-specific constraints',
           '- Hot tables, tenant/auth scoping, mandatory spec types, and internal policies belong in `config/rails_ai_bridge/overrides.md`.',
@@ -179,7 +179,7 @@ module RailsAiBridge
           '- Respect existing associations and validations when modifying models'
         ]
         lines << "- Match the project's architecture style (#{arch_summary})" if arch_summary
-        lines << "- Run `#{ContextSummary.test_command(context)}` after making changes to verify correctness"
+        lines << "- Run #{ContextSummary.test_command_reference(context)} after making changes to verify correctness"
         lines.concat(RegenerationFooter.continuation_lines(command: 'rails ai:bridge', variant: :context_file))
         lines
       end
@@ -206,7 +206,8 @@ module RailsAiBridge
           '- **Write Tests:** All new features and bug fixes must be accompanied by corresponding tests.'
         )
         lines << "- **Match Architecture:** Align with the project's architectural style (#{arch_summary})." if arch_summary
-        lines << "- **Verify Correctness:** Run `#{ContextSummary.test_command(context)}` and `bundle exec rubocop` after making changes to ensure correctness and style adherence."
+        lines << "- **Verify Correctness:** Run #{ContextSummary.test_command_reference(context)} and `bundle exec rubocop` " \
+                 'after making changes to ensure correctness and style adherence.'
         lines << ''
         lines << '---'
         lines << RegenerationFooter.message_line(command: 'rails ai:bridge', variant: :context_file)
