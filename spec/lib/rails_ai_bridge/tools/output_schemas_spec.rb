@@ -67,12 +67,18 @@ RSpec.describe RailsAiBridge::Tools::OutputSchemas do
     expect(described_class.for('rails_get_gems')).to be_nil
   end
 
-  it 'keeps structuredContent complete when the text answer is truncated' do
+  it 'omits structuredContent when the JSON exceeds max_tool_response_chars' do
     allow(RailsAiBridge.configuration).to receive(:max_tool_response_chars).and_return(200)
 
     response = RailsAiBridge::Tools::GetRoutes.call(format: 'json')
 
     expect(response.content.first[:text]).to include('Response truncated')
+    expect(response.structured_content).to be_nil
+  end
+
+  it 'attaches valid structuredContent when the JSON fits under the cap' do
+    response = RailsAiBridge::Tools::GetRoutes.call(format: 'json')
+
     expect { described_class.validate!('rails_get_routes', response.structured_content) }.not_to raise_error
   end
 end

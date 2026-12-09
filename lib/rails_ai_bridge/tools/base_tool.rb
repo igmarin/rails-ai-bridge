@@ -67,14 +67,19 @@ module RailsAiBridge
         end
 
         # JSON answer for +format: "json"+ (#378): the text block is +payload.to_json+ through
-        # {text_response} (same bytes as before), and the full payload rides along as
-        # +structuredContent+, so truncating the text never truncates the data.
+        # {text_response} (same bytes as before), and the payload rides along as
+        # +structuredContent+ only when it fits under +max_tool_response_chars+, so the cap
+        # protects clients that read structured content too.
         #
         # @param payload [Hash] JSON-compatible payload; see {OutputSchemas}
         # @return [MCP::Tool::Response]
         def json_response(payload)
           json = payload.to_json
-          MCP::Tool::Response.new(text_response(json).content, structured_content: JSON.parse(json))
+          content = text_response(json).content
+          max = RailsAiBridge.configuration.max_tool_response_chars
+          return MCP::Tool::Response.new(content) if max && json.length > max
+
+          MCP::Tool::Response.new(content, structured_content: JSON.parse(json))
         end
       end
     end
