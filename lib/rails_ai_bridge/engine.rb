@@ -18,6 +18,13 @@ module RailsAiBridge
   # +tasks/rails_ai_bridge.rake+) and a +generators+ block (loads the
   # {RailsAiBridge::Generators::InstallGenerator}).
   class Engine < ::Rails::Engine
+    # Register {RailsAiBridge.deprecator} with the host (Rails 7.1+ +app.deprecators+ API).
+    # Runs before environment config, like Rails' own deprecators, so settings such as
+    # +config.active_support.deprecation = :raise+ also cover warnings fired by initializers.
+    initializer 'rails_ai_bridge.deprecator', before: :load_environment_config do |app|
+      app.deprecators[:rails_ai_bridge] = RailsAiBridge.deprecator if app.respond_to?(:deprecators)
+    end
+
     # Register the MCP server after Rails finishes loading
     initializer 'rails_ai_bridge.setup', after: :load_config_initializers do |app|
       # Make introspection available via Rails console
