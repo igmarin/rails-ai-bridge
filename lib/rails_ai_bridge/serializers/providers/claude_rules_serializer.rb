@@ -29,7 +29,7 @@ module RailsAiBridge
             'rails-context.md' => render_context_reference,
             'rails-schema.md' => ContextLayout.path_scoped(render_schema_reference, PATH_SCOPES['rails-schema.md']),
             'rails-models.md' => ContextLayout.path_scoped(render_models_reference, PATH_SCOPES['rails-models.md']),
-            'rails-mcp-tools.md' => render_mcp_tools_reference
+            'rails-mcp-tools.md' => ContextLayout.mcp_tools_rule(render_mcp_tools_reference)
           }
 
           RuleFileWriter.new(File.join(output_dir, '.claude', 'rules')).call(files)

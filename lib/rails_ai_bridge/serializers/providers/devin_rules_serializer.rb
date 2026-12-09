@@ -24,7 +24,7 @@ module RailsAiBridge
         def call(output_dir)
           files = {
             'rails-context.md' => render_context_rule,
-            'rails-mcp-tools.md' => render_mcp_tools_rule
+            'rails-mcp-tools.md' => ContextLayout.mcp_tools_rule(render_mcp_tools_rule)
           }
 
           # Enforce Devin's 6K limit

@@ -132,6 +132,17 @@ RSpec.describe RailsAiBridge::Serializers::ContextLayout do
         end
       end
 
+      it 'drops the always-on rails-mcp-tools split rules and the pointer to them' do
+        Dir.mktmpdir do |dir|
+          seed(dir, '.mcp.json', '{}')
+          written = generate(dir, format: %i[claude cursor devin copilot])[:written].map { |path| path.delete_prefix("#{dir}/") }
+
+          expect(written.grep(/rails-mcp-tools/)).to be_empty
+          expect(written).to include('.claude/rules/rails-context.md', '.github/instructions/rails-models.instructions.md')
+          expect(read(dir, '.cursor/rules/rails-engineering.mdc')).not_to include('rails-mcp-tools')
+        end
+      end
+
       it 'keeps the tool table when no .mcp.json exists' do
         Dir.mktmpdir do |dir|
           generate(dir, format: :gemini, split_rules: false)

@@ -14,7 +14,9 @@ module RailsAiBridge
     # * +.claude/rules/rails-schema.md+ and +rails-models.md+ get +paths:+ frontmatter.
     # * +context_byte_budget+ caps AGENTS.md, CLAUDE.md and GEMINI.md next to +claude_max_lines+.
     # * With +omit_tool_table_with_mcp+, the MCP tool table becomes a one-paragraph pointer when
-    #   +.mcp.json+ exists in the output directory (the file the install generator writes).
+    #   +.mcp.json+ exists in the output directory (the file the install generator writes), and the
+    #   +rails-mcp-tools+ split rules (Claude, Cursor, Devin, Copilot) are no longer written.
+    # * Neither the byte budget nor the tool-table omission applies to +context_mode = :full+ files.
     module ContextLayout
       # MCP config whose presence means the tools describe themselves to the client.
       MCP_CONFIG_FILE = '.mcp.json'
@@ -41,6 +43,14 @@ module RailsAiBridge
           return false unless agents_md?(config) && config.omit_tool_table_with_mcp
 
           File.exist?(File.join(config.output_dir_for(AppScope.current_app), MCP_CONFIG_FILE))
+        end
+
+        # The +rails-mcp-tools+ split rules are the tool table again, always on; they go when the table does.
+        #
+        # @param body [String, nil] rendered MCP tools rule
+        # @return [String, nil] +body+, or +nil+ when {omit_tool_table?}
+        def mcp_tools_rule(body)
+          body unless omit_tool_table?
         end
 
         # Prefixes Claude Code +paths:+ frontmatter under +:agents_md+ so the rule loads only for
