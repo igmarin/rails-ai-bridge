@@ -35,7 +35,7 @@ Projects compared:
 | Outbound provider federation | ✅ `rails_get_provider_context`: external MCP providers, host allowlist, SSRF controls, credential redaction, disabled by default | ✗ | ✗ | ✗ | Companion gems are the content channel |
 | Multi-project | ✗ (one app per bridge) | ✗ | ✅ `projects.yml`, `switch_project` | One app per index | One app |
 | Usage stats (RubyGems, 2026-11-20) | New gem; see rubygems.org for current numbers | 82,463 total downloads | 272,572 total downloads | 8,075 total downloads | 26,048 total downloads |
-| Requirements | Ruby ≥ 3.2, Rails ≥ 7.1 | Ruby ≥ 3.1, Rails ≥ 7.0 | Ruby ≥ 3.3 | Ruby ≥ 3.0, Rails 6.0–8.x | Ruby ≥ 3.2 |
+| Requirements | Ruby ≥ 3.3, Rails ≥ 7.1 | Ruby ≥ 3.1, Rails ≥ 7.0 | Ruby ≥ 3.3 | Ruby ≥ 3.0, Rails 6.0–8.x | Ruby ≥ 3.2 |
 
 Where this table marks rails-ai-bridge with ✗, the feature is not shipped
 today: no dependency graph, CLI mode, or multi-project

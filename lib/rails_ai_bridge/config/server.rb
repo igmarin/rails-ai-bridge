@@ -34,6 +34,17 @@ module RailsAiBridge
       # @return [Hash{String => Hash}] additional MCP resources merged with built-in resources
       attr_accessor :additional_resources
 
+      # @return [Array<String, Symbol>] built-in MCP tool names (e.g. +"rails_get_view"+) that are
+      #   not registered with the MCP server. Defaults to +[]+ (every tool registered). Unknown names
+      #   raise {RailsAiBridge::ConfigurationError} with a suggestion when the server is built.
+      # :reek:Attribute -- configuration requires a public writer for initializer setup.
+      attr_accessor :excluded_tools
+
+      # @return [Boolean] reserved: end MCP tool answers with a hint naming a useful next call.
+      #   No tool reads it yet, so it has no effect. Defaults to +false+.
+      # :reek:Attribute -- configuration requires a public writer for initializer setup.
+      attr_accessor :next_call_hints
+
       def initialize
         @server_name        = 'rails-ai-bridge'
         @server_version     = RailsAiBridge::VERSION
@@ -44,6 +55,8 @@ module RailsAiBridge
         @enable_data_tools  = false
         @additional_tools   = []
         @additional_resources = {}
+        @excluded_tools     = []
+        @next_call_hints    = false
       end
     end
   end

@@ -94,6 +94,51 @@ RSpec.describe RailsAiBridge::Introspector do
         expect(result[:boom]).to eq({ error: 'sequential boom' })
       end
 
+      it 'captures ScriptError (e.g. LoadError) as { error: } instead of crashing' do
+        broken = Class.new do
+          def initialize(_app); end
+          def call = raise(LoadError, 'cannot load such file -- spec_helper')
+        end
+        RailsAiBridge.configuration.additional_introspectors[:broken] = broken
+        RailsAiBridge.configuration.introspectors = [:broken]
+
+        expect(introspector.call[:broken]).to eq({ error: 'cannot load such file -- spec_helper' })
+      end
+
+      it 'hoists section warnings to a top-level :warnings list prefixed with the section name' do
+        warned = Class.new do
+          def initialize(_app); end
+          def call = { 'User' => { name: 'User' }, warnings: ['eager load failed: LoadError: boom'] }
+        end
+        RailsAiBridge.configuration.additional_introspectors[:warned] = warned
+        RailsAiBridge.configuration.introspectors = [:warned]
+
+        result = introspector.call
+
+        expect(result[:warnings]).to eq(['warned: eager load failed: LoadError: boom'])
+        expect(result[:warned]).to eq({ 'User' => { name: 'User' } })
+      end
+
+      it 'leaves a frozen section result untouched when hoisting its warnings' do
+        frozen = { 'User' => { name: 'User' }, warnings: ['eager load failed: LoadError: boom'] }.freeze
+        warned = Class.new do
+          define_method(:initialize) { |app| @app = app }
+          define_method(:call) { frozen }
+        end
+        RailsAiBridge.configuration.additional_introspectors[:warned] = warned
+        RailsAiBridge.configuration.introspectors = [:warned]
+
+        result = introspector.call
+
+        expect(result[:warned]).to eq({ 'User' => { name: 'User' } })
+        expect(frozen).to have_key(:warnings)
+      end
+
+      it 'omits :warnings when no section reports any' do
+        RailsAiBridge.configuration.introspectors = [:schema]
+        expect(introspector.call).not_to have_key(:warnings)
+      end
+
       it 'logs the duration at debug level for each introspector' do
         custom = Class.new do
           def initialize(_app); end

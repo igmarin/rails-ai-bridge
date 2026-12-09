@@ -49,7 +49,7 @@ jobs:
         env:
           # Keep the npm launcher from replacing the pinned CLI during review.
           OCR_NO_UPDATE: '1'
-         with:
+        with:
           # Pinned to the release verified on the runner. Bump deliberately.
           ocr_version: '1.12.13'
           llm_url: https://api.openai.com/v1/responses

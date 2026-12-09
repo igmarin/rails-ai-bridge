@@ -31,6 +31,16 @@ module RailsAiBridge
       @configuration ||= Configuration.new
     end
 
+    # Deprecator for options and APIs scheduled for removal in 6.0.
+    #
+    # The engine registers it as +Rails.application.deprecators[:rails_ai_bridge]+, so the
+    # host's +config.active_support.deprecation+ setting (log, raise, silence) applies to it.
+    #
+    # @return [ActiveSupport::Deprecation]
+    def deprecator
+      @deprecator ||= ActiveSupport::Deprecation.new('6.0', 'rails-ai-bridge')
+    end
+
     # Yields the global configuration for mutation.
     #
     # @yieldparam configuration [RailsAiBridge::Configuration] mutable config object
@@ -68,7 +78,11 @@ module RailsAiBridge
 
       app ||= AppScope.current_app
       AppScope.with_app(app) do
-        build_context_serializer(introspect(app), options).call
+        # Recompute the fingerprint now (not within the snapshot TTL) so a
+        # watcher-triggered rerun sees the change; reuse the cached context
+        # only when nothing changed. The cache is in-memory, per process.
+        Fingerprinter::CachedSnapshot.invalidate!(app)
+        build_context_serializer(ContextProvider.fetch(app), options).call
       end
     end
 
@@ -108,7 +122,9 @@ module RailsAiBridge
 
     private
 
+    # Raises on unknown option keys and emits the :devin deprecation notice.
     def validate_generate_context_options!(options)
+      Config::Deprecations.warn_if_named_devin(options[:format])
       allowed = %i[format split_rules on_conflict managed_region].to_set
       unknown = options.keys.to_set - allowed
       return if unknown.empty?

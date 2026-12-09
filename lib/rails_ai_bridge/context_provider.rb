@@ -109,13 +109,22 @@ module RailsAiBridge
         Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end
 
+      # Includes the introspector selection, so changing +preset+ (or anything else that
+      # changes +effective_introspectors+) within the TTL rebuilds instead of reusing.
       def cache_key(app)
         root = app.respond_to?(:root) ? app.root.to_s : ''
-        "#{app.class.name}:#{root}:#{defined?(Rails) && Rails.respond_to?(:env) ? Rails.env : 'development'}"
+        env = defined?(Rails) && Rails.respond_to?(:env) ? Rails.env : 'development'
+        "#{app.class.name}:#{root}:#{env}:#{introspector_selection}"
+      end
+
+      # @return [String] the introspector keys a rebuild would run
+      def introspector_selection
+        config = RailsAiBridge.configuration
+        (config.effective_introspectors + config.additional_introspectors.keys).join(',')
       end
 
       def metadata_key?(section_name)
-        %i[app_name ruby_version rails_version environment generated_at generator].include?(section_name)
+        %i[app_name ruby_version rails_version environment generated_at generator warnings].include?(section_name)
       end
     end
   end

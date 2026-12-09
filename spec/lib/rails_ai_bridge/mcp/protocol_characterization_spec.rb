@@ -27,6 +27,7 @@ RSpec.describe 'MCP protocol characterization (SDK 1.x)' do
         server_version: '1.0.0',
         additional_tools: [],
         enable_data_tools: false,
+        excluded_tools: [],
         http_bind: 'localhost',
         http_port: 3000,
         http_path: '/mcp',

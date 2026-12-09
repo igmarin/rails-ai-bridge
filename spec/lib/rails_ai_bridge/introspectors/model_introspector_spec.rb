@@ -144,6 +144,60 @@ RSpec.describe RailsAiBridge::Introspectors::ModelIntrospector do
     end
   end
 
+  describe 'eager load failures in #call' do
+    let(:failing_app) do
+      double('Rails::Application', root: Rails.application.root,
+                                   paths: Rails.application.paths,
+                                   config: double('Rails::Configuration', eager_load: false))
+    end
+
+    {
+      'StandardError' => NameError.new('uninitialized constant Broken'),
+      'LoadError (ScriptError)' => LoadError.new("cannot load such file -- spec_helper\nbacktrace noise"),
+      'SyntaxError (ScriptError)' => SyntaxError.new('app/helpers/broken.rb:3: syntax error')
+    }.each do |kind, error|
+      context "when eager_load! raises #{kind}" do
+        before { allow(failing_app).to receive(:eager_load!).and_raise(error) }
+
+        it 'does not raise and keeps the models that are loadable' do
+          result = described_class.new(failing_app).call
+          expect(result).to include('User', 'Post')
+        end
+
+        it 'adds a warnings entry naming the error class and first message line' do
+          result = described_class.new(failing_app).call
+          expect(result[:warnings]).to eq(["eager load failed: #{error.class}: #{error.message.lines.first.chomp}"])
+        end
+      end
+    end
+
+    it 'redacts credentials quoted in the error message' do
+      allow(failing_app).to receive(:eager_load!)
+        .and_raise(SyntaxError, "app/models/broken.rb:3: syntax error near password: 'hunter2'")
+
+      warning = described_class.new(failing_app).call[:warnings].first
+
+      expect(warning).to start_with('eager load failed: SyntaxError:')
+      expect(warning).not_to include('hunter2')
+    end
+
+    it 'falls back to eager-loading the model directories' do
+      allow(failing_app).to receive(:eager_load!).and_raise(LoadError, 'boom')
+      loader = instance_double(Zeitwerk::Loader)
+      allow(Rails.autoloaders).to receive(:main).and_return(loader)
+      allow(loader).to receive(:eager_load_dir)
+
+      described_class.new(failing_app).call
+
+      expect(loader).to have_received(:eager_load_dir).with(Rails.root.join('app/models').to_s)
+    end
+
+    it 'omits the warnings key when eager loading succeeds' do
+      allow(failing_app).to receive(:eager_load!)
+      expect(described_class.new(failing_app).call).not_to have_key(:warnings)
+    end
+  end
+
   describe 'extract_scopes edge cases' do
     it 'returns empty array when source path is nil' do
       model = double('Model', name: 'Nonexistent')

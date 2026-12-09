@@ -136,6 +136,59 @@ RSpec.describe RailsAiBridge::Introspectors::ModelSemanticEnrichment do
     end
   end
 
+  describe 'per-run memoization (#370: was quadratic in model count)' do
+    let(:post) { double('Model', name: 'Post') }
+
+    before do
+      allow(adapter).to receive(:ancestors).with('User').and_return(%w[User ApplicationRecord Object])
+      allow(adapter).to receive(:ancestors).with('Post').and_return(%w[Post ApplicationRecord Object])
+      allow(adapter).to receive(:descendants).with('ApplicationRecord').and_return(%w[ApplicationRecord User Post])
+      allow(adapter).to receive(:descendants).with('Object').and_return(%w[ApplicationRecord User Post Widget])
+      allow(adapter).to receive(:descendants).with('User').and_return(%w[User Admin])
+      allow(adapter).to receive(:descendants).with('Post').and_return(%w[Post])
+    end
+
+    it 'looks up descendants of a shared ancestor once across models' do
+      instance.send(:find_similar_models, model)
+      instance.send(:find_similar_models, post)
+
+      expect(adapter).to have_received(:descendants).with('ApplicationRecord').once
+      expect(adapter).to have_received(:descendants).with('Object').once
+    end
+
+    it 'runs the exclusion check once per related name across models' do
+      allow(RailsAiBridge::ExclusionHelper).to receive(:excluded_class_or_table?).and_call_original
+      instance.send(:find_similar_models, model)
+      instance.send(:find_similar_models, post)
+
+      expect(RailsAiBridge::ExclusionHelper).to have_received(:excluded_class_or_table?)
+        .with('Widget', anything).once
+    end
+
+    it 'keeps the same output: own subclasses merged with siblings, self removed, sorted' do
+      expect(instance.send(:find_similar_models, model)).to eq(%w[Admin ApplicationRecord Post Widget])
+      expect(instance.send(:find_similar_models, post)).to eq(%w[ApplicationRecord User Widget])
+    end
+
+    it 'keeps the 10-name cap correct when the model itself sorts among the first siblings' do
+      siblings = %w[A B C D E F G H I J K].map { |letter| "#{letter}Model" }
+      allow(adapter).to receive(:descendants).with('ApplicationRecord').and_return(siblings + ['BModel'])
+      allow(adapter).to receive(:descendants).with('Object').and_return([])
+      allow(adapter).to receive(:ancestors).with('BModel').and_return(%w[BModel ApplicationRecord Object])
+      allow(adapter).to receive(:descendants).with('BModel').and_return(%w[BModel AaSub])
+
+      result = instance.send(:find_similar_models, double('Model', name: 'BModel'))
+      expect(result).to eq(%w[AModel AaSub CModel DModel EModel FModel GModel HModel IModel JModel])
+    end
+
+    it 'fetches the rubydex declaration once per model for summary and complexity' do
+      allow(adapter).to receive(:get_declaration).with('User').and_return({ type: 'class', definitions: [{}] })
+      instance.send(:extract_semantic_data, model)
+
+      expect(adapter).to have_received(:get_declaration).with('User').once
+    end
+  end
+
   describe '#find_similar_models with many results' do
     it 'caps at 10 results' do
       many = (1..15).map { |i| "Model#{i}" }

@@ -17,7 +17,8 @@ unless defined?(ASSISTANT_TABLE)
 end
 
 module RailsAiBridge
-  STATUS_ICONS = { pass: '✅', warn: '⚠️ ', fail: '❌' }.freeze
+  # Guarded: specs (and some hosts) load this file more than once.
+  STATUS_ICONS = { pass: '✅', warn: '⚠️ ', fail: '❌' }.freeze unless defined?(STATUS_ICONS)
 
   # Helper methods for Rake tasks — extracted here to avoid polluting global Object.
   module RakeHelpers

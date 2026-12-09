@@ -7,7 +7,7 @@ below is real captured output, not a mockup. The app never connects to a
 database: the gem parses `db/schema.rb` as static text and tags schema data
 `[INFERRED]`.
 
-Time to reproduce: under 5 minutes (Ruby 3.2+ and the repo cloned).
+Time to reproduce: under 5 minutes (Ruby 3.3+ and the repo cloned).
 
 ---
 

@@ -34,7 +34,7 @@ module RailsAiBridge
 
         begin
           result = klass.new(app).call
-        rescue StandardError => error
+        rescue StandardError, ScriptError => error # LoadError/SyntaxError from a broken host file
           caught = error
         end
 

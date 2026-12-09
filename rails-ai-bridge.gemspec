@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
   spec.homepage      = 'https://github.com/igmarin/rails-ai-bridge'
   spec.license       = 'MIT'
 
-  spec.required_ruby_version = '>= 3.2.0'
+  spec.required_ruby_version = '>= 3.3.0'
   spec.required_rubygems_version = '>= 3.4'
 
   spec.metadata['homepage_uri']      = spec.homepage
@@ -32,11 +32,10 @@ Gem::Specification.new do |spec|
       rails ai:serve           # start MCP server for Claude Code / Cursor
   MSG
 
+  # Explicit allowlist: only runtime code and top-level docs ship. Nothing in
+  # lib/ reads files outside lib/ at runtime (generator templates live under lib/).
   spec.files = Dir.chdir(__dir__) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ examples/ .git .github appveyor Gemfile])
-    end
+    `git ls-files -z -- lib LICENSE README.md CHANGELOG.md UPGRADING.md`.split("\x0")
   end
 
   spec.bindir        = 'exe'
@@ -44,7 +43,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
 
   # Core dependencies
-  spec.add_dependency 'mcp', '>= 1.3', '< 2.0' # Official MCP Ruby SDK (1.3+ for Client::HTTP)
+  spec.add_dependency 'mcp', '>= 1.12', '< 2.0' # Official MCP Ruby SDK (floor = lowest version the suite is verified on)
   spec.add_dependency 'railties', '>= 7.1', '< 10.0'
   spec.add_dependency 'thor', '>= 1.0', '< 3.0'
   spec.add_dependency 'zeitwerk', '~> 2.6' # Autoloading

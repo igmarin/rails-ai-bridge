@@ -5,7 +5,7 @@ require 'rake'
 require_relative '../../../support/rake_spec_helpers'
 
 RSpec.describe 'quality rake tasks' do
-  let(:task_path) { File.expand_path('../../../../lib/tasks/quality.rake', __dir__) }
+  let(:task_path) { File.expand_path('../../../../rakelib/quality.rake', __dir__) }
   let(:original_rake_application) { Rake.application }
 
   before do

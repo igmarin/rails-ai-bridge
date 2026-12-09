@@ -31,28 +31,66 @@ module RailsAiBridge
       # @return [Hash<String, Hash>] Mapping from model name to its metadata hash or
       #   `{ error: String }` on failure.
       def call
-        eager_load_models!
-        models = discover_models
-        through_names = ModelSemanticClassifier.through_join_model_names
-        classifier = ModelSemanticClassifier.new(
-          core_model_names: config.core_models,
-          through_model_names: through_names
-        )
-
-        models.each_with_object({}) do |model, hash|
-          hash[model.name] = extract_model_details(model, classifier)
-        rescue StandardError => error
-          hash[model.name] = { error: error.message }
-        end
+        warnings = eager_load_models!
+        result = extract_all_models
+        result[:warnings] = warnings if warnings.any?
+        result
       end
 
       private
 
+      # @return [Hash<String, Hash>] model name => metadata or +{ error: }+
+      def extract_all_models
+        classifier = ModelSemanticClassifier.new(
+          core_model_names: config.core_models,
+          through_model_names: ModelSemanticClassifier.through_join_model_names
+        )
+        discover_models.to_h { |model| [model.name, safe_model_details(model, classifier)] }
+      end
+
+      # @return [Hash] model metadata, or +{ error: }+ when extraction raises
+      def safe_model_details(model, classifier)
+        extract_model_details(model, classifier)
+      rescue StandardError, ScriptError => error
+        { error: error.message }
+      end
+
+      # Eager-loads the app so +ActiveRecord::Base.descendants+ is complete.
+      # A broken file anywhere in the autoload paths (even a +LoadError+ or
+      # +SyntaxError+, which are +ScriptError+s) must not crash introspection:
+      # on failure we fall back to loading only the model directories and
+      # report the failure so the caller knows the model list may be partial.
+      #
+      # @return [Array<String>] warnings (empty when eager loading succeeded)
       def eager_load_models!
         @app.eager_load! unless @app.config.eager_load
-      rescue StandardError
-        # In some environments (CI, Claude Code) eager_load may partially fail
-        nil
+        []
+      rescue StandardError, ScriptError => error
+        eager_load_model_dirs
+        [eager_load_warning(error)]
+      end
+
+      # @param error [Exception]
+      # @return [String] one-line warning, also logged
+      # :reek:UtilityFunction -- formats and logs; no instance state needed
+      def eager_load_warning(error)
+        # The message can quote source (SyntaxError) or paths; redact before it is logged or serialized.
+        detail = Registry::MessageSanitizer.sanitize(error.message.lines.first&.chomp)
+        warning = "eager load failed: #{error.class}: #{detail}"
+        Rails.logger&.warn("[rails-ai-bridge] models: #{warning}")
+        warning
+      end
+
+      # Best-effort Zeitwerk eager load of each configured +app/models+ directory.
+      #
+      # @return [void]
+      def eager_load_model_dirs
+        loader = Rails.autoloaders.main
+        @path_resolver.directories_for('app/models').each do |dir|
+          loader.eager_load_dir(dir.to_s)
+        rescue StandardError, ScriptError
+          next
+        end
       end
 
       ##
