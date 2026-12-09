@@ -21,7 +21,7 @@ RSpec.describe 'rake zeitwerk:check' do
 end
 
 RSpec.describe 'zeitwerk:check loader selection' do
-  let(:task_path) { File.expand_path('../../../lib/tasks/zeitwerk.rake', __dir__) }
+  let(:task_path) { File.expand_path('../../../rakelib/zeitwerk.rake', __dir__) }
   let!(:original_rake_application) { Rake.application }
   let(:gem_lib) { File.expand_path('../../../lib', __dir__) }
 

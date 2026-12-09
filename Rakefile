@@ -5,6 +5,6 @@ require 'rspec/core/rake_task'
 
 RSpec::Core::RakeTask.new(:spec)
 
-Dir.glob('lib/tasks/*.rake').each { |task| load task }
+# Dev-only tasks live in rakelib/ (auto-loaded by rake, never by host apps).
 
 task default: :spec

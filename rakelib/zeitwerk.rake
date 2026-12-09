@@ -3,9 +3,9 @@
 namespace :rails_ai_bridge do
   desc 'Eager-load all gem constants to verify Zeitwerk autoloading'
   task :check_zeitwerk do
-    # This task lives in lib/tasks; the gem's lib directory is one directory up.
-    # realpath guards against symlinked gem installs (e.g. Bundler paths on macOS).
-    lib_dir = File.realpath(File.expand_path('..', __dir__))
+    # This task lives in rakelib/; the gem's lib directory is a sibling.
+    # realpath guards against symlinked checkouts (e.g. Bundler paths on macOS).
+    lib_dir = File.realpath(File.expand_path('../lib', __dir__))
 
     # Engine loading needs ActionDispatch::Routing::RouteSet and the
     # Rails::Engine base class. Both come from existing gem dependencies.

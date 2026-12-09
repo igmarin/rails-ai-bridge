@@ -9,7 +9,7 @@ namespace :perf do
       config.eager_load = false
     end
     Combustion::Database.setup
-    require_relative '../../spec/support/perf_baseline'
+    require_relative '../spec/support/perf_baseline'
     PerfBaseline.generate
   end
 
@@ -21,7 +21,7 @@ namespace :perf do
       config.eager_load = false
     end
     Combustion::Database.setup
-    require_relative '../../spec/support/perf_baseline'
+    require_relative '../spec/support/perf_baseline'
     PerfBaseline.run
   end
 end

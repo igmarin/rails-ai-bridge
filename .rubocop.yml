@@ -76,7 +76,7 @@ RSpec/Output:
     - "spec/support/perf_baseline.rb"
 Rails/RakeEnvironment:
   Exclude:
-    - "lib/tasks/*.rake"
+    - "rakelib/*.rake"
 Metrics/PerceivedComplexity:
   Max: 35
   Exclude:
