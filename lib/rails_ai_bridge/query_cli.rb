@@ -73,7 +73,7 @@ module RailsAiBridge
       return 'FORMAT must be json or text' unless format
       return "FORMAT=json is supported for: #{JSON_SECTIONS.join(', ')}" if json? && JSON_SECTIONS.exclude?(@section)
 
-      static_error
+      argument_error || static_error
     end
 
     # @return [Result]
@@ -94,6 +94,23 @@ module RailsAiBridge
     def tool_response
       run = -> { tool.call(**tool_arguments) }
       static? ? AppScope.with_app(StaticApp.new(@root), &run) : run.call
+    end
+
+    # Integer arguments must parse. JSON answers carry the whole payload: schema listings exist only
+    # at DETAIL=full and LIMIT/OFFSET are not applied, so those combinations are rejected.
+    # :reek:TooManyStatements -- one guard per rule, read top to bottom; splitting hides the order
+    # :reek:DuplicateMethodCall -- @env is a plain Hash lookup
+    def argument_error
+      bad = input_properties.filter_map { |name, spec| name.to_s.upcase if spec[:type] == 'integer' }
+                            .find { |var| @env[var] && !@env[var].match?(/\A-?\d+\z/) }
+      return "#{bad} must be an integer (got '#{@env[bad]}')" if bad
+      return unless json? && %w[schema routes].include?(@section)
+      return 'FORMAT=json ignores LIMIT and OFFSET; filter with TABLE= or CONTROLLER= instead' if @env['LIMIT'] || @env['OFFSET']
+
+      detail = @env['DETAIL']
+      return unless @section == 'schema' && !@env['TABLE'] && detail && detail != 'full'
+
+      'FORMAT=json for a schema listing needs DETAIL=full (the default); use TABLE= for one table'
     end
 
     def static_error

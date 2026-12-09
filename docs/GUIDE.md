@@ -1342,7 +1342,7 @@ RailsAiBridge.configure do |config|
 end
 ```
 
-Then start your Rails server (`bin/rails server`) and point Cursor to `http://localhost:3000/mcp` as a Streamable HTTP server (`"url": "http://localhost:3000/mcp"` in `.cursor/mcp.json`).
+Then start your Rails server (`bin/rails server`) and point Cursor to `http://localhost:3000/mcp` as a Streamable HTTP server: in `.cursor/mcp.json`, replace the generated `rails-ai-bridge` entry with `{ "url": "http://localhost:3000/mcp" }`. Remove `type`, `command` and `args`; with them present Cursor keeps starting the stdio server.
 
 **Regenerate context:**
 ```bash
@@ -1403,7 +1403,7 @@ In a Devin session, ask: "What MCP tools do you have available?" Devin should re
 
 Or switch to the HTTP transport (see `docs/devin-setup.md` for the full Devin guide).
 
-**Commit `.devin/mcp_config.json`** (keep personal keys in the gitignored `.devin/mcp_config.local.json`) so the MCP server configuration is shared with your team.
+**Share it only if it is portable:** the `command` and `cwd` above are absolute paths on your machine. Put them in the gitignored `.devin/mcp_config.local.json`, and commit `.devin/mcp_config.json` only with entries every teammate can use (for example the HTTP transport).
 
 **Regenerate context:**
 ```bash
@@ -1427,7 +1427,7 @@ See [docs/devin-setup.md](devin-setup.md) for the complete Devin guide including
 | `rails-mcp-tools.instructions.md` | `**/*` | All files |
 
 **MCP tools:** Copilot supports MCP.
-- **VS Code:** lists workspace-root `.mcp.json` (`mcpServers`) as a Copilot MCP location, and the install generator always writes that file with `"type": "stdio"`. No `.vscode/mcp.json` is written: its `servers` format belongs to VS Code's Local harness, deprecated and removed in February 2027.
+- **VS Code:** lists workspace-root `.mcp.json` (`mcpServers`) as a Copilot MCP location, and the install generator creates that file with `"type": "stdio"`. It does not merge: if `.mcp.json` already exists, Thor asks before replacing it, so add the `rails-ai-bridge` entry by hand to keep other servers. No `.vscode/mcp.json` is written: its `servers` format belongs to VS Code's Local harness, deprecated and removed in February 2027.
 - **Copilot cloud (coding) agent:** MCP servers are entered as JSON in the repository settings on GitHub.com, not in a repo file. Only tools are used (no resources or prompts), and remote servers that need OAuth are not supported.
 
 The generated `.github/instructions/rails-mcp-tools.instructions.md` still lists the `rails_*` tools. Sources: [assistant-compatibility.md](assistant-compatibility.md#sources).

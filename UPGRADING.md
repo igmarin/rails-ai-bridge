@@ -54,7 +54,8 @@ All default to the 5.5 behavior. Details in [docs/GUIDE.md — Options reference
 
 `rails ai:bridge:check` exits 1 and lists the paths when committed context files are missing or differ
 from what `rails ai:bridge` would write (timestamps ignored). It writes nothing. Add it to CI or a
-pre-commit hook.
+pre-commit hook. It reads the working tree, not the index: in a pre-commit hook, stage the regenerated
+files too, or the commit can still carry stale ones.
 
 ### Doctor score
 

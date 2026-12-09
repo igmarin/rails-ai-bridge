@@ -41,6 +41,8 @@ bundle exec rails ai:bridge
 
 To write only the Devin rules, run `bundle exec rails ai:bridge:devin`.
 
+> `rails ai:bridge` rewrites every generated file, including `CLAUDE.md`, and discards hand edits outside a managed region. If you edited those files, commit them first, or set `config.managed_region = true` so only the marked region is replaced.
+
 > The `:devin` format (`.devin/rules/`, `rails ai:bridge:devin`) is deprecated and will be removed in rails-ai-bridge 6.0. Devin also reads `AGENTS.md`, which `rails ai:bridge:codex` (and plain `rails ai:bridge`) writes.
 
 `rails ai:bridge` runs all serializers (Devin, Claude Code, Cursor, GitHub Copilot and others) and writes `AGENTS.md`, `.devin/rules/rails-context.md` and `.devin/rules/rails-mcp-tools.md` among them. Unchanged files are skipped (SHA256 fingerprinting prevents unnecessary writes).

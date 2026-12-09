@@ -23,6 +23,16 @@ check_status=$?
 stale_count=$(printf '%s\n' "$check_output" | grep -c -E '\((stale|missing)\)$')
 [ "$stale_count" -gt 0 ] || exit 0
 
+# Never overwrite uncommitted edits: ai:bridge rewrites whole files without a backup.
+stale_paths=$(printf '%s\n' "$check_output" | sed -n -E 's/^(.* )?([^ ]+) \((stale|missing)\)$/\2/p')
+if [ -n "$stale_paths" ] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  # shellcheck disable=SC2086 # paths have no spaces (they come from the check's own list)
+  if [ -n "$(git status --porcelain -- $stale_paths 2>/dev/null)" ]; then
+    echo "rails-ai-bridge: ${stale_count} context file(s) are stale but have uncommitted changes; commit or stash them, then run bin/rails ai:bridge."
+    exit 0
+  fi
+fi
+
 # CONFIRM=0: an exported CONFIRM=1 would make ai:bridge prompt before overwriting.
 if CONFIRM=0 bin/rails ai:bridge </dev/null >/dev/null 2>&1; then
   echo "rails-ai-bridge: regenerated ${stale_count} stale or missing file(s) with bin/rails ai:bridge; review and commit them."

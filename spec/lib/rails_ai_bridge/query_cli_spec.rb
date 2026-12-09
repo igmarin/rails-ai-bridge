@@ -40,6 +40,20 @@ RSpec.describe RailsAiBridge::QueryCli do
       expect(described_class.new(section: 'schema', env: {}, root: Rails.root).usage_error).to be_nil
     end
 
+    it 'rejects a non-integer LIMIT before boot' do
+      error = described_class.new(section: 'schema', env: { 'LIMIT' => 'abc' }, root: Rails.root).usage_error
+
+      expect(error).to eq("LIMIT must be an integer (got 'abc')")
+    end
+
+    it 'rejects JSON combinations the payload cannot honor' do
+      usage = ->(env) { described_class.new(section: env.delete(:section), env: env, root: Rails.root).usage_error }
+
+      expect(usage.call(section: 'schema', 'FORMAT' => 'json', 'DETAIL' => 'summary')).to include('needs DETAIL=full')
+      expect(usage.call(section: 'routes', 'FORMAT' => 'json', 'LIMIT' => '1')).to include('ignores LIMIT and OFFSET')
+      expect(usage.call(section: 'schema', 'FORMAT' => 'json', 'TABLE' => 'users', 'DETAIL' => 'summary')).to be_nil
+    end
+
     it 'rejects an unknown FORMAT' do
       expect(run('routes', 'FORMAT' => 'yaml').output).to include('FORMAT must be json or text')
     end

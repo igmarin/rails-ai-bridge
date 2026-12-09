@@ -101,6 +101,21 @@ RSpec.describe 'extras/claude-code-plugin' do
         expect(File.read("#{log}.bridge").strip).to eq('CONFIRM=0 stdin=')
       end
 
+      it 'does not regenerate a stale file that has uncommitted changes' do
+        git = ->(*args) { system('git', '-C', app, *args, out: File::NULL, err: File::NULL) }
+        git.call('init', '-q')
+        File.write(File.join(app, 'CLAUDE.md'), "generated\n")
+        git.call('add', 'CLAUDE.md')
+        git.call('-c', 'user.name=t', '-c', 'user.email=t@example.test', 'commit', '-q', '-m', 'init')
+        File.write(File.join(app, 'CLAUDE.md'), "generated\nmy notes\n")
+
+        stdout, _stderr, status = run_hook('CHECK_STATUS' => '1', 'CHECK_OUTPUT' => '  x CLAUDE.md (stale)\n')
+
+        expect(status.exitstatus).to eq(0)
+        expect(rails_calls).to eq(['ai:bridge:check'])
+        expect(stdout).to include('uncommitted changes')
+      end
+
       it 'reports a failed regeneration in one line and still exits 0' do
         stdout, _stderr, status = run_hook('CHECK_STATUS' => '1', 'CHECK_OUTPUT' => 'CLAUDE.md (stale)\n', 'BRIDGE_STATUS' => '1')
 

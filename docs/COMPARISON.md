@@ -24,7 +24,7 @@ Projects compared:
 
 | | rails-ai-bridge | rails-ai-context | rails-mcp-server | woods | rails-hyperdrive |
 |---|---|---|---|---|---|
-| Primary shape | Rails engine: generated context files + MCP server | Gem: MCP server + CLI + generated context files | Standalone MCP server (gem install) | Rails gem: extraction to a persistent index + MCP index server | Rails engine: MCP endpoint mounted in dev |
+| Primary shape | Rails engine: generated context files + MCP server + `ai:query` CLI (5.6) | Gem: MCP server + CLI + generated context files | Standalone MCP server (gem install) | Rails gem: extraction to a persistent index + MCP index server | Rails engine: MCP endpoint mounted in dev |
 | MCP tools | 22 built-in read-only (`rails_*`), extensible via `additional_tools` | 35 tools, MCP and CLI (v5.39.2 gem description, 2026-12-09; was 45 up to 5.35.0) | 3 bootstrap tools + internal analyzers via progressive discovery | 14 index-server tools (+9 optional console tools) | Introspection tools incl. eval Ruby, query DB, tail logs |
 | Introspectors | 9 (`:standard`) / 28 (`:full`), opt-in extras | 17 (`:standard`) / 40 (`:full`) | Analyzer set, not preset-based | Extractor set covering app, framework source, GraphQL, policies | Companion-gem content system (skills, guidelines, agents, commands) |
 | Generated context files | 7 targets: Claude, Cursor, Codex, Devin, Copilot, Gemini, JSON | Claude, Cursor, Copilot, OpenCode, Codex CLI | ✗ (config files only) | ✗ | Via companion gems (artifact kinds) |
@@ -40,8 +40,7 @@ Projects compared:
 | Requirements | Ruby ≥ 3.3, Rails ≥ 7.1 | Ruby ≥ 3.1, Rails ≥ 7.0 | Ruby ≥ 3.3 | Ruby ≥ 3.0, Rails 6.0–8.x | Ruby ≥ 3.2 |
 
 Where this table marks rails-ai-bridge with ✗, the feature is not shipped
-today: no dependency graph, CLI mode, or multi-project
-support.
+today: no dependency graph or multi-project support.
 
 ## What each project is optimizing for
 

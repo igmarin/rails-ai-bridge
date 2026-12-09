@@ -436,8 +436,8 @@ persistent dependency-graph analysis, and rails-hyperdrive on a
 companion-gem content ecosystem. rails-ai-bridge focuses on compact
 per-assistant context files for 7 targets, SHA256 diff-aware regeneration,
 strict read-only tools, and outbound provider federation with SSRF
-controls — and does not yet ship a dependency graph, CLI mode, or
-multi-project support. See [docs/COMPARISON.md](docs/COMPARISON.md)
+controls — and does not yet ship a dependency graph or multi-project
+support. See [docs/COMPARISON.md](docs/COMPARISON.md)
 for the full feature table with sources and download counts (RubyGems,
 2026-12-09).
 
