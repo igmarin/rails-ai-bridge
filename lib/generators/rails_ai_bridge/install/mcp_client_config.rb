@@ -74,11 +74,21 @@ module RailsAiBridge
           "#{JSON.pretty_generate(data)}\n"
         end
 
-        # @return [Object, nil] parsed JSON, +{}+ for an empty file, +nil+ when unparseable (e.g. JSONC)
+        # @return [Object, nil] parsed JSON, +{}+ for an empty file, +nil+ when unparseable or JSONC.
+        #   Comments are detected explicitly: json 2.x parses them, and rewriting would drop them.
         def parse_json(existing)
-          existing.to_s.strip.empty? ? {} : JSON.parse(existing)
+          text = existing.to_s
+          return {} if text.strip.empty?
+          return if jsonc?(text)
+
+          JSON.parse(text)
         rescue JSON::ParserError
           nil
+        end
+
+        # @return [Boolean] whether +text+ has a +//+ or +/*+ comment outside string literals
+        def jsonc?(text)
+          text.gsub(/"(?:\\.|[^"\\])*"/, '""').match?(%r{//|/\*})
         end
       end
 
