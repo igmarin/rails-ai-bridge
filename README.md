@@ -34,6 +34,7 @@ The point is that generated code should match this app, not a generic Rails tuto
 | Install and generate files | [Quick start](#quick-start) |
 | Connect Claude Code or Cursor | [Connect your AI client](#connect-your-ai-client) |
 | Connect Devin | [docs/devin-setup.md](docs/devin-setup.md) |
+| Know which file each assistant reads | [docs/assistant-compatibility.md](docs/assistant-compatibility.md) |
 | See every tool, command, and config option | [docs/GUIDE.md](docs/GUIDE.md) |
 | Use MCP safely | [docs/mcp-security.md](docs/mcp-security.md) |
 | Upgrade from an earlier version | [UPGRADING.md](UPGRADING.md) |
@@ -251,13 +252,13 @@ rails-ai-bridge gives every client two things: **static context files** loaded a
 | Client | Static files loaded automatically | MCP wiring |
 |--------|----------------------------------|------------|
 | **Claude Code** | `CLAUDE.md`, `.claude/rules/*.md` | Auto — reads `.mcp.json` |
-| **Cursor** | `.cursor/rules/*.mdc`, `AGENTS.md` | Auto — reads `.mcp.json` |
-| **Devin** | `.devin/rules/*.md`, `AGENTS.md` | Manual — create `.devin/mcp.json` |
-| **Copilot** | `.github/copilot-instructions.md`, `.github/instructions/` | Not supported natively |
-| **Codex** | `AGENTS.md` | Via `.codex/mcp_servers.json` |
-| **Gemini** | `GEMINI.md` | Via Gemini CLI config |
+| **Cursor** | `.cursor/rules/*.mdc`, `AGENTS.md` | `.cursor/mcp.json` (`--mcp-clients=cursor`) |
+| **Devin** | `AGENTS.md`; Devin CLI also `.devin/rules/*.md` | Web app: Customize → MCPs; Devin CLI: `.devin/mcp_config.json` (manual) |
+| **Copilot (VS Code)** | `.github/copilot-instructions.md` or `AGENTS.md`, `.github/instructions/` | Workspace-root `.mcp.json`; the cloud agent uses repository settings |
+| **Codex** | `AGENTS.md` | `.codex/config.toml`, trusted projects (`--mcp-clients=codex`) |
+| **Gemini CLI** | `GEMINI.md` | `.gemini/settings.json` (`--mcp-clients=gemini`) |
 
-Per-client setup details, troubleshooting, and the Claude Desktop config live in [docs/GUIDE.md — AI Assistant Setup](docs/GUIDE.md#ai-assistant-setup) and [docs/devin-setup.md](docs/devin-setup.md).
+The install generator always writes `.mcp.json`; `rails generate rails_ai_bridge:install --mcp-clients=cursor,vscode,codex,gemini` (or `all`) also registers the server in each client's own config ([generator README](lib/generators/rails_ai_bridge/README.md)). Which files each assistant reads natively, with sources: [docs/assistant-compatibility.md](docs/assistant-compatibility.md). Per-client setup details, troubleshooting, and the Claude Desktop config live in [docs/GUIDE.md — AI Assistant Setup](docs/GUIDE.md#ai-assistant-setup) and [docs/devin-setup.md](docs/devin-setup.md).
 
 ### HTTP transport (alternative for all clients)
 
@@ -283,7 +284,7 @@ RailsAiBridge.configure do |config|
 end
 ```
 
-Point your AI client to `http://127.0.0.1:3000/mcp` (or whichever port your Rails server uses) using transport type `SSE`. See [docs/mcp-security.md](docs/mcp-security.md) and [SECURITY.md](SECURITY.md) for production hardening.
+Point your AI client to `http://127.0.0.1:3000/mcp` (or whichever port your Rails server uses). The endpoint speaks MCP **Streamable HTTP**, not the legacy SSE transport: use `type: "http"` in Claude Code and VS Code, `httpUrl` in Gemini CLI, `url` in Codex. See [docs/mcp-security.md](docs/mcp-security.md) and [SECURITY.md](SECURITY.md) for production hardening.
 
 ---
 
@@ -428,7 +429,7 @@ The gem parses `db/schema.rb` as text when no database is connected. Works in CI
 ## How it compares
 
 Several Rails projects map an app for AI tools; they optimize for different
-things. rails-ai-context leads on tool breadth (45 tools, CLI mode, Prism
+things. rails-ai-context leads on tool breadth (35 tools as of v5.39.2, CLI mode, Prism
 confidence tags), rails-mcp-server on multi-project exploration, woods on
 persistent dependency-graph analysis, and rails-hyperdrive on a
 companion-gem content ecosystem. rails-ai-bridge focuses on compact
@@ -436,7 +437,8 @@ per-assistant context files for 7 targets, SHA256 diff-aware regeneration,
 strict read-only tools, and outbound provider federation with SSRF
 controls — and does not yet ship a dependency graph, CLI mode, or
 multi-project support. See [docs/COMPARISON.md](docs/COMPARISON.md)
-for the full feature table with sources and download counts.
+for the full feature table with sources and download counts (RubyGems,
+2026-12-09).
 
 ## vs. Other Ruby MCP Projects
 
