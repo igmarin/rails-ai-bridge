@@ -134,8 +134,6 @@ RSpec.describe RailsAiBridge::Serializers::ContextFileSerializer do
       result[:written].map { |path| path.delete_prefix("#{dir}/") }
     end
 
-    before { RailsAiBridge::Serializers::LegacyAgentFiles.reset_warning! }
-
     it 'does not write .cursorrules, .devinrules, or .codex/README.md by default' do
       Dir.mktmpdir do |dir|
         names = written_names(dir)
@@ -159,7 +157,6 @@ RSpec.describe RailsAiBridge::Serializers::ContextFileSerializer do
     context 'when legacy_agent_files is on' do
       before do
         allow(RailsAiBridge.configuration).to receive(:legacy_agent_files).and_return(true)
-        allow(RailsAiBridge::Serializers::LegacyAgentFiles).to receive(:warn)
       end
 
       it 'writes the three deprecated files without pointing AGENTS.md at the Codex README' do
@@ -171,15 +168,13 @@ RSpec.describe RailsAiBridge::Serializers::ContextFileSerializer do
         end
       end
 
-      it 'prints the deprecation notice once per process' do
+      # The deprecator warns when the flag is set (Config::Deprecations); writing must not repeat it.
+      it 'does not print its own deprecation notice' do
         Dir.mktmpdir do |dir|
           allow(RailsAiBridge.configuration).to receive(:output_dir_for).and_return(dir)
           serializer = described_class.new(context, fingerprint: 'a1b2c3d4e5f6', format: :cursor)
 
-          2.times { serializer.call }
-
-          expect(RailsAiBridge::Serializers::LegacyAgentFiles).to have_received(:warn)
-            .with(RailsAiBridge::Serializers::LegacyAgentFiles::WARNING).once
+          expect { serializer.call }.not_to output.to_stderr
         end
       end
     end

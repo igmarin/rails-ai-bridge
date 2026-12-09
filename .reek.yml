@@ -1274,8 +1274,7 @@ detectors:
     - RailsAiBridge::Serializers::Formatters::Sections::AuthFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ConfigFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ControllersFormatter#render
-    - RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter#humanize_arch
-    - RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter#humanize_pattern
+    - RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::DevopsFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::EnginesFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::GemsFormatter#render

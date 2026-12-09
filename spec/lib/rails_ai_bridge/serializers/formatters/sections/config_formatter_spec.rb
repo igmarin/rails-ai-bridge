@@ -33,5 +33,18 @@ RSpec.describe RailsAiBridge::Serializers::Formatters::Sections::ConfigFormatter
       expect(result).to include('### CurrentAttributes')
       expect(result).to include('- `Current`')
     end
+
+    # #342: the same wording rails_get_config uses.
+    it 'renders timezone_confirmed true and false' do
+      confirmed = described_class.new({ config: { timezone: 'UTC', timezone_confirmed: true } }).call
+      unconfirmed = described_class.new({ config: { timezone: 'UTC', timezone_confirmed: false } }).call
+
+      expect(confirmed).to include("- **Timezone:** `UTC`\n- **Timezone confirmed:** yes, Time.zone matches config.time_zone at runtime")
+      expect(unconfirmed).to include('- **Timezone confirmed:** no, configured value only')
+    end
+
+    it 'omits the confirmation line when timezone_confirmed is absent' do
+      expect(described_class.new({ config: { timezone: 'UTC' } }).call).not_to include('Timezone confirmed')
+    end
   end
 end

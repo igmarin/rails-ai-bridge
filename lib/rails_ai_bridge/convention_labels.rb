@@ -3,7 +3,7 @@
 module RailsAiBridge
   # Human-readable labels for the +:architecture+ and +:patterns+ keys emitted by
   # {Introspectors::ConventionDetector}. One table for every renderer: +rails_get_conventions+
-  # uses it, and the context-file conventions formatter should point here too.
+  # and the context-file conventions formatter both use it.
   module ConventionLabels
     # @return [Hash{String => String}] architecture key => label
     ARCHITECTURE = {

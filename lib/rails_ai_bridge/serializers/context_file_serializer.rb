@@ -74,8 +74,6 @@ module RailsAiBridge
 
         timestamp_now = Time.now.utc.iso8601
 
-        LegacyAgentFiles.warn_once(formats)
-
         formats.each do |fmt|
           next if LegacyAgentFiles.skip_main?(fmt)
 
