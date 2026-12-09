@@ -140,9 +140,6 @@ module RailsAiBridge
       # Test command per framework value reported by the tests introspector.
       TEST_COMMANDS = { 'rspec' => 'bundle exec rspec', 'minitest' => 'bin/rails test' }.freeze
 
-      # Hint used instead of a guessed command when the framework is unknown.
-      UNKNOWN_TEST_COMMAND_HINT = 'confirm the command via `rails_get_test_info`'
-
       # Returns the test command for this app's test framework.
       # Reads +context[:tests][:framework]+ (value returned by the tests introspector:
       # "rspec", "minitest" or "unknown"). Returns +nil+ when the key is absent, nil,
@@ -160,7 +157,14 @@ module RailsAiBridge
       # @return [String] backticked command, or a pointer to +rails_get_test_info+
       def test_command_reference(context)
         command = test_command(context)
-        command ? "`#{command}`" : "the test suite (#{UNKNOWN_TEST_COMMAND_HINT})"
+        command ? "`#{command}`" : "the test suite (#{unknown_test_command_hint})"
+      end
+
+      # Hint used instead of a guessed command when the framework is unknown.
+      #
+      # @return [String]
+      def unknown_test_command_hint
+        'confirm the command via `rails_get_test_info`'
       end
 
       # Bullet for a "## Commands" section.
@@ -169,7 +173,7 @@ module RailsAiBridge
       # @return [String] markdown list item
       def test_command_list_item(context)
         command = test_command(context)
-        command ? "- `#{command}` — run tests" : "- Tests: #{UNKNOWN_TEST_COMMAND_HINT}"
+        command ? "- `#{command}` — run tests" : "- Tests: #{unknown_test_command_hint}"
       end
 
       # Top non-housekeeping columns for a model's table.
