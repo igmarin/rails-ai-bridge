@@ -65,6 +65,17 @@ module RailsAiBridge
             MCP::Tool::Response.new([{ type: 'text', text: text }])
           end
         end
+
+        # JSON answer for +format: "json"+ (#378): the text block is +payload.to_json+ through
+        # {text_response} (same bytes as before), and the full payload rides along as
+        # +structuredContent+, so truncating the text never truncates the data.
+        #
+        # @param payload [Hash] JSON-compatible payload; see {OutputSchemas}
+        # @return [MCP::Tool::Response]
+        def json_response(payload)
+          json = payload.to_json
+          MCP::Tool::Response.new(text_response(json).content, structured_content: JSON.parse(json))
+        end
       end
     end
   end

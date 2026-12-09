@@ -52,6 +52,7 @@ module RailsAiBridge
         formatter = ResponseFormatter.new(models, model: model, detail: detail, format: format, non_ar_models: non_ar)
         return text_response(formatter.model_not_found_message) if formatter.model_not_found?
         return text_response(formatter.model_error_message) if formatter.model_error?
+        return json_response(formatter.json_payload) if format == 'json'
 
         text_response(formatter.format)
       end
@@ -98,7 +99,7 @@ module RailsAiBridge
 
         # @return [String] Markdown/JSON for one model, POJO stub, or full listing
         def format
-          return json_payload if @format == 'json'
+          return json_payload.to_json if @format == 'json'
 
           if @model
             return pojo_detail_markdown if pojo_entry && !model_data
@@ -114,17 +115,15 @@ module RailsAiBridge
           end
         end
 
-        private
-
+        # @return [Hash] JSON answer: one model, a non-AR class entry, or every model by class name
         def json_payload
-          if @model
-            return pojo_entry.to_h.to_json if pojo_entry && !model_data
+          return @models unless @model
+          return pojo_entry.to_h if pojo_entry && !model_data
 
-            model_data.to_json
-          else
-            @models.to_json
-          end
+          model_data
         end
+
+        private
 
         def pojo_entry
           return @pojo_entry if defined?(@pojo_entry)

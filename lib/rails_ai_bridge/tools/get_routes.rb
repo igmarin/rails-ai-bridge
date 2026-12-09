@@ -52,6 +52,7 @@ module RailsAiBridge
         formatter = ResponseFormatter.new(routes, controller: controller, detail: detail, limit: limit, offset: offset,
                                                   format: format)
         return text_response(formatter.filter_error_message) if formatter.filter_error?
+        return json_response(formatter.json_payload) if format == 'json'
 
         text_response(formatter.format)
       end
@@ -78,7 +79,7 @@ module RailsAiBridge
         end
 
         def format
-          return json_payload if @format == 'json'
+          return json_payload.to_json if @format == 'json'
 
           case @detail
           when 'summary' then format_summary
@@ -88,15 +89,16 @@ module RailsAiBridge
           end
         end
 
-        private
-
+        # @return [Hash] JSON answer: route count, offset and routes grouped by controller
         def json_payload
           {
             total: route_count,
             offset: @offset,
             controllers: @by_controller.sort.to_h
-          }.to_json
+          }
         end
+
+        private
 
         def filter_by_controller
           return @routes[:by_controller] || {} unless @controller
