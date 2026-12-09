@@ -169,6 +169,23 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
       rake['ai:inspect'].reenable
       expect { rake['ai:inspect'].invoke }.not_to output(/📦 Database/).to_stdout
     end
+
+    it 'prints top-level introspection warnings (#373)' do
+      allow(RailsAiBridge).to receive(:introspect).and_return({
+                                                                app_name: 'TestApp',
+                                                                warnings: ['models: eager load failed: LoadError: x']
+                                                              })
+
+      expect { rake['ai:inspect'].invoke }.to output(
+        /⚠️  Warnings \(results may be partial\):\n  - models: eager load failed: LoadError: x/
+      ).to_stdout
+    end
+
+    it 'prints no warnings section when there are none' do
+      allow(RailsAiBridge).to receive(:introspect).and_return({ app_name: 'TestApp' })
+
+      expect { rake['ai:inspect'].invoke }.not_to output(/Warnings/).to_stdout
+    end
   end
 
   describe 'ai:doctor' do

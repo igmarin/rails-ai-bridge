@@ -49,6 +49,21 @@ module RailsAiBridge
         end
       end
 
+      # Introspection warnings recorded for the given sections by the last
+      # {fetch} or {fetch_section} (per-section reads otherwise drop the
+      # top-level +:warnings+ list). Read-only: never introspects.
+      #
+      # @param sections [Array<Symbol>] introspector keys
+      # @param app [Rails::Application]
+      # @return [Array<String>] warnings, each prefixed with its section name
+      def section_warnings(sections, app = nil)
+        app ||= AppScope.current_app
+        mutex.synchronize do
+          cached = cache[cache_key(app)][:sections]
+          sections.flat_map { |section| Array(cached.dig(section, :warnings)) }
+        end
+      end
+
       # Clears all cached snapshots.
       #
       # @return [void]
@@ -85,10 +100,19 @@ module RailsAiBridge
           cache[key][:sections][section_name] = {
             context: section_value,
             fingerprint: cache[key][:full][:fingerprint],
-            fetched_at: cache[key][:full][:fetched_at]
+            fetched_at: cache[key][:full][:fetched_at],
+            warnings: warnings_for_section(context[:warnings], section_name)
           }
         end
         context
+      end
+
+      # @param warnings [Array<String>, nil] hoisted, section-prefixed warnings
+      # @param section_name [Symbol]
+      # @return [Array<String>] the warnings that belong to +section_name+
+      def warnings_for_section(warnings, section_name)
+        prefix = "#{section_name}: "
+        Array(warnings).select { |warning| warning.start_with?(prefix) }
       end
 
       def rebuild_section(section, app, fingerprint:)
@@ -96,7 +120,8 @@ module RailsAiBridge
         cache[cache_key(app)][:sections][section] = {
           context: context[section],
           fingerprint: fingerprint,
-          fetched_at: monotonic_now
+          fetched_at: monotonic_now,
+          warnings: Array(context[:warnings])
         }
         context[section]
       end

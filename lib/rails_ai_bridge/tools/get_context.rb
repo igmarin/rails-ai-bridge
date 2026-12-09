@@ -42,6 +42,9 @@ module RailsAiBridge
       # Returned when +model+, +controller+, and +feature+ are all blank.
       MISSING_INPUT_MESSAGE = 'Provide at least one of `model`, `controller`, or `feature`.'
 
+      # Introspector sections this tool reads.
+      SECTIONS = %i[models schema controllers routes tests].freeze
+
       # Returns a single markdown payload for the resolved model/controller/feature.
       #
       # @param model [String, nil] ActiveRecord class name
@@ -62,19 +65,25 @@ module RailsAiBridge
           config: config
         ).call
 
-        text_response(render(resolution:, snapshots:, detail: detail.to_s))
+        text_response(render(resolution:, snapshots:, detail: detail.to_s) + warnings_line)
       end
+
+      # One line listing introspection warnings (e.g. a failed eager load) for the
+      # sections this tool reads, so a partial model or controller list is visible.
+      #
+      # @return [String] empty when there are no warnings
+      def self.warnings_line
+        warnings = ContextProvider.section_warnings(SECTIONS, rails_app)
+        return '' if warnings.empty?
+
+        "\n\n> Introspection warnings (results may be partial): #{warnings.join('; ')}"
+      end
+      private_class_method :warnings_line
 
       # Builds the snapshot hash from enabled introspector sections.
       # @return [Hash{Symbol => Object, nil}]
       def self.build_snapshots
-        {
-          models: section_if_enabled(:models),
-          schema: section_if_enabled(:schema),
-          controllers: section_if_enabled(:controllers),
-          routes: section_if_enabled(:routes),
-          tests: section_if_enabled(:tests)
-        }
+        SECTIONS.index_with { |name| section_if_enabled(name) }
       end
       private_class_method :build_snapshots
 

@@ -236,6 +236,12 @@ namespace :ai do
       puts "🏛️  Architecture: #{arch.join(', ')}" if arch.any?
     end
 
+    if context[:warnings].present?
+      puts ''
+      puts '⚠️  Warnings (results may be partial):'
+      context[:warnings].each { |warning| puts "  - #{warning}" }
+    end
+
     puts ''
     puts ASSISTANT_TABLE
     puts ''
