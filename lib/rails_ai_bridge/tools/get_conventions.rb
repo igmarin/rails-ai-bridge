@@ -63,44 +63,20 @@ module RailsAiBridge
           lines.join("\n")
         end
 
-        ARCH_LABELS = {
-          'api_only' => 'API-only mode (no views/assets)',
-          'hotwire' => 'Hotwire (Turbo + Stimulus)',
-          'graphql' => 'GraphQL API (app/graphql/)',
-          'grape_api' => 'Grape API framework (app/api/)',
-          'service_objects' => 'Service objects pattern (app/services/)',
-          'form_objects' => 'Form objects (app/forms/)',
-          'query_objects' => 'Query objects (app/queries/)',
-          'presenters' => 'Presenters/Decorators',
-          'view_components' => 'ViewComponent (app/components/)',
-          'stimulus' => 'Stimulus controllers (app/javascript/controllers/)',
-          'importmaps' => 'Import maps (no JS bundler)',
-          'docker' => 'Dockerized',
-          'kamal' => 'Kamal deployment',
-          'ci_github_actions' => 'GitHub Actions CI'
-        }.freeze
+        # Kept for compatibility; the table lives in {ConventionLabels::ARCHITECTURE}.
+        ARCH_LABELS = ConventionLabels::ARCHITECTURE
 
-        PATTERN_LABELS = {
-          'sti' => 'Single Table Inheritance (STI)',
-          'polymorphic' => 'Polymorphic associations',
-          'soft_delete' => 'Soft deletes (paranoia/discard)',
-          'versioning' => 'Model versioning/auditing',
-          'state_machine' => 'State machines (AASM/workflow)',
-          'multi_tenancy' => 'Multi-tenancy',
-          'searchable' => 'Full-text search (Searchkick/pg_search/Ransack)',
-          'taggable' => 'Tagging',
-          'sluggable' => 'Friendly URLs/slugs',
-          'nested_set' => 'Tree/nested set structures'
-        }.freeze
+        # Kept for compatibility; the table lives in {ConventionLabels::PATTERNS}.
+        PATTERN_LABELS = ConventionLabels::PATTERNS
 
         private
 
         def humanize_arch(key)
-          ARCH_LABELS[key] || key.humanize
+          ConventionLabels.architecture(key)
         end
 
         def humanize_pattern(key)
-          PATTERN_LABELS[key] || key.humanize
+          ConventionLabels.pattern(key)
         end
       end
     end
