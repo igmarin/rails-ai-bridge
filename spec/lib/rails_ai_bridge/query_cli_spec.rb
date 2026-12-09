@@ -82,6 +82,13 @@ RSpec.describe RailsAiBridge::QueryCli do
       expect(run('schema', 'DETAIL' => 'standard', 'LIMIT' => '1').output).to eq(expected)
       expect(run('schema', 'TABLE' => 'users').output).to include('users')
     end
+
+    it 'reads integer env vars as base 10 (LIMIT=08 is 8, not invalid octal)' do
+      allow(RailsAiBridge::Tools::GetSchema).to receive(:call).and_call_original
+
+      expect(run('schema', 'DETAIL' => 'standard', 'LIMIT' => '08').status).to eq(0)
+      expect(RailsAiBridge::Tools::GetSchema).to have_received(:call).with(hash_including(limit: 8))
+    end
   end
 
   describe 'views PATH collision' do
@@ -127,6 +134,21 @@ RSpec.describe RailsAiBridge::QueryCli do
 
       expect(result.status).to eq(1)
       expect(result.output).to include("Model 'Nope' not found")
+    end
+
+    it 'prints the full JSON above max_tool_response_chars and restores the cap' do
+      config = RailsAiBridge.configuration
+      original = config.max_tool_response_chars
+      config.max_tool_response_chars = 50
+
+      result = run('schema', 'FORMAT' => 'json')
+
+      expect(result.status).to eq(0)
+      expect(result.output.length).to be > 50
+      expect(JSON.parse(result.output)).to have_key('tables')
+      expect(config.max_tool_response_chars).to eq(50)
+    ensure
+      config.max_tool_response_chars = original
     end
   end
 

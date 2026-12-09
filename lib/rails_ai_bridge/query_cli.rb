@@ -13,10 +13,10 @@ module RailsAiBridge
   #   RailsAiBridge::QueryCli.new(section: 'schema', env: ENV, root: Rails.root).call
   class QueryCli
     # Output and exit status for the rake task.
-    Result = Struct.new(:output, :status)
+    Result = Data.define(:output, :status)
 
     # Turns a tool's +MCP::Tool::Response+ into a {Result}.
-    Answer = Struct.new(:response) do
+    Answer = Data.define(:response) do
       # @return [Result] compact JSON of +structuredContent+ (exit 0), or the tool's
       #   text (exit 1) when it answered with a message instead of data
       def json_result
@@ -91,9 +91,17 @@ module RailsAiBridge
       SECTIONS.dig(@section, 0)
     end
 
+    # +max_tool_response_chars+ protects MCP transports; the CLI prints to a terminal or pipe,
+    # so it lifts the cap for its own call (JSON stays whole and valid) and restores it afterwards.
+    # :reek:TooManyStatements -- save, lift and restore the cap around the one call
     def tool_response
+      config = RailsAiBridge.configuration
+      cap = config.max_tool_response_chars
+      config.max_tool_response_chars = nil
       run = -> { tool.call(**tool_arguments) }
       static? ? AppScope.with_app(StaticApp.new(@root), &run) : run.call
+    ensure
+      config.max_tool_response_chars = cap
     end
 
     # Integer arguments must parse. JSON answers carry the whole payload: schema listings exist only
@@ -131,7 +139,7 @@ module RailsAiBridge
     def env_arguments
       input_properties.except(:format).each_with_object({}) do |(name, spec), args|
         value = @env[name == :path ? 'VIEW_PATH' : name.to_s.upcase]
-        args[name] = spec[:type] == 'integer' ? Integer(value) : value if value
+        args[name] = spec[:type] == 'integer' ? Integer(value, 10) : value if value
       end
     end
 

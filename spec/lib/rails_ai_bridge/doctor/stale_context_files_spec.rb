@@ -28,7 +28,10 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
   # Commit-time fixture: generated earlier, so every embedded timestamp differs from a new run.
   # Pass the same app as the subject: AppScope.current_app can be left pointing elsewhere by
   # an earlier spec in the same worker, which changes the source fingerprint in every file.
+  # Reset first: a context another spec left in ContextProvider (e.g. a stubbed `introspect`)
+  # would build the fixture, while the check below introspects fresh.
   def write_fresh_fixture
+    RailsAiBridge::ContextProvider.reset!
     RailsAiBridge.generate_context(Rails.application, format: :all, split_rules: true)
     fixture_files.each do |rel|
       path = File.join(fixture_dir, rel)
