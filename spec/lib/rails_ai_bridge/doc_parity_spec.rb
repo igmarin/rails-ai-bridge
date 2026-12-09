@@ -60,15 +60,23 @@ RSpec.describe 'documentation parity with source constants' do
     end
   end
 
+  # Reads the "`:<preset>` preset runs **N**" / "`:<preset>` runs **N**" count from AGENTS.md.
+  def documented_preset_count(preset)
+    agents = File.read(File.expand_path('../../../AGENTS.md', __dir__))
+    match = agents.match(/`:#{preset}`(?: preset)? runs \*\*(\d+)\*\*/)
+    expect(match).not_to be_nil, "AGENTS.md must state the :#{preset} preset count as \"`:#{preset}` runs **N**\""
+    Integer(match[1])
+  end
+
   describe ':full preset introspector count' do
     it 'matches the count documented in AGENTS.md' do
       actual_count = RailsAiBridge::Configuration::PRESETS[:full].size
-      expected_count = 28
+      expected_count = documented_preset_count(:full)
 
       expect(actual_count).to eq(expected_count),
                               'RailsAiBridge::Configuration::PRESETS[:full] has ' \
-                              "#{actual_count} introspectors, expected #{expected_count}. " \
-                              'Update the docs if the preset changed.'
+                              "#{actual_count} introspectors but AGENTS.md says #{expected_count}. " \
+                              'Update AGENTS.md if the preset changed.'
     end
   end
 
@@ -80,6 +88,13 @@ RSpec.describe 'documentation parity with source constants' do
       expect(claude_content).to eq("@AGENTS.md\n"),
                                 'CLAUDE.md must contain only "@AGENTS.md"; put agent instructions ' \
                                 'in AGENTS.md (the single source).'
+    end
+
+    it 'keeps GEMINI.md as a pointer to AGENTS.md' do
+      gemini_content = File.read(File.expand_path('../../../GEMINI.md', __dir__))
+      expect(gemini_content).to eq("@./AGENTS.md\n"),
+                                'GEMINI.md must contain only "@./AGENTS.md" (Gemini CLI import); ' \
+                                'put agent instructions in AGENTS.md (the single source).'
     end
 
     it 'does not describe non_ar_models as opt-in-only' do
@@ -105,12 +120,12 @@ RSpec.describe 'documentation parity with source constants' do
   describe ':standard preset introspector count' do
     it 'matches the count documented in AGENTS.md' do
       actual_count = RailsAiBridge::Configuration::PRESETS[:standard].size
-      expected_count = 9
+      expected_count = documented_preset_count(:standard)
 
       expect(actual_count).to eq(expected_count),
                               'RailsAiBridge::Configuration::PRESETS[:standard] has ' \
-                              "#{actual_count} introspectors, expected #{expected_count}. " \
-                              'Update the docs if the preset changed.'
+                              "#{actual_count} introspectors but AGENTS.md says #{expected_count}. " \
+                              'Update AGENTS.md if the preset changed.'
     end
   end
 end
