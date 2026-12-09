@@ -43,6 +43,24 @@ module RailsAiBridge
       #   +.devinrules+, and Codex reads only +AGENTS.md+. Defaults to +false+; removal is planned for 6.0.
       attr_accessor :legacy_agent_files
 
+      # Allowed values for {#context_layout}.
+      CONTEXT_LAYOUTS = %i[per_assistant agents_md].freeze
+
+      # @return [Symbol] how context files are laid out. +:per_assistant+ (default) writes a full
+      #   file per assistant, as in 5.5. +:agents_md+ (opt-in) makes +AGENTS.md+ the one full file and
+      #   points the other assistant files at it. The default flips to +:agents_md+ in 6.0.
+      attr_reader :context_layout
+
+      # @return [Integer, nil] byte cap for each compact context file, applied alongside
+      #   {#claude_max_lines}. +nil+ (default) means no byte cap.
+      # :reek:Attribute -- configuration requires a public writer for initializer setup.
+      attr_accessor :context_byte_budget
+
+      # @return [Boolean] when +true+, context files leave out the MCP tool table when an MCP
+      #   server is configured (assistants list the tools themselves). Defaults to +false+.
+      # :reek:Attribute -- configuration requires a public writer for initializer setup.
+      attr_accessor :omit_tool_table_with_mcp
+
       def initialize
         @output_dir                     = nil
         @context_mode                   = :compact
@@ -55,6 +73,21 @@ module RailsAiBridge
         @managed_region                   = false
         @anti_hallucination_rules         = true
         @legacy_agent_files               = false
+        @context_layout                   = :per_assistant
+        @context_byte_budget              = nil
+        @omit_tool_table_with_mcp         = false
+      end
+
+      # @param value [Symbol, String] one of {CONTEXT_LAYOUTS}
+      # @raise [ArgumentError] when +value+ is not a known layout
+      def context_layout=(value)
+        layout = value.to_s.to_sym
+        unless CONTEXT_LAYOUTS.include?(layout)
+          raise ArgumentError,
+                "context_layout must be one of #{CONTEXT_LAYOUTS.map(&:inspect).join(', ')}, got: #{value.inspect}"
+        end
+
+        @context_layout = layout
       end
 
       # Resolve the effective output directory.

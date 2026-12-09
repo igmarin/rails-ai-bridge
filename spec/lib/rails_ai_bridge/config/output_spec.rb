@@ -41,6 +41,30 @@ RSpec.describe RailsAiBridge::Config::Output do
     expect(output.legacy_agent_files).to be(false)
   end
 
+  describe '5.6 opt-in keys' do
+    it 'defaults context_layout to :per_assistant' do
+      expect(output.context_layout).to eq(:per_assistant)
+    end
+
+    it 'accepts :agents_md and normalizes strings to symbols' do
+      output.context_layout = 'agents_md'
+      expect(output.context_layout).to eq(:agents_md)
+    end
+
+    it 'rejects unknown context_layout values with the allowed list' do
+      expect { output.context_layout = :single }
+        .to raise_error(ArgumentError, /context_layout must be one of :per_assistant, :agents_md, got: :single/)
+    end
+
+    it 'defaults context_byte_budget to nil (no byte cap)' do
+      expect(output.context_byte_budget).to be_nil
+    end
+
+    it 'defaults omit_tool_table_with_mcp to false' do
+      expect(output.omit_tool_table_with_mcp).to be(false)
+    end
+  end
+
   describe '#output_dir_for' do
     it 'returns output_dir when set' do
       output.output_dir = '/custom/path'

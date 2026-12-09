@@ -263,6 +263,24 @@ RSpec.describe RailsAiBridge::Configuration do
     end
   end
 
+  describe '5.6 keys on the flat DSL' do
+    it 'delegates output keys to the output sub-config' do
+      config.context_layout = :agents_md
+      config.context_byte_budget = 8_000
+      config.omit_tool_table_with_mcp = true
+
+      expect(config.output).to have_attributes(context_layout: :agents_md, context_byte_budget: 8_000,
+                                               omit_tool_table_with_mcp: true)
+    end
+
+    it 'delegates tool-surface keys to the server sub-config' do
+      config.excluded_tools = %w[rails_get_view]
+      config.next_call_hints = true
+
+      expect(config.server).to have_attributes(excluded_tools: %w[rails_get_view], next_call_hints: true)
+    end
+  end
+
   describe 'preset reader delegation' do
     it 'exposes a preset reader via delegation' do
       expect(config.respond_to?(:preset)).to be(true)

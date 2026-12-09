@@ -96,7 +96,9 @@ module RailsAiBridge
                    :auto_mount, :auto_mount=,
                    :enable_data_tools, :enable_data_tools=,
                    :additional_tools, :additional_tools=,
-                   :additional_resources, :additional_resources=
+                   :additional_resources, :additional_resources=,
+                   :excluded_tools, :excluded_tools=,
+                   :next_call_hints, :next_call_hints=
 
     # -- Config::Introspection --------------------------------------------------
     def_delegators :@introspection,
@@ -173,6 +175,9 @@ module RailsAiBridge
                    :managed_region, :managed_region=,
                    :anti_hallucination_rules, :anti_hallucination_rules=,
                    :legacy_agent_files, :legacy_agent_files=,
+                   :context_layout, :context_layout=,
+                   :context_byte_budget, :context_byte_budget=,
+                   :omit_tool_table_with_mcp, :omit_tool_table_with_mcp=,
                    :output_dir_for
   end
 end

@@ -55,4 +55,12 @@ RSpec.describe RailsAiBridge::Config::Server do
     server.http_port = 9000
     expect(server.http_port).to eq(9000)
   end
+
+  it 'defaults excluded_tools to an empty list' do
+    expect(server.excluded_tools).to eq([])
+  end
+
+  it 'defaults next_call_hints to false' do
+    expect(server.next_call_hints).to be(false)
+  end
 end
