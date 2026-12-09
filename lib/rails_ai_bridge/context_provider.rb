@@ -115,7 +115,7 @@ module RailsAiBridge
       end
 
       def metadata_key?(section_name)
-        %i[app_name ruby_version rails_version environment generated_at generator].include?(section_name)
+        %i[app_name ruby_version rails_version environment generated_at generator warnings].include?(section_name)
       end
     end
   end
