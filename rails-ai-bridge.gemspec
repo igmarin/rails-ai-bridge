@@ -32,11 +32,10 @@ Gem::Specification.new do |spec|
       rails ai:serve           # start MCP server for Claude Code / Cursor
   MSG
 
+  # Explicit allowlist: only runtime code and top-level docs ship. Nothing in
+  # lib/ reads files outside lib/ at runtime (generator templates live under lib/).
   spec.files = Dir.chdir(__dir__) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ examples/ .git .github appveyor Gemfile])
-    end
+    `git ls-files -z -- lib LICENSE README.md CHANGELOG.md UPGRADING.md`.split("\x0")
   end
 
   spec.bindir        = 'exe'
