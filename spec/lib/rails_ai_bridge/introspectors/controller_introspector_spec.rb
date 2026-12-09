@@ -449,6 +449,23 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
         allow(Rails.application).to receive(:eager_load!).and_raise(StandardError, 'load error')
         expect { introspector.send(:eager_load_controllers!) }.not_to raise_error
       end
+
+      it 'keeps loadable controllers and adds a warning on a LoadError (#373)' do
+        allow(Rails.application.config).to receive(:eager_load).and_return(false)
+        allow(Rails.application).to receive(:eager_load!).and_raise(LoadError, 'cannot load such file -- broken')
+
+        result = introspector.call
+
+        expect(result[:controllers]).to have_key('PostsController')
+        expect(result[:warnings]).to eq(['eager load failed: LoadError: cannot load such file -- broken'])
+      end
+
+      it 'omits the warnings key when eager loading succeeds' do
+        allow(Rails.application.config).to receive(:eager_load).and_return(false)
+        allow(Rails.application).to receive(:eager_load!)
+
+        expect(introspector.call).not_to have_key(:warnings)
+      end
     end
 
     describe '#discover_controllers without ActionController::API' do
