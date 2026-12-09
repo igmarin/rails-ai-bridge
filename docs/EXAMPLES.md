@@ -129,8 +129,8 @@ Start the server:
 bundle exec bin/rails ai:serve
 ```
 
-Claude Code and Cursor auto-detect `.mcp.json` and start this server
-themselves. Below, each call was made against the stdio MCP server via
+Claude Code auto-detects `.mcp.json` and starts this server itself
+(Cursor reads `.cursor/mcp.json`, written by `--mcp-clients=cursor`). Below, each call was made against the stdio MCP server via
 JSON-RPC (`tools/call`) — the same path an AI client uses.
 
 ### `rails_get_schema` (detail: summary)

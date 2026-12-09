@@ -39,6 +39,8 @@ Run the Devin-specific generator:
 bundle exec rails ai:bridge:devin
 ```
 
+> The `:devin` format (`.devin/rules/`, `rails ai:bridge:devin`) is deprecated and will be removed in rails-ai-bridge 6.0. Devin also reads `AGENTS.md`, which `rails ai:bridge:codex` (and plain `rails ai:bridge`) writes.
+
 This writes `.devin/rules/rails-context.md`, and `.devin/rules/rails-mcp-tools.md`. Run `rails ai:bridge:codex` as well to write `AGENTS.md`, which Devin also reads. Unchanged files are skipped (SHA256 fingerprinting prevents unnecessary writes).
 
 To generate context files for all supported AI tools at once:
@@ -57,11 +59,11 @@ Regenerate these files whenever your schema, routes, or gem dependencies change 
 
 The MCP server gives Devin live access to your application structure. It runs as a subprocess that Devin manages over stdio.
 
-### Create `.devin/mcp.json`
+### Create `.devin/mcp_config.json`
 
-The install generator creates `.mcp.json` at the project root for Claude Code and Cursor auto-discovery, but Devin uses a separate file at `.devin/mcp.json`. You must create this manually.
+The install generator creates `.mcp.json` at the project root for Claude Code, but Devin CLI reads project MCP servers from `.devin/mcp_config.json` (personal overrides: `.devin/mcp_config.local.json`, gitignored; global: `~/.config/devin/mcp_config.json`). You must create it manually. In the Devin web app, MCP servers are added under **Customize → MCPs** instead of a repo file. Sources: [Devin CLI MCP configuration](https://docs.devin.ai/cli/extensibility/mcp/configuration.md), [Devin MCP](https://docs.devin.ai/work-with-devin/mcp) (fetched 2026-12-09).
 
-Create `.devin/mcp.json` in your project:
+Create `.devin/mcp_config.json` in your project:
 
 ```json
 {
@@ -105,7 +107,7 @@ Once connected, Devin has access to these tools:
 
 ## Verifying the Connection
 
-After adding `.devin/mcp.json`, start a Devin session in your project. Devin should report the MCP server as connected and list the available tools.
+After adding `.devin/mcp_config.json`, start a Devin session in your project. Devin should report the MCP server as connected and list the available tools.
 
 To confirm, ask Devin directly:
 
@@ -149,12 +151,12 @@ This combination keeps the static context small (within Devin's limits) while gi
 
 ### MCP server not connecting
 
-Check that `.devin/mcp.json` exists at the project root (not inside a subdirectory) and that the JSON is valid. The `cwd` value must be an absolute path.
+Check that `.devin/mcp_config.json` exists at the project root (not inside a subdirectory) and that the JSON is valid. The `cwd` value must be an absolute path.
 
 Verify by running:
 
 ```bash
-cat .devin/mcp.json
+cat .devin/mcp_config.json
 ```
 
 ### Tools not listed after connecting
@@ -185,7 +187,7 @@ Find the full path with `which bundle` or `rbenv which bundle`, then use it in `
 
 ### Wrong working directory
 
-If the server starts but returns empty results, confirm that `cwd` in `.devin/mcp.json` points to the Rails root (the directory containing `Gemfile` and `config/application.rb`).
+If the server starts but returns empty results, confirm that `cwd` in `.devin/mcp_config.json` points to the Rails root (the directory containing `Gemfile` and `config/application.rb`).
 
 ---
 
@@ -199,15 +201,14 @@ Start the HTTP server as a background process in your Rails app:
 bundle exec rails ai:serve_http
 ```
 
-This starts a server at `http://127.0.0.1:6029/mcp` using SSE transport.
+This starts a server at `http://127.0.0.1:6029/mcp` that speaks MCP Streamable HTTP (not the legacy SSE transport).
 
-Configure `.devin/mcp.json` to connect over HTTP:
+Configure `.devin/mcp_config.json` to connect over HTTP. Devin CLI uses Streamable HTTP by default for URL-based servers, so do not set `"transport": "sse"`:
 
 ```json
 {
   "mcpServers": {
     "rails-ai-bridge": {
-      "type": "sse",
       "url": "http://127.0.0.1:6029/mcp"
     }
   }
@@ -256,6 +257,6 @@ Devin will call `rails_list_registry`, review the options, and call `rails_resol
 |------|-----------|-------------|
 | `.devin/rules/rails-context.md` | `rails ai:bridge:devin` | Yes |
 | `.devin/rules/rails-mcp-tools.md` | `rails ai:bridge:devin` | Yes |
-| `AGENTS.md` | `rails ai:bridge:devin` | Yes |
-| `.devin/mcp.json` | Manual | Yes |
+| `AGENTS.md` | `rails ai:bridge:codex` | Yes |
+| `.devin/mcp_config.json` | Manual | Yes |
 | `config/rails_ai_bridge/registry.json` | Manual | Yes |

@@ -269,8 +269,8 @@ Disable with `config.output.anti_hallucination_rules = false` (default: `true`).
 
 | Command | Transport | Description |
 |---------|-----------|-------------|
-| `rails ai:serve` | stdio | Start MCP server for Claude Code / Cursor. Auto-discovered via `.mcp.json`. |
-| `rails ai:serve_http` | HTTP | Start MCP server at `http://127.0.0.1:6029/mcp`. For remote clients. |
+| `rails ai:serve` | stdio | Start MCP server for stdio clients. Claude Code auto-discovers it via `.mcp.json`; other clients via `--mcp-clients`. |
+| `rails ai:serve_http` | Streamable HTTP | Start MCP server at `http://127.0.0.1:6029/mcp`. For remote clients. |
 
 ### Utilities
 
@@ -741,9 +741,9 @@ In addition to tools, the gem registers static MCP resources that AI clients can
 
 ## MCP Server Setup
 
-### 1. HTTP/SSE Server (Highly Recommended for IDEs)
+### 1. HTTP Server (Highly Recommended for IDEs)
 
-If you use a Ruby version manager like `rbenv` or `rvm`, IDEs (like **Antigravity**, **Cursor**, or **Devin**) often fail to load the correct Ruby environment when launching sub-processes. The most bulletproof approach is to mount the MCP server directly into your running Rails application over HTTP/SSE. 
+If you use a Ruby version manager like `rbenv` or `rvm`, IDEs (like **Antigravity**, **Cursor**, or **Devin**) often fail to load the correct Ruby environment when launching sub-processes. The most bulletproof approach is to mount the MCP server directly into your running Rails application over HTTP. The endpoint speaks MCP Streamable HTTP (the `mcp` gem's `StreamableHTTPTransport`), not the legacy SSE transport.
 
 1. Enable the HTTP server in your initializer (`config/initializers/rails_ai_bridge.rb`):
 
@@ -761,7 +761,7 @@ bin/rails server
 ```
 
 3. In your IDE's MCP settings (e.g., Antigravity, Cursor), add a new MCP server:
-- **Type**: `SSE`
+- **Type**: Streamable HTTP (`"type": "http"` in Claude Code and VS Code, `httpUrl` in Gemini CLI, `url` in Codex). Do not pick `SSE`: this endpoint does not speak the legacy SSE transport.
 - **Name**: `rails-ai-bridge`
 - **URL**: `http://localhost:3000/mcp` (Adjust port if your Rails server runs on a different port)
 
@@ -820,7 +820,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 ### Cursor / Antigravity
 
-Auto-discovered via `.mcp.json`. Or add manually in **Settings > MCP**:
+Cursor reads project MCP config from `.cursor/mcp.json` (global: `~/.cursor/mcp.json`), not the root `.mcp.json`. Run the install generator with `--mcp-clients=cursor` to write it, or add it manually:
 
 ```json
 {
@@ -1316,10 +1316,7 @@ rails ai:bridge          # all formats at once
 | `rails-controllers.mdc` | `globs: app/controllers/**` — only when editing controllers |
 | `rails-mcp-tools.mdc` | `alwaysApply: true` — tool reference always visible |
 
-**MCP tools:** Auto-discovered via `.mcp.json`. No manual setup needed.
-
-**If Cursor does not pick up `.mcp.json` automatically:**
-Open **Settings > MCP** in Cursor and add the server manually:
+**MCP tools:** Cursor reads `.cursor/mcp.json` (global: `~/.cursor/mcp.json`), not the root `.mcp.json`. `rails generate rails_ai_bridge:install --mcp-clients=cursor` writes it; or create it manually:
 ```json
 {
   "mcpServers": {
@@ -1345,7 +1342,7 @@ RailsAiBridge.configure do |config|
 end
 ```
 
-Then start your Rails server (`bin/rails server`) and point Cursor to `http://localhost:3000/mcp` using type `SSE`.
+Then start your Rails server (`bin/rails server`) and point Cursor to `http://localhost:3000/mcp` as a Streamable HTTP server (`"url": "http://localhost:3000/mcp"` in `.cursor/mcp.json`).
 
 **Regenerate context:**
 ```bash
@@ -1361,7 +1358,9 @@ rails ai:bridge:cursor   # .cursor/rules/
 - `.devin/rules/rails-mcp-tools.md` — MCP tool reference
 - `AGENTS.md` — Devin also reads AGENTS.md as repo-level instructions
 
-**MCP tools:** Must be configured manually. Devin CLI reads MCP server config from `.devin/mcp.json` in the project root.
+**MCP tools:** Must be configured manually. Devin CLI reads project MCP servers from `.devin/mcp_config.json`; the Devin web app uses **Customize → MCPs** instead of a repo file.
+
+The `:devin` format (`.devin/rules/`, `rails ai:bridge:devin`) is deprecated and will be removed in 6.0; Devin also reads `AGENTS.md`, which the `:codex` format writes.
 
 **Step 1 — Generate the Devin context files:**
 ```bash
@@ -1371,7 +1370,7 @@ rails ai:bridge:codex   # AGENTS.md (Devin also reads this)
 rails ai:bridge
 ```
 
-**Step 2 — Create `.devin/mcp.json`:**
+**Step 2 — Create `.devin/mcp_config.json`:**
 ```json
 {
   "mcpServers": {
@@ -1404,7 +1403,7 @@ In a Devin session, ask: "What MCP tools do you have available?" Devin should re
 
 Or switch to the HTTP transport (see `docs/devin-setup.md` for the full Devin guide).
 
-**Commit `.devin/mcp.json`** so the MCP server configuration is shared with your team.
+**Commit `.devin/mcp_config.json`** (keep personal keys in the gitignored `.devin/mcp_config.local.json`) so the MCP server configuration is shared with your team.
 
 **Regenerate context:**
 ```bash
@@ -1427,9 +1426,11 @@ See [docs/devin-setup.md](devin-setup.md) for the complete Devin guide including
 | `rails-controllers.instructions.md` | `app/controllers/**/*.rb` | Editing controller files |
 | `rails-mcp-tools.instructions.md` | `**/*` | All files |
 
-**MCP tools:** Not natively supported via `.mcp.json` in Copilot (VS Code extension). The `rails_*` tools are documented in the generated `.github/instructions/rails-mcp-tools.instructions.md` so Copilot knows about them, but cannot call them automatically.
+**MCP tools:** Copilot supports MCP.
+- **VS Code:** reads the workspace-root `.mcp.json` (`mcpServers`) that the install generator writes. `--mcp-clients=vscode` also writes `.vscode/mcp.json` (`servers`), the editor-managed format of VS Code's Local harness, which VS Code says is deprecated and removed in February 2027.
+- **Copilot cloud (coding) agent:** MCP servers are entered as JSON in the repository settings on GitHub.com, not in a repo file. Only tools are used (no resources or prompts), and remote servers that need OAuth are not supported.
 
-**Workaround:** Use GitHub Copilot Chat with the GitHub Copilot MCP extension if available, or switch to an MCP-capable client (Claude Code, Cursor, Devin) for work that benefits from live schema/route lookups.
+The generated `.github/instructions/rails-mcp-tools.instructions.md` still lists the `rails_*` tools. Sources: [assistant-compatibility.md](assistant-compatibility.md#sources).
 
 **Regenerate context:**
 ```bash
@@ -1443,7 +1444,7 @@ rails ai:bridge:copilot   # .github/copilot-instructions.md + .github/instructio
 **Passive context:**
 - `AGENTS.md` — primary context file, read by Codex at session start
 
-**MCP tools:** Configurable via `.codex/mcp_servers.json` or equivalent Codex MCP config.
+**MCP tools:** Codex reads `[mcp_servers.<name>]` tables from `~/.codex/config.toml`, or from `.codex/config.toml` in a trusted project. `rails generate rails_ai_bridge:install --mcp-clients=codex` adds the `rails-ai-bridge` table.
 
 **Regenerate context:**
 ```bash
@@ -1457,7 +1458,7 @@ rails ai:bridge:codex   # AGENTS.md
 **Passive context:**
 - `GEMINI.md` — project briefing and MCP tool reference
 
-**MCP tools:** Available via Gemini CLI when configured. See the [Gemini CLI documentation](https://github.com/google-gemini/gemini-cli) for MCP server setup.
+**MCP tools:** Gemini CLI reads `mcpServers` from `.gemini/settings.json` (or `~/.gemini/settings.json`); `rails generate rails_ai_bridge:install --mcp-clients=gemini` writes it. For the HTTP endpoint use `httpUrl` (Gemini's `url` key means SSE). Gemini Code Assist in VS Code reads `~/.gemini/settings.json`. See the [Gemini CLI MCP docs](https://geminicli.com/docs/tools/mcp-server/).
 
 **Regenerate context:**
 ```bash
