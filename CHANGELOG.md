@@ -22,24 +22,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Introspection warnings appear in `rails_get_context` output and `rails ai:inspect` (#373, #376).
 - Eager-load failures during model introspection (including `LoadError` and `SyntaxError`) are reported in a top-level `context[:warnings]` list, with the message redacted, instead of crashing or emptying the model list (#370).
 
+### Changed
+
+- **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
+- The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
+- Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
+- `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
+- A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
+- Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
+
 ### Deprecated
 
-- Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin` (#371).
+- Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin`. See UPGRADING.md (#371).
 - YARD `@deprecated` only (no runtime warning): `AssistantFormatsPreference`, `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`, `Registry::ResponseTooLargeError` (#371).
 
 ### Performance
 
 - Rubydex model enrichment is linear in model count: 200 models 5.27 s → 0.68 s, identical output (#370).
 - `generate_context` reuses the process-local `ContextProvider` snapshot when files and the introspector selection are unchanged within `cache_ttl`; a same-process rerun at 200 models drops from 5.2 s to 23 ms. A fresh process still introspects from scratch (#370).
-
-### Changed
-
-- `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
-- A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
-- **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
-- The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
-- Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
-- Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
 
 ### Fixed
 
