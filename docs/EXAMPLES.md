@@ -43,7 +43,7 @@ Bridge commands:
   rails ai:bridge                              # Generate all bridge files (compact mode)
   ...
 
-MCP: .mcp.json auto-detected by Claude Code and Cursor — no manual config needed.
+MCP: Claude Code reads .mcp.json. For Cursor, Codex or Gemini, rerun with --mcp-clients=cursor,codex,gemini.
 
 Profile: minimal — Thin Cursor/Devin/Claude/Copilot/Gemini shims, no split rule directories.
 
