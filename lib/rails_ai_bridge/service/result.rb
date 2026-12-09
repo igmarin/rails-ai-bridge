@@ -22,6 +22,9 @@ module RailsAiBridge
     # @example Chaining
     #   result.on_success { |r| puts "Success: #{r.data}" }
     #          .on_failure { |r| puts "Error: #{r.errors.first}" }
+    #
+    # @deprecated Internal; removed with the {Service} framework in 6.0.
+    # @api private
     class Result
       attr_reader :success, :data, :errors, :metadata
 

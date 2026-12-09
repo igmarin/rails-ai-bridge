@@ -25,6 +25,12 @@ module RailsAiBridge
       # @private
       # Formats +:config+ introspection hash as markdown for {GetConfig}.
       class ResponseFormatter
+        # Plain-text rendering of +:timezone_confirmed+ (#342). +nil+ (key absent) renders nothing.
+        TIMEZONE_CONFIRMED_TEXT = {
+          true => 'yes, Time.zone matches config.time_zone at runtime',
+          false => 'no, configured value only'
+        }.freeze
+
         def initialize(config_data)
           @config_data = config_data
         end
@@ -34,6 +40,8 @@ module RailsAiBridge
           lines << "- **Cache store:** #{@config_data[:cache_store]}" if @config_data[:cache_store]
           lines << "- **Session store:** #{@config_data[:session_store]}" if @config_data[:session_store]
           lines << "- **Timezone:** #{@config_data[:timezone]}" if @config_data[:timezone]
+          confirmed = TIMEZONE_CONFIRMED_TEXT[@config_data[:timezone_confirmed]]
+          lines << "- **Timezone confirmed:** #{confirmed}" if confirmed
 
           if @config_data[:middleware_stack]&.any?
             lines << '' << '## Middleware Stack'

@@ -63,6 +63,32 @@ RSpec.describe RailsAiBridge::Tools::GetConfig do
       end
     end
 
+    context 'when the runtime confirmed the timezone (#342)' do
+      let(:config_data) { { timezone: 'Eastern Time (US & Canada)', timezone_confirmed: true } }
+
+      it 'keeps the timezone line and adds a plain-text confirmation' do
+        expect(content).to include("- **Timezone:** Eastern Time (US & Canada)\n" \
+                                   '- **Timezone confirmed:** yes, Time.zone matches config.time_zone at runtime')
+      end
+    end
+
+    context 'when the timezone is not confirmed (#342)' do
+      let(:config_data) { { timezone: 'UTC', timezone_confirmed: false } }
+
+      it 'says it is unconfirmed without guessing why' do
+        expect(content).to include('- **Timezone confirmed:** no, configured value only')
+      end
+    end
+
+    context 'when timezone_confirmed is absent (offline or older payloads)' do
+      let(:config_data) { { timezone: 'UTC' } }
+
+      it 'adds no confirmation line' do
+        expect(content).to include('- **Timezone:** UTC')
+        expect(content).not_to include('Timezone confirmed')
+      end
+    end
+
     context 'when config introspection is not available' do
       let(:config_data) { nil }
 

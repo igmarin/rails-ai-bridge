@@ -15,6 +15,9 @@ module RailsAiBridge
   #     - codex
   #
   # @see RailsAiBridge::Generators::InstallGenerator
+  # @deprecated Nothing in the gem calls this class ({.formats_for_default_bridge_task} and {.write!}
+  #   have no callers; +rails ai:bridge+ always uses +:all+). Removed in 6.0.
+  # @api private
   class AssistantFormatsPreference
     # Path of the preference file relative to +Rails.root+.
     RELATIVE_PATH = 'config/rails_ai_bridge/install.yml'

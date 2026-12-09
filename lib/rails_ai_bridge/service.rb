@@ -21,6 +21,9 @@ module RailsAiBridge
   #   else
   #     puts "Error: #{result.errors.first}"
   #   end
+  #
+  # @deprecated Internal; the Service framework is removed in 6.0.
+  # @api private
   class Service
     class << self
       # Class-level entry point that creates an instance and calls it.

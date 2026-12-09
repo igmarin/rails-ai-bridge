@@ -16,6 +16,9 @@ module RailsAiBridge
   #   rescue RailsAiBridge::ServiceErrors::NotFoundError => e
   #     Service::Result.new(false, errors: [e.message])
   #   end
+  #
+  # @deprecated Internal; removed with the {Service} framework in 6.0.
+  # @api private
   module ServiceErrors
     # Base error class for all service-related exceptions.
     class BaseError < StandardError; end

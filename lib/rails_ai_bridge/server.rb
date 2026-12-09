@@ -74,11 +74,15 @@ module RailsAiBridge
 
     # Built-in tools visible to clients. The data-access tools (DATA_TOOLS) are
     # opt-in via config.enable_data_tools because they expose live data that
-    # MCP introspection exclusions cannot restrict.
+    # MCP introspection exclusions cannot restrict. Tools named in
+    # config.excluded_tools are left out.
     #
-    # @return [Array<Class>] built-in tool classes honoring the data-tool flag
+    # @return [Array<Class>] built-in tool classes honoring the data-tool flag and excluded_tools
+    # @raise [RailsAiBridge::ConfigurationError] when excluded_tools names an unknown tool
     def self.builtin_tools
-      RailsAiBridge.configuration.enable_data_tools ? TOOLS : TOOLS - DATA_TOOLS
+      config = RailsAiBridge.configuration
+      tools = config.enable_data_tools ? TOOLS : TOOLS - DATA_TOOLS
+      Mcp::ExcludedTools.new(config.excluded_tools, known: TOOLS.map(&:tool_name)).reject_from(tools)
     end
 
     # Returns all available tool classes including additional configured tools.
