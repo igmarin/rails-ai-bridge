@@ -17,6 +17,7 @@ RSpec.describe RailsAiBridge::Server do
         http_port: 3000,
         http_path: '/mcp',
         enable_data_tools: false,
+        excluded_tools: [],
         mcp: double(tool_result_cache_ttl: 0)
       )
     )
@@ -71,6 +72,38 @@ RSpec.describe RailsAiBridge::Server do
       expect(RailsAiBridge::Server::DATA_TOOLS).to contain_exactly(
         RailsAiBridge::Tools::Query, RailsAiBridge::Tools::ReadLogs
       )
+    end
+  end
+
+  describe 'excluded_tools (#338)' do
+    it 'does not register tools named in excluded_tools' do
+      allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_get_view', :rails_get_stimulus])
+
+      names = server.tool_classes.map(&:tool_name)
+
+      expect(names).not_to include('rails_get_view', 'rails_get_stimulus')
+      expect(names).to include('rails_get_schema')
+    end
+
+    it 'accepts a gated data tool name without raising' do
+      allow(RailsAiBridge.configuration).to receive_messages(excluded_tools: ['rails_query'], enable_data_tools: true)
+
+      expect(server.tool_classes.map(&:tool_name)).not_to include('rails_query')
+    end
+
+    it 'raises a ConfigurationError with a did-you-mean suggestion for unknown names' do
+      allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_get_veiw'])
+
+      expect { server.build }.to raise_error(
+        RailsAiBridge::ConfigurationError,
+        /excluded_tools names unknown tool\(s\): "rails_get_veiw" \(did you mean "rails_get_view"\?\)/
+      )
+    end
+
+    it 'lists the built-in tool names when nothing is close' do
+      allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['zzz'])
+
+      expect { server.tool_classes }.to raise_error(RailsAiBridge::ConfigurationError, /"zzz"\. Built-in tools: .*rails_get_schema/)
     end
   end
 
