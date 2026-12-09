@@ -110,9 +110,10 @@ module RailsAiBridge
     end
 
     # One upper-cased env var per tool input property (FORMAT excluded); integers are cast.
+    # +path+ (rails_get_view) reads VIEW_PATH: PATH is the shell's executable search path.
     def env_arguments
       input_properties.except(:format).each_with_object({}) do |(name, spec), args|
-        value = @env[name.to_s.upcase]
+        value = @env[name == :path ? 'VIEW_PATH' : name.to_s.upcase]
         args[name] = spec[:type] == 'integer' ? Integer(value) : value if value
       end
     end

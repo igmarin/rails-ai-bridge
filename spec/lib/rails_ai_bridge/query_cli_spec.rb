@@ -70,6 +70,24 @@ RSpec.describe RailsAiBridge::QueryCli do
     end
   end
 
+  describe 'views PATH collision' do
+    it 'never passes the shell PATH as the view path' do
+      allow(RailsAiBridge::Tools::GetView).to receive(:call).and_call_original
+
+      run('views', 'PATH' => '/usr/bin:/bin')
+
+      expect(RailsAiBridge::Tools::GetView).to have_received(:call).with(no_args)
+    end
+
+    it 'reads the view path from VIEW_PATH' do
+      allow(RailsAiBridge::Tools::GetView).to receive(:call).and_call_original
+
+      run('views', 'PATH' => '/usr/bin:/bin', 'VIEW_PATH' => 'users/index.html.erb')
+
+      expect(RailsAiBridge::Tools::GetView).to have_received(:call).with(path: 'users/index.html.erb')
+    end
+  end
+
   describe 'FORMAT=json' do
     {
       'schema' => {},
