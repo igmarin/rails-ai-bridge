@@ -4,6 +4,7 @@ require 'digest'
 require 'json'
 require_relative 'profile_resolver'
 require_relative 'command_help'
+require_relative 'mcp_client_config'
 
 module RailsAiBridge
   module Generators
@@ -16,11 +17,14 @@ module RailsAiBridge
 
       class_option :skip_context, type: :boolean, default: false, desc: 'Skip interactive context file generation (useful for CI/CD)'
       class_option :profile, type: :string, desc: 'minimal|full|mcp|custom'
+      class_option :mcp_clients, type: :array, default: [],
+                                 desc: 'Also register the MCP server for: cursor vscode codex gemini (or all). ' \
+                                       'Merges into existing files; other keys are kept.'
 
       ##
       # Creates a `.mcp.json` MCP server definition named "rails-ai-bridge".
-      # The created file configures an MCP server that runs `bundle exec rails ai:serve` and is intended
-      # for auto-discovery by tools such as Claude Code and Cursor.
+      # The created file configures an MCP server that runs `bundle exec rails ai:serve`. Claude Code and
+      # VS Code Copilot read it from the project root; other clients need {#create_client_mcp_configs}.
       #
       # @return [void]
       def create_mcp_config
@@ -34,7 +38,20 @@ module RailsAiBridge
         }
         create_file '.mcp.json', "#{JSON.pretty_generate(mcp_config)}\n"
 
-        say 'Created .mcp.json (auto-discovered by Claude Code, Cursor, etc.)', :green
+        say 'Created .mcp.json (read by Claude Code and VS Code Copilot; for Cursor, Codex or Gemini CLI ' \
+            'pass --mcp-clients=cursor,codex,gemini)', :green
+      end
+
+      ##
+      # Registers the MCP server in each client config named by +--mcp-clients+ (see {McpClientConfig}).
+      # Existing files are merged: only the +rails-ai-bridge+ entry changes. A file that cannot be parsed
+      # (JSON with comments, unexpected shape) is left untouched with a message.
+      #
+      # @return [void]
+      def create_client_mcp_configs
+        McpClientConfig.clients(options[:mcp_clients]).each { |client| write_client_mcp_config(client) }
+      rescue ArgumentError => error
+        say "  #{error.message}", :red
       end
 
       ##
@@ -349,6 +366,24 @@ module RailsAiBridge
       end
 
       private
+
+      # @param client [String] key of {McpClientConfig::CLIENTS}
+      # @return [void]
+      def write_client_mcp_config(client)
+        path = McpClientConfig.path_for(client)
+        merged = McpClientConfig.merge(client, read_destination(path))
+        return say("  Skipped #{path}: could not parse it safely; add the rails-ai-bridge server by hand.", :yellow) unless merged
+
+        # Thor reports an unchanged file as "identical"; force skips the conflict prompt after the merge.
+        create_file path, merged, force: true
+      end
+
+      # @param path [String] project-relative path
+      # @return [String, nil] file content, or +nil+ when absent
+      def read_destination(path)
+        full_path = File.join(destination_root, path)
+        File.read(full_path) if File.exist?(full_path)
+      end
 
       def show_skip_context_instructions
         say ''

@@ -80,7 +80,9 @@ RSpec.describe RailsAiBridge::Generators::InstallGenerator do
   end
 
   describe '#generate_context_files profiles' do
-    let(:minimal_formats) { %i[claude cursor devin copilot gemini] }
+    # minimal writes AGENTS.md too, so a CLAUDE.md that imports it (context_layout :agents_md) resolves.
+    let(:minimal_formats) { %i[codex claude cursor devin copilot gemini] }
+    let(:custom_formats_without_agents_md) { %i[claude cursor devin copilot gemini] }
 
     it 'skips context generation when profile is mcp' do
       generator = build_generator([], profile: 'mcp')
@@ -113,7 +115,8 @@ RSpec.describe RailsAiBridge::Generators::InstallGenerator do
       allow(generator).to receive(:yes?).with('Generate GEMINI.md? (y/n)').and_return(true)
       allow(generator).to receive(:yes?).with('Generate AGENTS.md? (y/n)').and_return(false)
 
-      expect(RailsAiBridge).to receive(:generate_context).with(format: minimal_formats, split_rules: true).and_return({ written: [], skipped: [] })
+      expect(RailsAiBridge).to receive(:generate_context).with(format: custom_formats_without_agents_md, split_rules: true)
+                                                         .and_return({ written: [], skipped: [] })
 
       generator.generate_context_files
     end
@@ -206,6 +209,68 @@ RSpec.describe RailsAiBridge::Generators::InstallGenerator do
       pretend_generator.create_mcp_config
 
       expect(File).not_to exist(File.join(destination_root, '.mcp.json'))
+    end
+
+    it 'does not claim Cursor reads .mcp.json' do
+      expect { generator.create_mcp_config }.to output(/Claude Code and VS Code Copilot.*--mcp-clients/).to_stdout
+    end
+  end
+
+  describe '#create_client_mcp_configs' do
+    def path(rel) = File.join(destination_root, rel)
+
+    def seed(rel, text)
+      FileUtils.mkdir_p(File.dirname(path(rel)))
+      File.write(path(rel), text)
+    end
+
+    it 'writes nothing without --mcp-clients' do
+      generator.create_client_mcp_configs
+
+      expect(Dir.children(destination_root)).to be_empty
+    end
+
+    it 'writes every client config for --mcp-clients all' do
+      quiet = build_generator([], mcp_clients: ['all'], quiet: true)
+      quiet.create_client_mcp_configs
+
+      expect(JSON.parse(File.read(path('.cursor/mcp.json'))).dig('mcpServers', 'rails-ai-bridge', 'type')).to eq('stdio')
+      expect(JSON.parse(File.read(path('.vscode/mcp.json'))).dig('servers', 'rails-ai-bridge', 'command')).to eq('bundle')
+      expect(JSON.parse(File.read(path('.gemini/settings.json'))).dig('mcpServers', 'rails-ai-bridge', 'args')).to eq(%w[exec rails ai:serve])
+      expect(File.read(path('.codex/config.toml'))).to include("[mcp_servers.rails-ai-bridge]\ncommand = \"bundle\"\n")
+    end
+
+    it 'keeps user keys in an existing .vscode/mcp.json and .codex/config.toml without prompting' do
+      seed('.vscode/mcp.json', '{"inputs":[{"id":"t"}],"servers":{"github":{"type":"http","url":"https://example.test"}}}')
+      seed('.codex/config.toml', "model = \"o4\"\n\n[mcp_servers.context7]\ncommand = \"npx\"\n")
+      build_generator([], mcp_clients: %w[vscode,codex], quiet: true).create_client_mcp_configs
+
+      vscode = JSON.parse(File.read(path('.vscode/mcp.json')))
+      expect(vscode['inputs']).to eq([{ 'id' => 't' }])
+      expect(vscode['servers'].keys).to eq(%w[github rails-ai-bridge])
+      expect(File.read(path('.codex/config.toml'))).to start_with("model = \"o4\"\n\n[mcp_servers.context7]\ncommand = \"npx\"\n")
+    end
+
+    it 'reports a rerun as identical without prompting' do
+      build_generator([], mcp_clients: ['cursor'], quiet: true).create_client_mcp_configs
+
+      expect { build_generator([], mcp_clients: ['cursor']).create_client_mcp_configs }.to output(%r{identical\s+\.cursor/mcp\.json}).to_stdout
+    end
+
+    it 'leaves a JSONC file untouched and says so' do
+      jsonc = "{\n  // servers\n  \"servers\": {}\n}\n"
+      seed('.vscode/mcp.json', jsonc)
+      gen = build_generator([], mcp_clients: ['vscode'])
+
+      expect { gen.create_client_mcp_configs }.to output(%r{Skipped \.vscode/mcp\.json}).to_stdout
+      expect(File.read(path('.vscode/mcp.json'))).to eq(jsonc)
+    end
+
+    it 'reports unknown clients without writing' do
+      gen = build_generator([], mcp_clients: ['zed'])
+
+      expect { gen.create_client_mcp_configs }.to output(/Unknown MCP client\(s\): zed/).to_stdout
+      expect(Dir.children(destination_root)).to be_empty
     end
   end
 
