@@ -171,6 +171,16 @@ RSpec.describe RailsAiBridge::Introspectors::ModelIntrospector do
       end
     end
 
+    it 'redacts credentials quoted in the error message' do
+      allow(failing_app).to receive(:eager_load!)
+        .and_raise(SyntaxError, "app/models/broken.rb:3: syntax error near password: 'hunter2'")
+
+      warning = described_class.new(failing_app).call[:warnings].first
+
+      expect(warning).to start_with('eager load failed: SyntaxError:')
+      expect(warning).not_to include('hunter2')
+    end
+
     it 'falls back to eager-loading the model directories' do
       allow(failing_app).to receive(:eager_load!).and_raise(LoadError, 'boom')
       loader = instance_double(Zeitwerk::Loader)

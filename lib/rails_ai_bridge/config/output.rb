@@ -48,18 +48,18 @@ module RailsAiBridge
       # Allowed values for {#context_layout}.
       CONTEXT_LAYOUTS = %i[per_assistant agents_md].freeze
 
-      # @return [Symbol] how context files are laid out. +:per_assistant+ (default) writes a full
-      #   file per assistant, as in 5.5. +:agents_md+ (opt-in) makes +AGENTS.md+ the one full file and
-      #   points the other assistant files at it. The default flips to +:agents_md+ in 6.0.
+      # @return [Symbol] reserved: how context files will be laid out. Accepts +:per_assistant+
+      #   (default) or +:agents_md+ and validates the value, but generation does not read it yet;
+      #   every value writes the 5.5 per-assistant files.
       attr_reader :context_layout
 
-      # @return [Integer, nil] byte cap for each compact context file, applied alongside
-      #   {#claude_max_lines}. +nil+ (default) means no byte cap.
+      # @return [Integer, nil] reserved: per-file byte cap for compact context files. Nothing
+      #   enforces it yet (only {#claude_max_lines} is applied). Defaults to +nil+.
       # :reek:Attribute -- configuration requires a public writer for initializer setup.
       attr_accessor :context_byte_budget
 
-      # @return [Boolean] when +true+, context files leave out the MCP tool table when an MCP
-      #   server is configured (assistants list the tools themselves). Defaults to +false+.
+      # @return [Boolean] reserved: leave out the MCP tool table when an MCP server is configured.
+      #   Serializers do not read it yet, so it has no effect. Defaults to +false+.
       # :reek:Attribute -- configuration requires a public writer for initializer setup.
       attr_accessor :omit_tool_table_with_mcp
 

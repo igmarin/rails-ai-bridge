@@ -51,7 +51,7 @@ module RailsAiBridge
       # @return [Hash] model metadata, or +{ error: }+ when extraction raises
       def safe_model_details(model, classifier)
         extract_model_details(model, classifier)
-      rescue StandardError => error
+      rescue StandardError, ScriptError => error
         { error: error.message }
       end
 
@@ -74,7 +74,9 @@ module RailsAiBridge
       # @return [String] one-line warning, also logged
       # :reek:UtilityFunction -- formats and logs; no instance state needed
       def eager_load_warning(error)
-        warning = "eager load failed: #{error.class}: #{error.message.lines.first&.chomp}"
+        # The message can quote source (SyntaxError) or paths; redact before it is logged or serialized.
+        detail = Registry::MessageSanitizer.sanitize(error.message.lines.first&.chomp)
+        warning = "eager load failed: #{error.class}: #{detail}"
         Rails.logger&.warn("[rails-ai-bridge] models: #{warning}")
         warning
       end

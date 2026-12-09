@@ -40,8 +40,8 @@ module RailsAiBridge
       # :reek:Attribute -- configuration requires a public writer for initializer setup.
       attr_accessor :excluded_tools
 
-      # @return [Boolean] when +true+, MCP tool answers end with a short hint naming a useful
-      #   next tool call. Defaults to +false+.
+      # @return [Boolean] reserved: end MCP tool answers with a hint naming a useful next call.
+      #   No tool reads it yet, so it has no effect. Defaults to +false+.
       # :reek:Attribute -- configuration requires a public writer for initializer setup.
       attr_accessor :next_call_hints
 

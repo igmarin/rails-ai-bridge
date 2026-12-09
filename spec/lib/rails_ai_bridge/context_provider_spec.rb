@@ -63,6 +63,21 @@ RSpec.describe RailsAiBridge::ContextProvider do
       expect(RailsAiBridge).to have_received(:introspect).with(app).twice
       expect(RailsAiBridge::Fingerprinter).to have_received(:snapshot).with(app).twice
     end
+
+    it 'rebuilds context when the introspector selection changes before ttl expiry' do
+      allow(RailsAiBridge).to receive(:introspect).with(app).and_return(context, { routes: {} })
+      allow(RailsAiBridge::Fingerprinter).to receive(:snapshot).with(app).and_return(fingerprint)
+      original = RailsAiBridge.configuration.introspectors.dup
+
+      described_class.fetch(app)
+      RailsAiBridge.configuration.introspectors = original - [:schema]
+      second = described_class.fetch(app)
+
+      expect(second).to eq({ routes: {} })
+      expect(RailsAiBridge).to have_received(:introspect).with(app).twice
+    ensure
+      RailsAiBridge.configuration.introspectors = original
+    end
   end
 
   describe '.fetch_section' do

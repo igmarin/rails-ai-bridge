@@ -119,6 +119,21 @@ RSpec.describe RailsAiBridge::Introspector do
         expect(result[:warned]).to eq({ 'User' => { name: 'User' } })
       end
 
+      it 'leaves a frozen section result untouched when hoisting its warnings' do
+        frozen = { 'User' => { name: 'User' }, warnings: ['eager load failed: LoadError: boom'] }.freeze
+        warned = Class.new do
+          define_method(:initialize) { |app| @app = app }
+          define_method(:call) { frozen }
+        end
+        RailsAiBridge.configuration.additional_introspectors[:warned] = warned
+        RailsAiBridge.configuration.introspectors = [:warned]
+
+        result = introspector.call
+
+        expect(result[:warned]).to eq({ 'User' => { name: 'User' } })
+        expect(frozen).to have_key(:warnings)
+      end
+
       it 'omits :warnings when no section reports any' do
         RailsAiBridge.configuration.introspectors = [:schema]
         expect(introspector.call).not_to have_key(:warnings)

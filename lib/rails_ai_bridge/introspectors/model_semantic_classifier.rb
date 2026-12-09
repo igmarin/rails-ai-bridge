@@ -31,7 +31,7 @@ module RailsAiBridge
             join_klass = join_assoc&.klass
             names << join_klass.name if join_klass&.name.present?
           end
-        rescue StandardError
+        rescue StandardError, ScriptError
           next
         end
         names

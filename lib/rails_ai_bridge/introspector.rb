@@ -54,7 +54,7 @@ module RailsAiBridge
                   run_sequential(names)
                 end
 
-      context.merge(results).merge(WarningsHoister.call(results))
+      context.merge(WarningsHoister.call(results))
     end
 
     # Registry of all built-in introspector classes, keyed by symbolic name.
