@@ -45,9 +45,10 @@ All default to the 5.5 behavior. Details in [docs/GUIDE.md — Options reference
 - `config.excluded_tools` — built-in MCP tool names to leave unregistered. Unknown names raise
   `ConfigurationError` when the server is built.
 - `config.next_call_hints = true` — tool answers end with a short hint naming a useful next call.
-- `rails generate rails_ai_bridge:install --mcp-clients=cursor,vscode,codex,gemini` (or `all`) — also
-  registers the server in `.cursor/mcp.json`, `.vscode/mcp.json`, `.codex/config.toml` and
-  `.gemini/settings.json`.
+- `rails generate rails_ai_bridge:install --mcp-clients=cursor,codex,gemini` (or `all`) — also
+  registers the server in `.cursor/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`.
+  VS Code reads the root `.mcp.json`; new installs write its entry with `"type": "stdio"`. An existing
+  `.mcp.json` without `type` keeps working in Claude Code; add the field if VS Code doesn't pick it up.
 
 ### CI: `rails ai:bridge:check`
 

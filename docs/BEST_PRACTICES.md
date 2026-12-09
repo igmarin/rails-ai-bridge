@@ -61,7 +61,8 @@ Full matrix with sources: [assistant-compatibility.md](assistant-compatibility.m
 ### How MCP wiring works per client
 
 - **Claude Code**: `.mcp.json` at the project root is auto-detected. No manual setup — the client spawns `rails ai:serve` automatically.
-- **Cursor, Codex, Gemini CLI, VS Code**: run the install generator with `--mcp-clients=cursor,codex,gemini,vscode` (or `all`) to write `.cursor/mcp.json`, `.codex/config.toml`, `.gemini/settings.json` and `.vscode/mcp.json`. VS Code also lists the workspace-root `.mcp.json` as a Copilot MCP location.
+- **VS Code (Copilot)**: reads the workspace-root `.mcp.json` the installer writes. No extra setup.
+- **Cursor, Codex, Gemini CLI**: run the install generator with `--mcp-clients=cursor,codex,gemini` (or `all`) to write `.cursor/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`.
 - **Devin**: MCP is not auto-detected. Devin CLI reads `.devin/mcp_config.json`; the web app uses Customize → MCPs (see [docs/devin-setup.md](devin-setup.md)).
 - **Copilot cloud agent**: MCP servers are configured in the repository settings on GitHub.com (tools only).
 

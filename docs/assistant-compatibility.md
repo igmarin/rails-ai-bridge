@@ -55,19 +55,16 @@ Devin, Copilot) are not written. Files left on disk from the default layout are 
 
 ### MCP config the install generator writes
 
-- Always: `.mcp.json` at the project root (`mcpServers`). Claude Code reads it. VS Code lists
-  workspace-root `.mcp.json` as a Copilot MCP location ("existing workspace-root `.mcp.json` files
-  remain available") [9], but its examples always set `"type"`, which the generated entry omits;
-  whether VS Code accepts the entry without it is not documented.
-- With `--mcp-clients=cursor,vscode,codex,gemini` (or `all`): `.cursor/mcp.json`,
-  `.vscode/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`. See
-  [the generator README](../lib/generators/rails_ai_bridge/README.md).
-- Not written: Devin (web app settings or `.devin/mcp_config.json`, see [devin-setup.md](devin-setup.md))
-  and the Copilot cloud agent (repository settings).
-
-Note: `--mcp-clients=vscode` writes `.vscode/mcp.json` in the editor-managed `servers` format, which
-VS Code ties to the deprecated Local harness [9]; for new Copilot setups VS Code points to
-workspace-root `.mcp.json` with `mcpServers` instead.
+- Always: `.mcp.json` at the project root (`mcpServers`, entry with `"type": "stdio"`). Claude Code
+  reads it, and VS Code lists workspace-root `.mcp.json` as a Copilot MCP location ("existing
+  workspace-root `.mcp.json` files remain available") [9]. The entry sets `"type"` explicitly because
+  VS Code's examples always do.
+- With `--mcp-clients=cursor,codex,gemini` (or `all`): `.cursor/mcp.json`, `.codex/config.toml` and
+  `.gemini/settings.json`. See [the generator README](../lib/generators/rails_ai_bridge/README.md).
+- Not written: `.vscode/mcp.json` (its editor-managed `servers` format belongs to the Local harness
+  VS Code deprecates [9]; the root `.mcp.json` covers VS Code), Devin (web app settings or
+  `.devin/mcp_config.json`, see [devin-setup.md](devin-setup.md)) and the Copilot cloud agent
+  (repository settings).
 
 ### HTTP transport
 

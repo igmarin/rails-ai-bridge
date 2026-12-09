@@ -18,19 +18,21 @@ module RailsAiBridge
       class_option :skip_context, type: :boolean, default: false, desc: 'Skip interactive context file generation (useful for CI/CD)'
       class_option :profile, type: :string, desc: 'minimal|full|mcp|custom'
       class_option :mcp_clients, type: :array, default: [],
-                                 desc: 'Also register the MCP server for: cursor vscode codex gemini (or all). ' \
+                                 desc: 'Also register the MCP server for: cursor codex gemini (or all). ' \
                                        'Merges into existing files; other keys are kept.'
 
       ##
       # Creates a `.mcp.json` MCP server definition named "rails-ai-bridge".
       # The created file configures an MCP server that runs `bundle exec rails ai:serve`. Claude Code and
       # VS Code Copilot read it from the project root; other clients need {#create_client_mcp_configs}.
+      # +type: "stdio"+ is explicit because VS Code does not document a default.
       #
       # @return [void]
       def create_mcp_config
         mcp_config = {
           mcpServers: {
             'rails-ai-bridge' => {
+              type: 'stdio',
               command: 'bundle',
               args: ['exec', 'rails', 'ai:serve']
             }

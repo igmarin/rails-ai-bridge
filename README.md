@@ -258,7 +258,7 @@ rails-ai-bridge gives every client two things: **static context files** loaded a
 | **Codex** | `AGENTS.md` | `.codex/config.toml`, trusted projects (`--mcp-clients=codex`) |
 | **Gemini CLI** | `GEMINI.md` | `.gemini/settings.json` (`--mcp-clients=gemini`) |
 
-The install generator always writes `.mcp.json`; `rails generate rails_ai_bridge:install --mcp-clients=cursor,vscode,codex,gemini` (or `all`) also registers the server in each client's own config ([generator README](lib/generators/rails_ai_bridge/README.md)). Which files each assistant reads natively, with sources: [docs/assistant-compatibility.md](docs/assistant-compatibility.md). Per-client setup details, troubleshooting, and the Claude Desktop config live in [docs/GUIDE.md — AI Assistant Setup](docs/GUIDE.md#ai-assistant-setup) and [docs/devin-setup.md](docs/devin-setup.md).
+The install generator always writes `.mcp.json`; `rails generate rails_ai_bridge:install --mcp-clients=cursor,codex,gemini` (or `all`) also registers the server in each client's own config ([generator README](lib/generators/rails_ai_bridge/README.md)). Which files each assistant reads natively, with sources: [docs/assistant-compatibility.md](docs/assistant-compatibility.md). Per-client setup details, troubleshooting, and the Claude Desktop config live in [docs/GUIDE.md — AI Assistant Setup](docs/GUIDE.md#ai-assistant-setup) and [docs/devin-setup.md](docs/devin-setup.md).
 
 ### HTTP transport (alternative for all clients)
 

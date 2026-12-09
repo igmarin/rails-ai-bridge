@@ -1,6 +1,7 @@
 {
   "mcpServers": {
     "rails-ai-bridge": {
+      "type": "stdio",
       "command": "bundle",
       "args": [
         "exec",

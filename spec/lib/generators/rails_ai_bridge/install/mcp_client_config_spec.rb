@@ -9,34 +9,37 @@ RSpec.describe RailsAiBridge::Generators::McpClientConfig do
 
   describe '.clients' do
     it 'accepts space- or comma-separated names and "all"' do
-      expect(described_class.clients(%w[cursor,vscode codex])).to eq(%w[cursor vscode codex])
-      expect(described_class.clients(['all'])).to eq(%w[cursor vscode codex gemini])
+      expect(described_class.clients(%w[cursor,gemini codex])).to eq(%w[cursor gemini codex])
+      expect(described_class.clients(['all'])).to eq(%w[cursor codex gemini])
       expect(described_class.clients(nil)).to eq([])
     end
 
     it 'rejects unknown clients with the valid list' do
-      expect { described_class.clients(%w[zed]) }.to raise_error(ArgumentError, /zed.*cursor, vscode, codex, gemini/)
+      expect { described_class.clients(%w[zed]) }.to raise_error(ArgumentError, /zed.*cursor, codex, gemini/)
+    end
+
+    it 'rejects vscode: VS Code reads the root .mcp.json' do
+      expect { described_class.clients(%w[vscode]) }.to raise_error(ArgumentError, /vscode/)
     end
   end
 
   describe '.merge for JSON clients' do
     it 'creates each file with the client-specific key' do
       expect(JSON.parse(described_class.merge('cursor', nil))).to eq('mcpServers' => { 'rails-ai-bridge' => server.merge('type' => 'stdio') })
-      expect(JSON.parse(described_class.merge('vscode', nil))).to eq('servers' => { 'rails-ai-bridge' => server.merge('type' => 'stdio') })
       expect(JSON.parse(described_class.merge('gemini', nil))).to eq('mcpServers' => { 'rails-ai-bridge' => server })
     end
 
     it 'keeps user keys, other servers, and extra keys on our entry' do
       existing = JSON.generate(
         'inputs' => [{ 'id' => 'token', 'type' => 'promptString' }],
-        'servers' => { 'github' => { 'type' => 'http', 'url' => 'https://example.test/mcp' },
-                       'rails-ai-bridge' => { 'command' => 'old', 'env' => { 'RAILS_ENV' => 'development' } } }
+        'mcpServers' => { 'github' => { 'type' => 'http', 'url' => 'https://example.test/mcp' },
+                          'rails-ai-bridge' => { 'command' => 'old', 'env' => { 'RAILS_ENV' => 'development' } } }
       )
-      merged = JSON.parse(described_class.merge('vscode', existing))
+      merged = JSON.parse(described_class.merge('cursor', existing))
 
       expect(merged['inputs']).to eq([{ 'id' => 'token', 'type' => 'promptString' }])
-      expect(merged['servers']['github']).to eq('type' => 'http', 'url' => 'https://example.test/mcp')
-      expect(merged['servers']['rails-ai-bridge']).to eq(server.merge('type' => 'stdio', 'env' => { 'RAILS_ENV' => 'development' }))
+      expect(merged['mcpServers']['github']).to eq('type' => 'http', 'url' => 'https://example.test/mcp')
+      expect(merged['mcpServers']['rails-ai-bridge']).to eq(server.merge('type' => 'stdio', 'env' => { 'RAILS_ENV' => 'development' }))
     end
 
     it 'keeps unrelated Gemini settings' do
@@ -46,7 +49,7 @@ RSpec.describe RailsAiBridge::Generators::McpClientConfig do
     end
 
     it 'returns nil (never overwrites) for JSONC or non-object content' do
-      expect(described_class.merge('vscode', "{\n  // my servers\n  \"servers\": {}\n}\n")).to be_nil
+      expect(described_class.merge('cursor', "{\n  // my servers\n  \"mcpServers\": {}\n}\n")).to be_nil
       expect(described_class.merge('cursor', '[]')).to be_nil
       expect(described_class.merge('cursor', '{"mcpServers": []}')).to be_nil
     end

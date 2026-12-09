@@ -69,7 +69,7 @@ In CHANGELOG "Unreleased"; not yet released.
 | # | Item | Status |
 |---|------|--------|
 | #371, #375 | Opt-in `context_layout = :agents_md` with `context_byte_budget` and `omit_tool_table_with_mcp` | Done |
-| #375 | Install generator `--mcp-clients` for Cursor, VS Code, Codex, Gemini CLI | Done |
+| #375 | Install generator `--mcp-clients` for Cursor, Codex, Gemini CLI (VS Code reads the root `.mcp.json`) | Done |
 | #376 | `rails ai:bridge:check` for CI and pre-commit | Done |
 | #369, #373, #376 | Doctor checks: security scanners, stale code-intelligence index, introspection warnings (18 → 21 checks) | Done |
 | #338, #371 | `config.excluded_tools`, `config.next_call_hints`, `RailsAiBridge.deprecator` | Done |
