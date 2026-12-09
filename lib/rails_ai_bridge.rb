@@ -75,7 +75,6 @@ module RailsAiBridge
     # @raise [ArgumentError] when an unknown option key is passed
     def generate_context(app = nil, **options)
       validate_generate_context_options!(options)
-      Config::Deprecations.warn_if_named_devin(options[:format])
 
       app ||= AppScope.current_app
       AppScope.with_app(app) do
@@ -119,7 +118,9 @@ module RailsAiBridge
 
     private
 
+    # Raises on unknown option keys and emits the :devin deprecation notice.
     def validate_generate_context_options!(options)
+      Config::Deprecations.warn_if_named_devin(options[:format])
       allowed = %i[format split_rules on_conflict managed_region].to_set
       unknown = options.keys.to_set - allowed
       return if unknown.empty?
