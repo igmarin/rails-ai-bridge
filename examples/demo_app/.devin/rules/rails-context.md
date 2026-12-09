@@ -38,7 +38,7 @@ utilities: nokogiri, faraday
 
 ## Commands
 - `bin/dev` — dev server
-- Tests: confirm the command via `rails_get_test_info`
+- Tests: confirm the command via `rails_get_test_info` or the CI config
 - `bundle exec rubocop` — linter
 - `rails db:migrate` — migrations
 

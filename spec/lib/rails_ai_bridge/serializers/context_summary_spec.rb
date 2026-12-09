@@ -28,7 +28,7 @@ RSpec.describe RailsAiBridge::Serializers::ContextSummary do
     end
 
     it 'points to rails_get_test_info when the framework is unknown' do
-      expect(described_class.test_command_reference({})).to eq('the test suite (confirm the command via `rails_get_test_info`)')
+      expect(described_class.test_command_reference({})).to eq('the test suite (confirm the command via `rails_get_test_info` or the CI config)')
     end
   end
 
@@ -38,7 +38,7 @@ RSpec.describe RailsAiBridge::Serializers::ContextSummary do
     end
 
     it 'renders a confirm hint when the framework is unknown' do
-      expect(described_class.test_command_list_item({})).to eq('- Tests: confirm the command via `rails_get_test_info`')
+      expect(described_class.test_command_list_item({})).to eq('- Tests: confirm the command via `rails_get_test_info` or the CI config')
     end
   end
 

@@ -26,4 +26,4 @@ Generated files are snapshots — prefer `rails_*` MCP tools for current structu
 Full engineering rules: `.github/copilot-instructions.md` or `AGENTS.md`.
 MCP tool reference: `rails-mcp-tools.mdc`.
 
-- Run the test suite (confirm the command via `rails_get_test_info`) after changes
+- Run the test suite (confirm the command via `rails_get_test_info` or the CI config) after changes

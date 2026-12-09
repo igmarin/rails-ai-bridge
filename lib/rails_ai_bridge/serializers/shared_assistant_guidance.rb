@@ -51,7 +51,7 @@ module RailsAiBridge
           '',
           '### Testing',
           '- Prefer request or system specs for HTTP flows and integration; keep model specs tight for business rules.',
-          "- Run the project's test suite after substantive edits (confirm the command via `rails_get_test_info`).",
+          "- Run the project's test suite after substantive edits (confirm the command via `rails_get_test_info` or the CI config).",
           '',
           '### Repo-specific constraints',
           '- Hot tables, tenant/auth scoping, mandatory spec types, and internal policies belong in `config/rails_ai_bridge/overrides.md`.',

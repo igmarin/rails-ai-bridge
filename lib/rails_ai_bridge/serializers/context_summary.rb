@@ -164,7 +164,7 @@ module RailsAiBridge
       #
       # @return [String]
       def unknown_test_command_hint
-        'confirm the command via `rails_get_test_info`'
+        'confirm the command via `rails_get_test_info` or the CI config'
       end
 
       # Bullet for a "## Commands" section.
