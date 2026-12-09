@@ -61,7 +61,7 @@ RSpec.describe 'documentation parity with source constants' do
   end
 
   describe ':full preset introspector count' do
-    it 'matches the count documented in AGENTS.md and CLAUDE.md' do
+    it 'matches the count documented in AGENTS.md' do
       actual_count = RailsAiBridge::Configuration::PRESETS[:full].size
       expected_count = 28
 
@@ -72,36 +72,38 @@ RSpec.describe 'documentation parity with source constants' do
     end
   end
 
-  describe 'AGENTS.md / CLAUDE.md preset and style claims' do
+  describe 'AGENTS.md preset and style claims' do
     let(:agents_content) { File.read(File.expand_path('../../../AGENTS.md', __dir__)) }
     let(:claude_content) { File.read(File.expand_path('../../../CLAUDE.md', __dir__)) }
+
+    it 'keeps CLAUDE.md as a pointer to AGENTS.md' do
+      expect(claude_content).to eq("@AGENTS.md\n"),
+                                'CLAUDE.md must contain only "@AGENTS.md"; put agent instructions ' \
+                                'in AGENTS.md (the single source).'
+    end
 
     it 'does not describe non_ar_models as opt-in-only' do
       expect(RailsAiBridge::Configuration::PRESETS[:full]).to include(:non_ar_models),
                                                               ':full no longer includes non_ar_models; ' \
-                                                              'update AGENTS.md/CLAUDE.md wording.'
+                                                              'update AGENTS.md wording.'
 
-      [agents_content, claude_content].each do |content|
-        expect(content).not_to include('`non_ar_models` not listed in those presets'),
-                               'AGENTS.md/CLAUDE.md must not claim non_ar_models is excluded from ' \
-                               'the presets; it ships in :full.'
-        expect(content).not_to include('optional extras such as `database_stats`, `non_ar_models`'),
-                               'AGENTS.md/CLAUDE.md must not list non_ar_models as an optional ' \
-                               'extra; it ships in :full.'
-      end
+      expect(agents_content).not_to include('`non_ar_models` not listed in those presets'),
+                                    'AGENTS.md must not claim non_ar_models is excluded from ' \
+                                    'the presets; it ships in :full.'
+      expect(agents_content).not_to include('optional extras such as `database_stats`, `non_ar_models`'),
+                                    'AGENTS.md must not list non_ar_models as an optional ' \
+                                    'extra; it ships in :full.'
     end
 
     it 'does not claim the project follows the rubocop-rails-omakase style' do
-      [agents_content, claude_content].each do |content|
-        expect(content).not_to match(/rubocop[- ]rails[- ]omakase/),
-                               'AGENTS.md/CLAUDE.md must not claim the rubocop-rails-omakase style; ' \
-                               '.rubocop.yml uses its own custom limits.'
-      end
+      expect(agents_content).not_to match(/rubocop[- ]rails[- ]omakase/),
+                                    'AGENTS.md must not claim the rubocop-rails-omakase style; ' \
+                                    '.rubocop.yml uses its own custom limits.'
     end
   end
 
   describe ':standard preset introspector count' do
-    it 'matches the count documented in AGENTS.md and CLAUDE.md' do
+    it 'matches the count documented in AGENTS.md' do
       actual_count = RailsAiBridge::Configuration::PRESETS[:standard].size
       expected_count = 9
 
