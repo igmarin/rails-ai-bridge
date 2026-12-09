@@ -429,7 +429,7 @@ The gem parses `db/schema.rb` as text when no database is connected. Works in CI
 ## How it compares
 
 Several Rails projects map an app for AI tools; they optimize for different
-things. rails-ai-context leads on tool breadth (45 tools, CLI mode, Prism
+things. rails-ai-context leads on tool breadth (35 tools as of v5.39.2, CLI mode, Prism
 confidence tags), rails-mcp-server on multi-project exploration, woods on
 persistent dependency-graph analysis, and rails-hyperdrive on a
 companion-gem content ecosystem. rails-ai-bridge focuses on compact
@@ -437,7 +437,8 @@ per-assistant context files for 7 targets, SHA256 diff-aware regeneration,
 strict read-only tools, and outbound provider federation with SSRF
 controls — and does not yet ship a dependency graph, CLI mode, or
 multi-project support. See [docs/COMPARISON.md](docs/COMPARISON.md)
-for the full feature table with sources and download counts.
+for the full feature table with sources and download counts (RubyGems,
+2026-12-09).
 
 ## vs. Other Ruby MCP Projects
 
