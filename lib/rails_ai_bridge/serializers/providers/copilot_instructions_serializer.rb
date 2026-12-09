@@ -94,7 +94,7 @@ module RailsAiBridge
             '# MCP Tool Reference',
             '',
             'This project has MCP tools for live introspection.',
-            '**Start with `detail:"summary"`, then drill into specifics.**',
+            'Start with `detail:"summary"`, then drill into specifics — full output is large.',
             ''
           ]
 

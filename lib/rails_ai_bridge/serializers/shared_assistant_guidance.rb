@@ -30,7 +30,8 @@ module RailsAiBridge
           'Defaults for this codebase unless existing files clearly show a different pattern.',
           '',
           '### Controllers & strong parameters',
-          '- Permit attributes explicitly; never pass raw `params` into `Model.new`, `update`, or `assign_attributes`.',
+          '- Permit attributes explicitly; never pass raw `params` into `Model.new`, `update`, or `assign_attributes` — ' \
+          'a request could then set any attribute (e.g. `admin`, `role`).',
           '- Extend `permit` lists deliberately when adding fields; mirror neighboring actions in the same controller.',
           '',
           '### Authentication & authorization',
@@ -39,11 +40,13 @@ module RailsAiBridge
           '',
           '### Data access & performance',
           '- Avoid N+1: use `includes` / `preload` / `eager_load` for associations used in views or serializers.',
-          '- Do not load unbounded collections: paginate list endpoints, use `find_each` in jobs, stream large exports.',
-          '- Large or hot tables: check indexes before new `WHERE`/`ORDER BY`; use `rails_get_schema` before heavy queries.',
+          '- Bound collections: paginate list endpoints, use `find_each` in jobs, stream large exports — unbounded loads exhaust memory.',
+          '- Large or hot tables: check indexes before new `WHERE`/`ORDER BY` (an unindexed filter scans the whole table); ' \
+          'use `rails_get_schema` before heavy queries.',
           '',
           '### Security & inputs',
-          '- Treat external input as untrusted; avoid `constantize` / `send` / `eval` on user-controlled strings and raw SQL string interpolation.',
+          '- Treat external input as untrusted; avoid `constantize` / `send` / `eval` on user-controlled strings and raw SQL string interpolation — ' \
+          'they allow code execution and SQL injection.',
           '- Allow-list host or path for any redirect built from user input (open-redirect risk).',
           '',
           '### Testing',
@@ -67,12 +70,12 @@ module RailsAiBridge
       def rails_performance_examples_lines
         [
           '### Rails patterns (large data & hot paths)',
-          '- Never use `Model.all` (or unscoped relations) in request cycles — use `where`, `limit`, or pagination.',
-          '- Background jobs: iterate with `find_each` or `in_batches` instead of `each` on large relations.',
+          '- Avoid `Model.all` (or unscoped relations) in request cycles — it loads the whole table; use `where`, `limit`, or pagination.',
+          '- Background jobs: iterate with `find_each` or `in_batches` instead of `each` on large relations; `each` loads the whole relation into memory.',
           '- Prefer `exists?` / `count` with care on huge tables; narrow with `where` first; avoid `length` on loaded associations for big sets.',
           '- Wide rows: fetch only needed columns with `select` / `pluck` when you do not need full records.',
           '- Enable or use `strict_loading` in development/test to catch accidental N+1s early.',
-          '- Before adding filters or `ORDER BY` on high-volume tables, confirm indexes via `rails_get_schema` and migrations.',
+          '- Before adding filters or `ORDER BY` on high-volume tables, confirm indexes via `rails_get_schema` and migrations; without one the query scans the table.',
           ''
         ]
       end
@@ -88,15 +91,16 @@ module RailsAiBridge
         ]
         lines.concat(anti_hallucination_rules_lines)
         lines.push(
-          '- **Strong params**: permit explicitly; never mass-assign raw `params`.',
+          '- **Strong params**: permit explicitly; never mass-assign raw `params` (a request could set any attribute).',
           '- **Auth**: protect mutations and sensitive reads; public route ≠ public data.',
           '- **N+1**: `includes` / `preload` / `eager_load` for associations in views and serializers.',
-          '- **Bounds**: paginate HTTP lists; `find_each` / `in_batches` in jobs; no `Model.all` in requests.',
-          '- **Large tables**: narrow queries; check indexes before new filters/sorts; use `rails_get_schema`.',
-          '- **Security**: no `constantize`/`send`/`eval` on user input; no SQL string interpolation; allow-list redirects.',
+          '- **Bounds**: paginate HTTP lists; `find_each` / `in_batches` in jobs; no `Model.all` in requests (unbounded loads exhaust memory).',
+          '- **Large tables**: narrow queries; check indexes before new filters/sorts (unindexed means a full scan); use `rails_get_schema`.',
+          '- **Security**: no `constantize`/`send`/`eval` on user input; no SQL string interpolation; allow-list redirects ' \
+          '(code execution, SQL injection, open-redirect risks).',
           '- **Tests**: request/system specs for HTTP; confirm runner with `rails_get_test_info`.',
           '',
-          'Generated files are **snapshots** — prefer `rails_*` MCP tools for current structure.',
+          'Generated files are snapshots — prefer `rails_*` MCP tools for current structure.',
           'Full engineering rules: `.github/copilot-instructions.md` or `AGENTS.md`.',
           'MCP tool reference: `rails-mcp-tools.mdc`.'
         )
@@ -200,14 +204,13 @@ module RailsAiBridge
         lines.push(
           rules_heading,
           '',
-          '- **Adhere to Conventions:** Strictly follow the existing patterns and conventions outlined in this document.',
-          '- **Schema as Source of Truth:** Always use the database schema as the definitive source for column names, types, and relationships.',
-          '- **Respect Existing Logic:** Ensure all new code respects existing associations, validations, and service objects.',
-          '- **Write Tests:** All new features and bug fixes must be accompanied by corresponding tests.'
+          '- **Conventions:** Follow the patterns listed in this document; they were detected from this codebase.',
+          '- **Schema:** Take column names, types, and relationships from the schema (`rails_get_schema`); it reflects the database, ' \
+          'while model code can omit columns.'
         )
         lines << "- **Match Architecture:** Align with the project's architectural style (#{arch_summary})." if arch_summary
         lines << "- **Verify Correctness:** Run #{ContextSummary.test_command_reference(context)} and `bundle exec rubocop` " \
-                 'after making changes to ensure correctness and style adherence.'
+                 'after changes to catch regressions and style issues.'
         lines << ''
         lines << '---'
         lines << RegenerationFooter.message_line(command: 'rails ai:bridge', variant: :context_file)

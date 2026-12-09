@@ -73,7 +73,7 @@ module RailsAiBridge
             '## MCP Tool Reference',
             '',
             'This project has MCP tools for live introspection.',
-            '**Always start with `detail:"summary"`, then drill into specifics.**',
+            'Start with `detail:"summary"`, then drill into specifics — full output is large.',
             '',
             '### Detail levels (schema, routes, models, controllers)',
             '- `summary` — names + counts (default limit: 50)',

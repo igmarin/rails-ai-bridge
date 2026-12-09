@@ -15,8 +15,8 @@ module RailsAiBridge
           <<~MARKDOWN.rstrip
             ## MCP Tool Reference
 
-            This project exposes live MCP tools. **Always start with `detail:"summary"`**,
-            then drill into specifics with a filter or `detail:"full"`.
+            This project exposes live MCP tools. Start with `detail:"summary"`, then drill
+            into specifics with a filter or `detail:"full"` — full output is large.
 
             ### Detail levels (schema, routes, models, controllers)
 

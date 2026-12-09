@@ -69,11 +69,11 @@ RSpec.describe RailsAiBridge::Serializers::SharedAssistantGuidance do
       md = described_class.anti_hallucination_rules_lines.join("\n")
 
       expect(md).to include('## Anti-hallucination')
-      expect(md).to include('Verify before you write (column, association, route, helper, gem).')
-      expect(md).to include('[ASSUMPTION]')
-      expect(md).to include('This app is not average Rails.')
+      expect(md).to include('Verify a column, association, route, helper, or gem')
+      expect(md).to include('[ASSUMPTION]` so a reviewer can check them')
+      expect(md).to include('this app may differ from Rails defaults')
       expect(md).to include('inheritance chain')
-      expect(md).to include('Empty tool output is information')
+      expect(md).to include('Treat empty tool output as a finding')
       expect(md).to include('Re-query after writes')
     end
 
@@ -143,8 +143,9 @@ RSpec.describe RailsAiBridge::Serializers::SharedAssistantGuidance do
         base_ctx,
         include_anti_hallucination: false
       ).join("\n")
-      expect(md).to include('- **Adhere to Conventions:**')
-      expect(md).to include('- **Schema as Source of Truth:**')
+      expect(md).to include('- **Conventions:** Follow the patterns listed in this document')
+      expect(md).to include('- **Schema:** Take column names, types, and relationships from the schema')
+      expect(md).not_to match(/\b(Always|Strictly|definitive|must)\b/)
       expect(md).to include('Run `bundle exec rspec` and `bundle exec rubocop`')
       expect(md).to include('---')
       expect(md).to include('_This context file is auto-generated. Run `rails ai:bridge` to regenerate._')

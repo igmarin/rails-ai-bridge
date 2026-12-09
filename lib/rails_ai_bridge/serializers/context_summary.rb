@@ -237,7 +237,7 @@ module RailsAiBridge
         [
           '## Performance & security (baseline)',
           '- Large or hot tables: mind indexes and N+1s; use `includes`, batching, and bounded queries — validate with `rails_get_schema` and real load patterns.',
-          '- Treat generated context as **snapshots** that can drift; prefer `rails_*` MCP tools for authoritative structure when in doubt.',
+          '- Treat generated context as snapshots that can drift; prefer `rails_*` MCP tools for authoritative structure when in doubt.',
           '- Merge team-specific rules (performance, auth, compliance) into these files or companion rules — generated output is generic.',
           '- MCP is read-only but exposes app structure; avoid exposing the HTTP transport on untrusted networks.'
         ]

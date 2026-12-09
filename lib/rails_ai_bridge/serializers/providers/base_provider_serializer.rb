@@ -184,17 +184,26 @@ module RailsAiBridge
           lines
         end
 
-        # Renders the static key considerations section covering performance, security,
-        # data drift, and MCP exposure. Content is fixed and does not depend on context.
+        # Security notes appended to the Key Considerations security line only when
+        # the gem appears among the app's detected notable gems.
+        GEM_SECURITY_NOTES = {
+          'ransack' => '`ransack` builds queries from request params; allow-list `ransackable_attributes` and ' \
+                       '`ransackable_associations` so users cannot search arbitrary columns.',
+          'pg_search' => '`pg_search` scopes take the search term as an argument; pass user input there rather than ' \
+                         'interpolating it into SQL.'
+        }.freeze
+
+        # Renders the key considerations section covering performance, security,
+        # data drift, and MCP exposure. Gem-specific security notes appear only
+        # for gems detected in the app (see {GEM_SECURITY_NOTES}).
         #
         # @return [Array<String>] Lines for the key considerations section.
         def render_key_considerations
           [
             '## Key Considerations',
-            '- **Performance:** For large or frequently accessed tables, always consider database performance. ' \
-            'Use the `rails_get_schema` tool to verify indexes and be mindful of N+1 queries by using `includes` and other ActiveRecord optimizations.',
-            '- **Security:** Treat all user-provided input as untrusted. Always use strong parameters in controllers ' \
-            'and be aware of potential security vulnerabilities when using gems like `ransack` or `pg_search`.',
+            '- **Performance:** On large or frequently accessed tables, check indexes with `rails_get_schema` and avoid ' \
+            'N+1 queries with `includes`; these are the usual causes of slow requests.',
+            security_consideration_line,
             '- **Data Drift:** This document is a snapshot. For the most up-to-date information, especially regarding schema and routes, use the live MCP tools.',
             '- **MCP Exposure:** The MCP tools are read-only but expose sensitive application structure. Avoid exposing the HTTP transport on untrusted networks.',
             ''
@@ -243,6 +252,14 @@ module RailsAiBridge
         end
 
         private
+
+        # @return [String] security bullet, with notes for detected gems from {GEM_SECURITY_NOTES}
+        def security_consideration_line
+          detected = extract_notable_gems(context[:gems]).map { |gem| gem[:name].to_s }
+          notes = GEM_SECURITY_NOTES.filter_map { |name, note| note if detected.include?(name) }
+          ['- **Security:** Treat user input as untrusted and permit attributes with strong parameters to prevent mass assignment.',
+           *notes].join(' ')
+        end
 
         # Extracts notable gems from various possible keys.
         # @param gems [Hash, nil] Gems hash from context.

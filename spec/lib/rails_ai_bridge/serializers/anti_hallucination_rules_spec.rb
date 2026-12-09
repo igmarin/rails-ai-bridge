@@ -13,7 +13,7 @@ require 'spec_helper'
 # the rules under an "anti_hallucination_rules" key.
 RSpec.describe 'anti-hallucination rules injection' do
   let(:heading) { '## Anti-hallucination rules' }
-  let(:rule_signature) { 'Empty tool output is information, not permission to invent.' }
+  let(:rule_signature) { 'Treat empty tool output as a finding (the thing may not exist), not a gap to fill in.' }
   let(:max_top_lines) { 30 }
   let(:context) { RailsAiBridge.introspect }
   let(:providers) { RailsAiBridge::Serializers::Providers }
@@ -206,7 +206,7 @@ RSpec.describe RailsAiBridge::Serializers::AntiHallucinationRules do
   describe '.markdown_block' do
     it 'joins the section without a trailing newline when enabled' do
       RailsAiBridge.configuration.anti_hallucination_rules = true
-      expect(described_class.markdown_block).to end_with('- Re-query after writes. Stale tool output lies.')
+      expect(described_class.markdown_block).to end_with('- Re-query after writes; earlier tool output does not reflect your change.')
     end
 
     it 'returns nil when disabled' do
