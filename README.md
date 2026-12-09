@@ -335,6 +335,20 @@ rails ai:doctor
 
 Prints a 0–100 AI readiness score and flags anything missing: `.mcp.json`, generated context files, MCP token in production, and more. Run it after initial setup and after major configuration changes.
 
+### Optional settings added in 5.6
+
+All default to the 5.5 behavior; details are in the [options reference](docs/GUIDE.md#options-reference).
+
+```ruby
+RailsAiBridge.configure do |config|
+  config.context_layout = :agents_md        # AGENTS.md is the one full file; CLAUDE.md imports it
+  config.context_byte_budget = 12_000       # byte cap for AGENTS.md (:agents_md only)
+  config.omit_tool_table_with_mcp = true    # drop the MCP tool table when .mcp.json exists (:agents_md only)
+  config.excluded_tools = %w[rails_search_code] # built-in MCP tools not to register
+  config.next_call_hints = true             # tool answers end with a suggested next tool
+end
+```
+
 Configuration basics (preset, exclusions, cache TTL) live in your initializer; the full option-by-option reference is [docs/GUIDE.md — Configuration — All Options](docs/GUIDE.md#configuration--all-options). Managed regions (keeping hand-written notes in `CLAUDE.md`), Rubydex semantic analysis, and skill packs are documented there too.
 
 ---
@@ -370,6 +384,7 @@ Frontend introspectors (views, Turbo, Stimulus, assets) degrade gracefully — t
 | `rails ai:serve` | Start MCP server (stdio) |
 | `rails ai:serve_http` | Start MCP server (HTTP) |
 | `rails ai:doctor` | Run diagnostics and AI readiness score (0-100) |
+| `rails ai:bridge:check` | Exit 1 when committed context files are stale or missing (CI, pre-commit); writes nothing |
 | `rails ai:watch` | Auto-regenerate bridge files on code changes |
 | `rails ai:inspect` | Print introspection summary to stdout |
 | `rails ai:skills:list` | Print skill catalog from loaded skill packs |

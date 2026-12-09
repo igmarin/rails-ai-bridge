@@ -153,7 +153,12 @@ RSpec.describe RailsAiBridge::Introspectors::ModelSemanticEnrichment do
       instance.send(:find_similar_models, post)
 
       expect(adapter).to have_received(:descendants).with('ApplicationRecord').once
-      expect(adapter).to have_received(:descendants).with('Object').once
+    end
+
+    it 'never expands core ancestors such as Object (#373)' do
+      instance.send(:find_similar_models, model)
+
+      expect(adapter).not_to have_received(:descendants).with('Object')
     end
 
     it 'runs the exclusion check once per related name across models' do
@@ -162,12 +167,19 @@ RSpec.describe RailsAiBridge::Introspectors::ModelSemanticEnrichment do
       instance.send(:find_similar_models, post)
 
       expect(RailsAiBridge::ExclusionHelper).to have_received(:excluded_class_or_table?)
-        .with('Widget', anything).once
+        .with('Admin', anything).once
     end
 
-    it 'keeps the same output: own subclasses merged with siblings, self removed, sorted' do
-      expect(instance.send(:find_similar_models, model)).to eq(%w[Admin ApplicationRecord Post Widget])
-      expect(instance.send(:find_similar_models, post)).to eq(%w[ApplicationRecord User Widget])
+    it 'merges own subclasses with siblings, dropping self and ancestors, sorted (#373)' do
+      expect(instance.send(:find_similar_models, model)).to eq(%w[Admin Post])
+      expect(instance.send(:find_similar_models, post)).to eq(%w[User])
+    end
+
+    it 'drops core classes and rubydex singleton names from the result (#373)' do
+      allow(adapter).to receive(:descendants).with('ApplicationRecord')
+                                             .and_return(%w[User Post BasicObject Class Kernel Module Post::<Post>])
+
+      expect(instance.send(:find_similar_models, model)).to eq(%w[Admin Post])
     end
 
     it 'keeps the 10-name cap correct when the model itself sorts among the first siblings' do

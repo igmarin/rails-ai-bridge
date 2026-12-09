@@ -24,7 +24,7 @@ module RailsAiBridge
         def call(output_dir)
           files = {
             'rails-context.md' => render_context_rule,
-            'rails-mcp-tools.md' => render_mcp_tools_rule
+            'rails-mcp-tools.md' => ContextLayout.mcp_tools_rule(render_mcp_tools_rule)
           }
 
           # Enforce Devin's 6K limit
@@ -35,8 +35,11 @@ module RailsAiBridge
 
         private
 
-        # @return [String] Context overview from {DevinSerializer}.
+        # @return [String, nil] Context overview from {DevinSerializer}, or +nil+ under
+        #   +context_layout = :agents_md+, where Devin reads the same summary from AGENTS.md
         def render_context_rule
+          return if ContextLayout.agents_md?
+
           DevinSerializer.new(context).call
         end
 

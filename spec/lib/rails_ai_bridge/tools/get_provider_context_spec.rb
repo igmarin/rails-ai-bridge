@@ -27,7 +27,7 @@ RSpec.describe RailsAiBridge::Tools::GetProviderContext do
     allow(manifest).to receive(:context_providers).and_return({ 'billing' => provider })
     allow(RailsAiBridge).to receive(:configuration).and_return(
       instance_double(RailsAiBridge::Configuration, context_providers: config, registry: double(registry_manifest_path: 'config/rails_ai_bridge/registry.json'),
-                                                    max_tool_response_chars: nil)
+                                                    max_tool_response_chars: nil, next_call_hints: false)
     )
   end
 

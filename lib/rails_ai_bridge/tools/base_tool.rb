@@ -44,11 +44,13 @@ module RailsAiBridge
         end
 
         # Wraps markdown (or plain text) in a +MCP::Tool::Response+, truncating when
-        # +max_tool_response_chars+ is set on the gem configuration.
+        # +max_tool_response_chars+ is set on the gem configuration. With
+        # +config.next_call_hints+ on, appends one {NextCallHints} line first.
         #
         # @param text [String] tool body to return to the client
         # @return [MCP::Tool::Response]
         def text_response(text)
+          text = NextCallHints.append(tool_name, text)
           max = RailsAiBridge.configuration.max_tool_response_chars
           if max && text.length > max
             suffix = "\n\n---\n_Response truncated (#{text.length} chars). Use `detail:\"summary\"` for an overview, or filter by a specific item (e.g. `table:\"users\"`)._"

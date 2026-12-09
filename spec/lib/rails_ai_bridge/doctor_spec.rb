@@ -46,8 +46,19 @@ RSpec.describe RailsAiBridge::Doctor do
       expect(names).to include('HTTP structured logs')
     end
 
-    it 'runs 18 total checks' do
-      expect(result[:checks].size).to eq(18)
+    it 'runs 21 total checks' do
+      expect(result[:checks].size).to eq(21)
+    end
+
+    it 'includes the 5.6 dev-process checks (#376)' do
+      names = result[:checks].map(&:name)
+      expect(names).to include('Security scanners', 'Code intelligence index', 'Introspection warnings')
+    end
+
+    it 'never fails a 5.6 dev-process check, so ai:check and CHECK=1 keep passing' do
+      new_names = ['Security scanners', 'Code intelligence index', 'Introspection warnings']
+      new_checks = result[:checks].select { |check| new_names.include?(check.name) }
+      expect(new_checks.map(&:status)).to all(be_in(%i[pass warn]))
     end
 
     it 'checks MCP server buildability' do

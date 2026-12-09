@@ -13,6 +13,11 @@ The install generator is responsible for creating the minimum working setup:
 
 It also triggers initial bridge-file generation when Rails is fully loaded.
 
+`--mcp-clients=cursor,vscode,codex,gemini` (or `all`) also registers the server in
+`.cursor/mcp.json`, `.vscode/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`.
+Existing files are merged (`install/mcp_client_config.rb`): only the `rails-ai-bridge`
+entry changes, and a file that cannot be parsed (JSON with comments) is left alone.
+
 ## Expectations
 
 Generator behavior should stay:

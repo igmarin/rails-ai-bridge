@@ -62,7 +62,7 @@ module RailsAiBridge
           return text_response(BLANK_QUERY_MESSAGE) if resolved.empty?
           return text_response(MISSING_INDEX_MESSAGE) unless index_present?
 
-          text_response(explorer.explore(resolved))
+          text_response(explorer.explore(resolved) + staleness_note)
         rescue ExploreError => error
           text_response(command_failure_message(error))
         rescue StandardError => error
@@ -89,6 +89,27 @@ module RailsAiBridge
         end
 
         private
+
+        # One line when the index the explorer used is older than the HEAD
+        # commit, naming the re-index command.
+        #
+        # @return [String] empty when the index is fresh, or freshness is unknown
+        def staleness_note
+          name = stale_index_name
+          return '' unless name
+
+          "\n\n> Index may be stale: the #{name} index is older than the last commit (HEAD). " \
+            "Re-index with `#{Introspectors::IndexFreshness.reindex_command(name)}`."
+        end
+
+        # @return [Symbol, nil] the index the explorer used (CodeGraph first, like
+        #   {build_explorer}) when it is stale; +nil+ otherwise or on any error
+        def stale_index_name
+          name = codegraph_present? ? :codegraph : :graphify
+          name if Introspectors::IndexFreshness.new(rails_root).status(name) == :stale
+        rescue StandardError
+          nil
+        end
 
         # CodeGraph first (richer source + call paths), then the Graphify
         # knowledge-graph fallback. Both raise ExploreError on CLI failure, so

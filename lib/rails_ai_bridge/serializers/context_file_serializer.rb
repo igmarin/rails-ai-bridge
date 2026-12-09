@@ -67,14 +67,12 @@ module RailsAiBridge
       # @return [Hash{Symbol => Array<String>}] +:written+ paths and +:skipped+ paths
       # @raise [ArgumentError] when an unrecognised format symbol is encountered
       def call
-        formats = format == :all ? FORMAT_MAP.keys : Array(format)
+        formats = ContextLayout.formats_for(format == :all ? FORMAT_MAP.keys : Array(format))
         output_dir = RailsAiBridge.configuration.output_dir_for(AppScope.current_app)
         written = []
         skipped = []
 
         timestamp_now = Time.now.utc.iso8601
-
-        LegacyAgentFiles.warn_once(formats)
 
         formats.each do |fmt|
           next if LegacyAgentFiles.skip_main?(fmt)
@@ -112,8 +110,13 @@ module RailsAiBridge
       end
 
       # @param fmt [Symbol] format key
+      # Under +:agents_md+, CLAUDE.md always uses the region: it holds only the +@AGENTS.md+ import,
+      # and most repos keep hand-written Claude notes in the same file.
+      #
       # @return [Boolean] +true+ when this format should write into a marked region
       def managed_region?(fmt)
+        return true if fmt == :claude && ContextLayout.agents_md?
+
         @managed_region && UNMANAGEABLE_FORMATS.exclude?(fmt)
       end
 

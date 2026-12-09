@@ -1,0 +1,146 @@
+{
+  "app_name": "Shop",
+  "rails_version": "8.0.0",
+  "ruby_version": "3.3.0",
+  "environment": "development",
+  "generated_at": "TIME",
+  "schema": {
+    "adapter": "postgresql",
+    "total_tables": 2,
+    "tables": {
+      "users": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "integer"
+          },
+          {
+            "name": "email",
+            "type": "string"
+          }
+        ],
+        "primary_key": "id"
+      },
+      "orders": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "integer"
+          },
+          {
+            "name": "user_id",
+            "type": "integer"
+          },
+          {
+            "name": "total_cents",
+            "type": "integer"
+          }
+        ],
+        "primary_key": "id"
+      }
+    }
+  },
+  "models": {
+    "User": {
+      "table_name": "users",
+      "associations": [
+        {
+          "type": "has_many",
+          "name": "orders"
+        }
+      ],
+      "validations": [
+        {
+          "kind": "presence",
+          "attributes": [
+            "email"
+          ]
+        }
+      ]
+    },
+    "Order": {
+      "table_name": "orders",
+      "associations": [
+        {
+          "type": "belongs_to",
+          "name": "user"
+        }
+      ],
+      "validations": []
+    }
+  },
+  "routes": {
+    "total_routes": 3,
+    "by_controller": {
+      "orders": [
+        {
+          "verb": "GET",
+          "path": "/orders",
+          "action": "index"
+        },
+        {
+          "verb": "POST",
+          "path": "/orders",
+          "action": "create"
+        }
+      ],
+      "users": [
+        {
+          "verb": "GET",
+          "path": "/users/:id",
+          "action": "show"
+        }
+      ]
+    }
+  },
+  "controllers": {
+    "controllers": {
+      "OrdersController": {
+        "actions": [
+          "index",
+          "create"
+        ]
+      }
+    }
+  },
+  "conventions": {
+    "architecture": [
+      "hotwire",
+      "service_objects"
+    ],
+    "patterns": [
+      "sti"
+    ],
+    "config_files": [
+      "config/database.yml"
+    ]
+  },
+  "gems": {
+    "notable_gems": [
+      {
+        "name": "devise",
+        "category": "auth"
+      },
+      {
+        "name": "sidekiq",
+        "category": "jobs"
+      }
+    ]
+  },
+  "tests": {
+    "framework": "rspec"
+  },
+  "anti_hallucination_rules": [
+    "- Verify a column, association, route, helper, or gem with the `rails_*` tools before writing code that uses it; names from memory may not exist in this app.",
+    "- Mark assumptions with `[ASSUMPTION]` so a reviewer can check them.",
+    "- Query conventions and gems before scaffolding; this app may differ from Rails defaults.",
+    "- Check the inheritance chain (filters, concerns, STI) before editing a controller or model; inherited behavior is easy to miss.",
+    "- Treat empty tool output as a finding (the thing may not exist), not a gap to fill in.",
+    "- Re-query after writes; earlier tool output does not reflect your change."
+  ],
+  "_meta": {
+    "generated_at": "TIME",
+    "source_fingerprint": "a1b2c3d4e5f6",
+    "gem_version": "VERSION"
+  }
+}

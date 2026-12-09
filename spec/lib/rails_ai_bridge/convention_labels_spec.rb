@@ -19,11 +19,11 @@ RSpec.describe RailsAiBridge::ConventionLabels do
     expect(formatter::PATTERN_LABELS).to be(described_class::PATTERNS)
   end
 
-  # The context-file formatter still keeps its own copy until the serializer lane points it here;
-  # this guards the two from drifting apart meanwhile.
-  it 'matches the conventions formatter copy' do
+  it 'is the table the context-file conventions formatter uses' do
     formatter = RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter
-    expect(formatter::ARCH_LABELS).to eq(described_class::ARCHITECTURE)
-    expect(formatter::PATTERN_LABELS).to eq(described_class::PATTERNS)
+    output = formatter.new({ conventions: { architecture: %w[hotwire event_sourcing], patterns: %w[sti] } }).call
+
+    expect(output).to include('- Hotwire (Turbo + Stimulus)', '- Event sourcing', '- Single Table Inheritance (STI)')
+    expect(formatter.const_defined?(:ARCH_LABELS, false)).to be(false)
   end
 end

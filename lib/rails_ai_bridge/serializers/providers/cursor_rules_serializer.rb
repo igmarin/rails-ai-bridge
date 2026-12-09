@@ -24,31 +24,42 @@ module RailsAiBridge
             'rails-project.mdc' => render_project_rule,
             'rails-models.mdc' => render_models_rule,
             'rails-controllers.mdc' => render_controllers_rule,
-            'rails-mcp-tools.mdc' => render_mcp_tools_rule
+            'rails-mcp-tools.mdc' => ContextLayout.mcp_tools_rule(render_mcp_tools_rule)
           }
 
           RuleFileWriter.new(File.join(output_dir, '.cursor', 'rules')).call(files)
+        end
+
+        # Engineering-body line that points at +rails-mcp-tools.mdc+; dropped when that file is not written.
+        MCP_TOOLS_POINTER = 'MCP tool reference: `rails-mcp-tools.mdc`.'
+
+        # @return [Array<String>] shared engineering body, minus the MCP tools pointer when that rule is omitted
+        def self.engineering_body_lines
+          show_ov = SharedAssistantGuidance.overrides_file_exists_and_nonempty?
+          body = SharedAssistantGuidance.cursor_engineering_mdc_body_lines(show_overrides_pointer: show_ov)
+          ContextLayout.omit_tool_table? ? body - [MCP_TOOLS_POINTER] : body
         end
 
         private
 
         # @return [String] Always-on engineering MDC body (paired with `rails-mcp-tools.mdc`).
         def render_engineering_rule
-          show_ov = SharedAssistantGuidance.overrides_file_exists_and_nonempty?
-          body = SharedAssistantGuidance.cursor_engineering_mdc_body_lines(show_overrides_pointer: show_ov)
           lines = [
             '---',
             'description: "Rails engineering rules — strong params, auth, performance, security"',
             'alwaysApply: true',
             '---',
             ''
-          ] + body
+          ] + self.class.engineering_body_lines
           lines << "- Run #{ContextSummary.test_command_reference(context)} after changes"
           lines.join("\n")
         end
 
-        # @return [String] Always-on project overview MDC (stack, gems, architecture hints).
+        # @return [String, nil] Always-on project overview MDC (stack, gems, architecture hints), or
+        #   +nil+ under +context_layout = :agents_md+, where Cursor reads the same summary from AGENTS.md
         def render_project_rule
+          return if ContextLayout.agents_md?
+
           ProjectRuleBuilder.new(context).render
         end
 

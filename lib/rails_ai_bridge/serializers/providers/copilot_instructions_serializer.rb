@@ -22,7 +22,7 @@ module RailsAiBridge
           files = {
             'rails-models.instructions.md' => render_models_instructions,
             'rails-controllers.instructions.md' => render_controllers_instructions,
-            'rails-mcp-tools.instructions.md' => render_mcp_tools_instructions
+            'rails-mcp-tools.instructions.md' => ContextLayout.mcp_tools_rule(render_mcp_tools_instructions)
           }
 
           RuleFileWriter.new(File.join(output_dir, '.github', 'instructions')).call(files)

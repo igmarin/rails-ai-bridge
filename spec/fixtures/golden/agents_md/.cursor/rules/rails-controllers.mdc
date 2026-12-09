@@ -1,0 +1,12 @@
+---
+description: "Controller reference"
+globs:
+  - "app/controllers/**/*.rb"
+alwaysApply: false
+---
+
+# Controllers (1)
+
+- OrdersController: GET index, POST create
+
+Use `rails_get_controllers` MCP tool with controller:"Name" for full detail.

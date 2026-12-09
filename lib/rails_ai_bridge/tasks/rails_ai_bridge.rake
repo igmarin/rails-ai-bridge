@@ -163,6 +163,24 @@ namespace :ai do
       end
     end
 
+    desc 'Exit 1 when AI bridge files are stale or missing; writes nothing (for CI and pre-commit)'
+    task check: :environment do
+      require 'rails_ai_bridge'
+
+      RailsAiBridge::RakeHelpers.apply_context_mode_override
+      RailsAiBridge::RakeHelpers.apply_managed_region_override
+
+      result = RailsAiBridge::Doctor::StaleContextFiles.new.call
+      if result.clean?
+        puts '✅ AI bridge files are up to date.'
+      else
+        result.stale.each { |path| puts "  ❌ #{path} (stale)" }
+        result.missing.each { |path| puts "  ❌ #{path} (missing)" }
+        puts 'Run `rails ai:bridge` (with the same CONTEXT_MODE/MERGE) and commit the result.'
+        exit 1
+      end
+    end
+
     desc 'Generate AI bridge files in full mode (dumps everything)'
     task full: :environment do
       require 'rails_ai_bridge'
@@ -234,6 +252,12 @@ namespace :ai do
     if context[:conventions]
       arch = context[:conventions][:architecture] || []
       puts "🏛️  Architecture: #{arch.join(', ')}" if arch.any?
+    end
+
+    if context[:warnings].present?
+      puts ''
+      puts '⚠️  Warnings (results may be partial):'
+      context[:warnings].each { |warning| puts "  - #{warning}" }
     end
 
     puts ''

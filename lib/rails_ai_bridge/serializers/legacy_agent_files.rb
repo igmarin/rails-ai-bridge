@@ -10,10 +10,8 @@ module RailsAiBridge
     module LegacyAgentFiles
       MAIN_FORMATS = %i[cursor devin].freeze
       SPLIT_FORMATS = %i[codex].freeze
-      WARN_MUTEX = Mutex.new
-      WARNING = '[rails-ai-bridge] DEPRECATION: config.output.legacy_agent_files enables deprecated assistant files ' \
-                '(.cursorrules, .devinrules, and .codex/README.md), where selected. They will be removed in 6.0.'
 
+      # The deprecation notice comes from {Config::Deprecations} when the flag is set; nothing here warns.
       class << self
         # @param fmt [Symbol] format key
         # @return [Boolean] +true+ when the format's main file is deprecated output and the flag is off
@@ -22,28 +20,6 @@ module RailsAiBridge
         # @param fmt [Symbol] format key
         # @return [Boolean] +true+ when the format's split-rules output is deprecated and the flag is off
         def skip_split?(fmt) = skipped?(fmt, SPLIT_FORMATS)
-
-        # Prints the deprecation notice once per process when the flag writes deprecated files.
-        #
-        # @param formats [Array<Symbol>] formats being written
-        # @return [void]
-        def warn_once(formats)
-          return unless enabled? && formats.intersect?(MAIN_FORMATS + SPLIT_FORMATS)
-
-          should_warn = WARN_MUTEX.synchronize do
-            next false if @warned
-
-            @warned = true
-          end
-          warn(WARNING) if should_warn
-        end
-
-        # Clears the once-per-process memo (for specs).
-        #
-        # @return [void]
-        def reset_warning!
-          @warned = false
-        end
 
         private
 

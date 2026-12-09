@@ -1,0 +1,13 @@
+---
+description: "ActiveRecord models reference"
+globs:
+  - "app/models/**/*.rb"
+alwaysApply: false
+---
+
+# Models (2)
+
+- Order (1 associations, table: orders) [cols: total_cents:integer]
+- User (1 associations, table: users) [cols: email:string]
+
+Use `rails_get_model_details` MCP tool with model:"Name" for full detail.

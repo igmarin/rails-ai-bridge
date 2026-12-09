@@ -25,11 +25,8 @@ module RailsAiBridge
       # @private
       # Formats +:config+ introspection hash as markdown for {GetConfig}.
       class ResponseFormatter
-        # Plain-text rendering of +:timezone_confirmed+ (#342). +nil+ (key absent) renders nothing.
-        TIMEZONE_CONFIRMED_TEXT = {
-          true => 'yes, Time.zone matches config.time_zone at runtime',
-          false => 'no, configured value only'
-        }.freeze
+        # Plain-text rendering of +:timezone_confirmed+ (#342), shared with the context-file formatter.
+        TIMEZONE_CONFIRMED_TEXT = ConfigLabels::TIMEZONE_CONFIRMED
 
         def initialize(config_data)
           @config_data = config_data

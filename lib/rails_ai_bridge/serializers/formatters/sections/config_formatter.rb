@@ -20,6 +20,8 @@ module RailsAiBridge
           lines << "- **Cache store:** `#{data[:cache_store]}`" if data[:cache_store]
           lines << "- **Session store:** `#{data[:session_store]}`" if data[:session_store]
           lines << "- **Timezone:** `#{data[:timezone]}`" if data[:timezone]
+          confirmed = ConfigLabels::TIMEZONE_CONFIRMED[data[:timezone_confirmed]]
+          lines << "- **Timezone confirmed:** #{confirmed}" if confirmed
 
           if data[:middleware_stack]&.any?
             lines << '' << '### Middleware Stack'

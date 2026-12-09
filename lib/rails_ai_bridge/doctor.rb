@@ -24,7 +24,10 @@ module RailsAiBridge
       check_stimulus_mcp_tool: Checkers::StimulusMcpToolChecker,
       check_bridge_metadata: Checkers::BridgeMetadataChecker,
       check_registry: Checkers::RegistryChecker,
-      check_http_structured_log: Checkers::HttpStructuredLogChecker
+      check_http_structured_log: Checkers::HttpStructuredLogChecker,
+      check_security_scanners: Checkers::SecurityScannersChecker,
+      check_code_intelligence_index: Checkers::CodeIntelligenceIndexChecker,
+      check_introspection_warnings: Checkers::IntrospectionWarningsChecker
     }.freeze
 
     STATIC_UNAVAILABLE_CHECKS = {
@@ -32,7 +35,8 @@ module RailsAiBridge
       check_routes: 'Routes',
       check_controllers: 'Controllers',
       check_views: 'Views',
-      check_i18n: 'I18n'
+      check_i18n: 'I18n',
+      check_introspection_warnings: 'Introspection warnings'
     }.freeze
     private_constant :STATIC_UNAVAILABLE_CHECKS
 

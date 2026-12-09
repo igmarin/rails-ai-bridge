@@ -38,7 +38,7 @@ module RailsAiBridge
           # Start with a Codex-specific header, then common overview
           lines.concat(render_header)
           lines << ''
-          lines << 'Codex reads AGENTS.md before starting work in this repository.'
+          lines << intro_line
           lines << ''
           lines.concat(SharedAssistantGuidance.compact_engineering_rules_lines)
 
@@ -61,19 +61,63 @@ module RailsAiBridge
           # Use shared architecture rendering
           lines.concat(render_architecture)
 
-          lines << '## MCP tool reference'
-          lines << '- `rails_get_schema(detail:"summary")` to inspect tables first.'
-          lines << '- `rails_get_model_details(model:"User")` for model-level detail.'
-          lines << '- `rails_get_routes(detail:"summary")` before editing controllers or endpoints.'
-          lines << '- `rails_get_controllers(controller:"UsersController")` for filters and params.'
-          lines << '- `rails_get_config` and `rails_get_conventions` for stack decisions.'
-          lines << '- `rails_search_code(pattern:"regex", file_type:"rb", max_results:20)` for targeted searches.'
-          lines << ''
-          lines << '## Codex notes'
-          lines << '- This repository also includes `.mcp.json` for MCP client setup.'
-          lines << ''
+          lines.concat(mcp_reference_lines)
+          lines.concat(codex_notes_lines)
 
-          lines.join("\n")
+          finish(lines)
+        end
+
+        TOOL_REFERENCE_LINES = [
+          '## MCP tool reference',
+          '- `rails_get_schema(detail:"summary")` to inspect tables first.',
+          '- `rails_get_model_details(model:"User")` for model-level detail.',
+          '- `rails_get_routes(detail:"summary")` before editing controllers or endpoints.',
+          '- `rails_get_controllers(controller:"UsersController")` for filters and params.',
+          '- `rails_get_config` and `rails_get_conventions` for stack decisions.',
+          '- `rails_search_code(pattern:"regex", file_type:"rb", max_results:20)` for targeted searches.',
+          ''
+        ].freeze
+        # Layout-specific wording. Under +:agents_md+ every assistant reads this file, so the
+        # Codex-only lines go.
+        LAYOUT_TEXT = {
+          per_assistant: {
+            intro: 'Codex reads AGENTS.md before starting work in this repository.',
+            notes: ['## Codex notes', '- This repository also includes `.mcp.json` for MCP client setup.', ''].freeze
+          }.freeze,
+          agents_md: {
+            intro: 'Every AI assistant on this project reads AGENTS.md (Claude Code through the `@AGENTS.md` import in CLAUDE.md).',
+            notes: [].freeze
+          }.freeze
+        }.freeze
+        private_constant :TOOL_REFERENCE_LINES, :LAYOUT_TEXT
+
+        # @return [Hash] wording for the configured layout
+        def layout_text
+          LAYOUT_TEXT.fetch(@config.context_layout)
+        end
+
+        # @return [String] who reads this file
+        def intro_line
+          layout_text[:intro]
+        end
+
+        # @return [Array<String>] MCP tool bullets, or the pointer when the table is omitted
+        def mcp_reference_lines
+          ContextLayout.omit_tool_table?(@config) ? ContextLayout::MCP_POINTER_LINES : TOOL_REFERENCE_LINES
+        end
+
+        # @return [Array<String>] Codex-only notes; empty when the file is shared by every assistant
+        def codex_notes_lines
+          layout_text[:notes]
+        end
+
+        # The shared AGENTS.md gets the same line cap and byte budget as the other compact files;
+        # the 5.5 Codex output stays uncapped.
+        #
+        # @param lines [Array<String>]
+        # @return [String]
+        def finish(lines)
+          (ContextLayout.agents_md?(@config) ? line_enforcer.enforce(lines) : lines).join("\n")
         end
 
         # Appends a compact list of key models specific to Codex.
