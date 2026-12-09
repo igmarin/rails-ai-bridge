@@ -61,8 +61,22 @@ module RailsAiBridge
           store.write(key, store.read(key).to_i + 1, expires_in: @window_seconds)
           store.read(key).to_i
         end
-      rescue StandardError
+      rescue StandardError => error
+        log_degradation(error, key)
         1
+      end
+
+      # Rate limiting is best-effort: when the cache store is broken we fail open
+      # (allow the request) instead of taking down the MCP HTTP endpoint, but the
+      # degradation must be visible — a silent fail-open is indistinguishable from
+      # "no traffic" during an incident.
+      def log_degradation(error, key)
+        return unless defined?(Rails) && Rails.logger
+
+        Rails.logger.warn(
+          'rails-ai-bridge: CacheRateLimiter degraded - cache store error ' \
+          "(#{error.class}: #{error.message}); failing open for key #{key}"
+        )
       end
     end
   end

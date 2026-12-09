@@ -130,16 +130,40 @@ RSpec.describe RailsAiBridge::Mcp::CacheRateLimiter do
       expect(store).to have_received(:increment).with('rab:rl:1.2.3.4', 1)
     end
 
-    it 'returns 1 when fallback_increment itself raises' do
+    it 'fails open and logs a warning when fallback_increment itself raises' do
       store = double('cache')
       allow(store).to receive(:respond_to?).with(:increment).and_return(true)
       allow(store).to receive(:increment).with('rab:rl:1.2.3.4', 1, expires_in: 60).and_raise(StandardError, 'redis down')
       allow(store).to receive(:write).and_raise(StandardError, 'redis down')
+      logger = instance_double(ActiveSupport::Logger)
+      allow(logger).to receive(:warn)
+      allow(Rails).to receive(:logger).and_return(logger)
 
       limiter = described_class.new(max_requests: 2, window_seconds: 60, cache: store)
 
-      # When both increment and fallback fail, it returns 1 (allowing the request)
+      # When both increment and fallback fail, the request is still allowed
+      # (fail open), but the degradation is logged — never silent.
       expect(limiter.allow?('1.2.3.4')).to be true
+      expect(logger).to have_received(:warn).with(
+        /CacheRateLimiter degraded.*failing open for key rab:rl:1\.2\.3\.4/
+      )
+    end
+
+    it 'does not log when the fallback path recovers from a raising increment' do
+      store = double('cache')
+      allow(store).to receive(:respond_to?).with(:increment).and_return(true)
+      allow(store).to receive(:increment).with('rab:rl:1.2.3.4', 1, expires_in: 60).and_raise(StandardError, 'redis down')
+      allow(store).to receive(:write)
+      allow(store).to receive(:increment).with('rab:rl:1.2.3.4', 1).and_return(1)
+      logger = instance_double(ActiveSupport::Logger)
+      allow(logger).to receive(:warn)
+      allow(Rails).to receive(:logger).and_return(logger)
+
+      limiter = described_class.new(max_requests: 2, window_seconds: 60, cache: store)
+
+      # Counting still worked via the fallback, so nothing is degraded.
+      expect(limiter.allow?('1.2.3.4')).to be true
+      expect(logger).not_to have_received(:warn)
     end
   end
 end

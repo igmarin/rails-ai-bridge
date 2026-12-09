@@ -8,7 +8,10 @@ RSpec.describe RailsAiBridge::Introspectors::MultiDatabaseIntrospector do
   let(:root) { Dir.mktmpdir }
 
   before do
-    allow(app).to receive(:root).and_return(Pathname.new(root))
+    # Keep the fake consistent: PathResolver prefers configured app.paths entries
+    # over the root-relative fallback, so an empty paths hash routes resolution
+    # through the stubbed root.
+    allow(app).to receive_messages(root: Pathname.new(root), paths: {})
   end
 
   after do
