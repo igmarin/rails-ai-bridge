@@ -15,8 +15,8 @@ module RailsAiBridge
           <<~MARKDOWN.rstrip
             ## MCP Tool Reference
 
-            This project exposes live MCP tools. **Always start with `detail:"summary"`**,
-            then drill into specifics with a filter or `detail:"full"`.
+            This project exposes live MCP tools. Start with `detail:"summary"`, then drill
+            into specifics with a filter or `detail:"full"` — full output is large.
 
             ### Detail levels (schema, routes, models, controllers)
 
@@ -55,7 +55,7 @@ module RailsAiBridge
             - `rails_get_gems` — notable gems categorized by function (auth, background jobs, etc.)
             - `rails_get_conventions` — architecture patterns, directory structure, config files
             - `rails_search_code(pattern:"regex", file_type:"rb", max_results:20)` — ripgrep search
-            - `rails_explain_symbol(query:"User")` — local CodeGraph symbol explanation (requires `.codegraph/`)
+            - `rails_explain_symbol(query:"User")` — local symbol explanation (needs `.codegraph/` or `graphify-out/graph.json`)
           MARKDOWN
         end
       end

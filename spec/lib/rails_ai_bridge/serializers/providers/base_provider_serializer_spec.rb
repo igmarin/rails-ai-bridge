@@ -318,6 +318,46 @@ RSpec.describe RailsAiBridge::Serializers::Providers::BaseProviderSerializer do
     it 'mentions MCP Exposure' do
       expect(serializer.render_key_considerations.join).to include('MCP Exposure')
     end
+
+    it 'states rules without pressure words' do
+      expect(serializer.render_key_considerations.join("\n")).not_to match(/\b(Always|Never|Strictly|forbidden|MUST)\b/)
+    end
+
+    describe 'gem-specific security notes' do
+      def security_line(gems)
+        described_class.new(base_context.merge(gems: gems), config: config)
+                       .render_key_considerations.find { |line| line.start_with?('- **Security:**') }
+      end
+
+      it 'omits ransack and pg_search when neither gem is detected' do
+        line = security_line(notable_gems: [{ name: 'devise', category: :auth }])
+        expect(line).not_to include('ransack')
+        expect(line).not_to include('pg_search')
+      end
+
+      it 'adds only the ransack note when ransack is detected' do
+        line = security_line(notable_gems: [{ name: 'ransack', category: 'search' }])
+        expect(line).to include('ransackable_attributes')
+        expect(line).not_to include('pg_search')
+      end
+
+      it 'adds only the pg_search note when pg_search is detected' do
+        line = security_line(notable_gems: [{ name: 'pg_search', category: 'search' }])
+        expect(line).to include('`pg_search` scopes')
+        expect(line).not_to include('ransack')
+      end
+
+      it 'adds both notes when both gems are detected' do
+        line = security_line(notable_gems: [{ name: 'ransack' }, { name: 'pg_search' }])
+        expect(line).to include('ransackable_attributes').and include('`pg_search` scopes')
+      end
+
+      it 'falls back to the base line when gem introspection failed' do
+        line = security_line(error: 'boom')
+        expect(line).to eq('- **Security:** Treat user input as untrusted and permit attributes with strong parameters ' \
+                           'to prevent mass assignment.')
+      end
+    end
   end
 
   describe '#render_key_config_files' do

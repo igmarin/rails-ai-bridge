@@ -14,28 +14,31 @@ RSpec.describe RailsAiBridge::Serializers::ContextSummary do
       expect(described_class.test_command(context)).to eq('bin/rails test')
     end
 
-    it "returns 'bundle exec rspec' when framework is unknown" do
-      context = { tests: { framework: 'unknown' } }
-      expect(described_class.test_command(context)).to eq('bundle exec rspec')
+    [{ tests: { framework: 'unknown' } }, {}, { tests: { framework: nil } },
+     { tests: { framework: '' } }, { tests: { framework: '   ' } }].each do |context|
+      it "returns nil instead of guessing for #{context.inspect}" do
+        expect(described_class.test_command(context)).to be_nil
+      end
+    end
+  end
+
+  describe '.test_command_reference' do
+    it 'wraps a known command in backticks' do
+      expect(described_class.test_command_reference({ tests: { framework: 'minitest' } })).to eq('`bin/rails test`')
     end
 
-    it "returns 'bundle exec rspec' when tests key is missing" do
-      expect(described_class.test_command({})).to eq('bundle exec rspec')
+    it 'points to rails_get_test_info when the framework is unknown' do
+      expect(described_class.test_command_reference({})).to eq('the test suite (confirm the command via `rails_get_test_info` or the CI config)')
+    end
+  end
+
+  describe '.test_command_list_item' do
+    it 'renders a known command as a commands-section bullet' do
+      expect(described_class.test_command_list_item({ tests: { framework: 'rspec' } })).to eq('- `bundle exec rspec` — run tests')
     end
 
-    it "returns 'bundle exec rspec' when framework is nil" do
-      context = { tests: { framework: nil } }
-      expect(described_class.test_command(context)).to eq('bundle exec rspec')
-    end
-
-    it "returns 'bundle exec rspec' when framework is an empty string" do
-      context = { tests: { framework: '' } }
-      expect(described_class.test_command(context)).to eq('bundle exec rspec')
-    end
-
-    it "returns 'bundle exec rspec' when framework is whitespace only" do
-      context = { tests: { framework: '   ' } }
-      expect(described_class.test_command(context)).to eq('bundle exec rspec')
+    it 'renders a confirm hint when the framework is unknown' do
+      expect(described_class.test_command_list_item({})).to eq('- Tests: confirm the command via `rails_get_test_info` or the CI config')
     end
   end
 

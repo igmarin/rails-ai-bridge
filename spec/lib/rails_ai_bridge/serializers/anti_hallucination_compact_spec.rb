@@ -35,7 +35,7 @@ RSpec.describe 'compact anti-hallucination block' do
     it 'includes the block when the flag is on' do
       RailsAiBridge.configuration.anti_hallucination_rules = true
       expect(output).to include(signature)
-      expect(output).to include('Empty tool output is information')
+      expect(output).to include('Treat empty tool output as a finding')
       expect(output.scan(signature).size).to eq(1)
     end
 
@@ -83,7 +83,7 @@ RSpec.describe 'compact anti-hallucination block' do
         RailsAiBridge::Serializers::Providers::CursorRulesSerializer.new(context).call(dir)
         eng = File.read(File.join(dir, '.cursor', 'rules', 'rails-engineering.mdc'))
         expect(eng).to include(signature)
-        expect(eng).to include('Empty tool output is information')
+        expect(eng).to include('Treat empty tool output as a finding')
         expect(eng.scan(signature).size).to eq(1)
       end
     end

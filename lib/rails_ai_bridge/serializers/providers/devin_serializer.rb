@@ -95,7 +95,7 @@ module RailsAiBridge
           # Commands (compacted version)
           lines << '## Commands'
           lines << '- `bin/dev` — dev server'
-          lines << "- `#{ContextSummary.test_command(context)}` — run tests"
+          lines << ContextSummary.test_command_list_item(context)
           lines << '- `bundle exec rubocop` — linter'
           lines << '- `rails db:migrate` — migrations'
           lines << ''

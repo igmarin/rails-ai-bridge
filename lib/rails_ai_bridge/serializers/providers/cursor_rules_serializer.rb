@@ -43,7 +43,7 @@ module RailsAiBridge
             '---',
             ''
           ] + body
-          lines << "- Run `#{ContextSummary.test_command(context)}` after changes"
+          lines << "- Run #{ContextSummary.test_command_reference(context)} after changes"
           lines.join("\n")
         end
 
@@ -123,7 +123,7 @@ module RailsAiBridge
             [
               '',
               'Engineering rules: rails-engineering.mdc. MCP tools: rails-mcp-tools.mdc.',
-              'Always call with detail:"summary" first, then drill into specifics.'
+              'Call with detail:"summary" first, then drill into specifics — full output is large.'
             ]
           end
 

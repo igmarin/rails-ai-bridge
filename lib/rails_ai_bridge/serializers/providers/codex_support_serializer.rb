@@ -58,7 +58,7 @@ module RailsAiBridge
 
             ## Team rules
 
-            Generated files are **snapshots**. For repo-specific rules (hot tables, auth scoping, required specs), use `config/rails_ai_bridge/overrides.md`: remove the first-line `<!-- rails-ai-bridge:omit-merge -->` stub so content is merged into `AGENTS.md` and Copilot. See `overrides.md.example`. Alternatively re-merge curated guidance after each `rails ai:bridge`.
+            Generated files are snapshots. For repo-specific rules (hot tables, auth scoping, required specs), use `config/rails_ai_bridge/overrides.md`: remove the first-line `<!-- rails-ai-bridge:omit-merge -->` stub so content is merged into `AGENTS.md` and Copilot. See `overrides.md.example`. Alternatively re-merge curated guidance after each `rails ai:bridge`.
           MD
         end
       end
