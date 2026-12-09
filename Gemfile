@@ -12,6 +12,8 @@ group :development, :test do
   gem 'parallel_tests', '~> 5.9.0'
   # CI sets RAILS_VERSION per matrix job; without it this pin made every job run Rails 8.1.
   gem 'rails', "~> #{ENV.fetch('RAILS_VERSION', '8.1')}.0"
+  # ActiveSupport 7.1.x and 8.0.x pass `quirks_mode:` to JSON.generate, which json 3.x rejects.
+  gem 'json', '< 3' if %w[7.1 8.0].include?(ENV.fetch('RAILS_VERSION', nil))
   gem 'reek', '~> 6.5.0'
   gem 'rspec', '~> 3.13'
   gem 'rubocop', '~> 1.65'
