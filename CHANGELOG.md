@@ -9,10 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
+- The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
+- Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
 - Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
 
 ### Fixed
 
+- `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
+- The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
 - SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.
 
 ## [5.5.0] - 2026-11-20
