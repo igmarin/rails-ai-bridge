@@ -227,7 +227,7 @@ module RailsAiBridge
           [
             '## Commands',
             '- `bin/dev` — start dev server',
-            "- `#{ContextSummary.test_command(context)}` — run tests",
+            ContextSummary.test_command_list_item(context),
             '- `bundle exec rubocop` — run linter',
             '- `rails db:migrate` — run pending migrations',
             ''
