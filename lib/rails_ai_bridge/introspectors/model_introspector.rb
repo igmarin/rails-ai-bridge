@@ -55,42 +55,12 @@ module RailsAiBridge
         { error: error.message }
       end
 
-      # Eager-loads the app so +ActiveRecord::Base.descendants+ is complete.
-      # A broken file anywhere in the autoload paths (even a +LoadError+ or
-      # +SyntaxError+, which are +ScriptError+s) must not crash introspection:
-      # on failure we fall back to loading only the model directories and
-      # report the failure so the caller knows the model list may be partial.
+      # Eager-loads the app so +ActiveRecord::Base.descendants+ is complete,
+      # falling back to the model directories on failure ({EagerLoadFallback}).
       #
       # @return [Array<String>] warnings (empty when eager loading succeeded)
       def eager_load_models!
-        @app.eager_load! unless @app.config.eager_load
-        []
-      rescue StandardError, ScriptError => error
-        eager_load_model_dirs
-        [eager_load_warning(error)]
-      end
-
-      # @param error [Exception]
-      # @return [String] one-line warning, also logged
-      # :reek:UtilityFunction -- formats and logs; no instance state needed
-      def eager_load_warning(error)
-        # The message can quote source (SyntaxError) or paths; redact before it is logged or serialized.
-        detail = Registry::MessageSanitizer.sanitize(error.message.lines.first&.chomp)
-        warning = "eager load failed: #{error.class}: #{detail}"
-        Rails.logger&.warn("[rails-ai-bridge] models: #{warning}")
-        warning
-      end
-
-      # Best-effort Zeitwerk eager load of each configured +app/models+ directory.
-      #
-      # @return [void]
-      def eager_load_model_dirs
-        loader = Rails.autoloaders.main
-        @path_resolver.directories_for('app/models').each do |dir|
-          loader.eager_load_dir(dir.to_s)
-        rescue StandardError, ScriptError
-          next
-        end
+        EagerLoadFallback.call(@app, section: 'models', dirs: @path_resolver.directories_for('app/models'))
       end
 
       ##

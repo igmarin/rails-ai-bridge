@@ -43,6 +43,17 @@ RSpec.describe RailsAiBridge::Introspector::ParallelRunner do
       expect(result[:schema]).to eq({ error: 'schema boom' })
     end
 
+    it 'captures a ScriptError (LoadError) from a broken host file instead of timing out (#373)' do
+      RailsAiBridge.configuration.parallel_timeout_seconds = 2
+      schema_instance = double('SchemaIntrospector')
+      allow(schema_instance).to receive(:call).and_raise(LoadError, 'cannot load such file -- missing_dep')
+      allow(schema_class).to receive(:new).with(app).and_return(schema_instance)
+
+      result = described_class.call({ schema: schema_class }, app)
+
+      expect(result[:schema]).to eq({ error: 'cannot load such file -- missing_dep' })
+    end
+
     it 'handles mixed success and failure' do
       schema_instance = double('SchemaIntrospector', call: { tables: {} })
       model_instance  = double('ModelIntrospector')

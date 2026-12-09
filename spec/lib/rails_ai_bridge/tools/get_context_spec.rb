@@ -120,6 +120,21 @@ RSpec.describe RailsAiBridge::Tools::GetContext do
     end
   end
 
+  describe 'introspection warnings (#373)' do
+    it 'adds no warnings line when there are none' do
+      allow(RailsAiBridge::ContextProvider).to receive(:section_warnings).and_return([])
+      expect(content).not_to include('Introspection warnings')
+    end
+
+    it 'appends one line listing the warnings for the sections it reads' do
+      allow(RailsAiBridge::ContextProvider).to receive(:section_warnings)
+        .with(%i[models schema controllers routes tests], anything)
+        .and_return(['models: eager load failed: LoadError: x'])
+
+      expect(content).to end_with('> Introspection warnings (results may be partial): models: eager load failed: LoadError: x')
+    end
+  end
+
   describe '.call' do
     context 'when no model, controller, or feature is given' do
       let(:params) { {} }

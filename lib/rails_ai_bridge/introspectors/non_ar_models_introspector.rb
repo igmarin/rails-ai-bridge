@@ -47,14 +47,15 @@ module RailsAiBridge
       #   - `{ non_ar_models: Array<Hash> }` where each Hash has keys `:name`, `:relative_path`, and `:tag`, or
       #   - `{ error: String }` containing a sanitized, truncated error message.
       def call
-        eager_load!
+        warnings = eager_load!
         models_roots = models_roots_for_discovery
         return { non_ar_models: [] } if models_roots.empty?
 
         entries = {}
         models_roots.each { |models_root| collect_entries(models_root, entries) }
 
-        { non_ar_models: entries.values.sort_by { |h| h[:name] } }
+        result = { non_ar_models: entries.values.sort_by { |h| h[:name] } }
+        warnings.any? ? result.merge(warnings: warnings) : result
       rescue StandardError => error
         { error: sanitize_error_message(error.message) }
       end
@@ -172,14 +173,11 @@ module RailsAiBridge
       # Eager-loads application code and every configured model directory on a
       # best-effort basis before ObjectSpace discovery.
       #
-      # @return [void]
+      # @return [Array<String>] warnings (empty when eager loading succeeded)
       def eager_load!
-        begin
-          @app.eager_load! unless @app.config.eager_load
-        rescue StandardError
-          nil
-        end
+        warnings = EagerLoadFallback.call(@app, section: 'non_ar_models', dirs: models_roots_for_discovery)
         eager_load_app_models_dir
+        warnings
       end
 
       # Eager-loads each configured +app/models+ directory through Zeitwerk when available.
@@ -189,7 +187,7 @@ module RailsAiBridge
         if defined?(Rails.autoloaders) && Rails.autoloaders.respond_to?(:zeitwerk_enabled?) && Rails.autoloaders.zeitwerk_enabled?
           models_roots_for_discovery.each { |dir| Rails.autoloaders.main.eager_load_dir(dir.to_s) }
         end
-      rescue StandardError
+      rescue StandardError, ScriptError
         nil
       end
 

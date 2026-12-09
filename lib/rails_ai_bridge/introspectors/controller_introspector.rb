@@ -16,8 +16,10 @@ module RailsAiBridge
         @path_resolver = PathResolver.new(app)
       end
 
+      # @return [Hash] +{ controllers: Hash }+, plus +:warnings+ when eager loading fell back,
+      #   or +{ error: String }+
       def call
-        eager_load_controllers!
+        warnings = eager_load_controllers!
         controllers = discover_controllers
 
         result = controllers.each_with_object({}) do |ctrl, hash|
@@ -27,17 +29,18 @@ module RailsAiBridge
           hash[ctrl.name] = { error: error.message }
         end
 
-        { controllers: result }
+        warnings.any? ? { controllers: result, warnings: warnings } : { controllers: result }
       rescue StandardError => error
         { error: error.message }
       end
 
       private
 
+      # Eager-loads the app, falling back to the controller directories on failure.
+      #
+      # @return [Array<String>] warnings (empty when eager loading succeeded)
       def eager_load_controllers!
-        @app.eager_load! unless @app.config.eager_load
-      rescue StandardError
-        nil
+        EagerLoadFallback.call(@app, section: 'controllers', dirs: @path_resolver.directories_for('app/controllers'))
       end
 
       def discover_controllers

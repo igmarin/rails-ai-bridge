@@ -83,13 +83,19 @@ module RailsAiBridge
         # @return [Array<Array(Symbol, Concurrent::Future)>]
         def schedule_futures(introspectors, app, pool)
           introspectors.map do |name, klass|
-            future = Concurrent::Future.execute(executor: pool) do
-              klass.new(app).call
-            ensure
-              ActiveRecord::Base.connection_pool.release_connection if defined?(ActiveRecord::Base)
-            end
-            [name, future]
+            [name, Concurrent::Future.execute(executor: pool) { run_introspector(klass, app) }]
           end
+        end
+
+        # @param klass [Class]
+        # @param app [Rails::Application]
+        # @return [Object] the introspector result, or +{ error: }+ on a +ScriptError+
+        def run_introspector(klass, app)
+          klass.new(app).call
+        rescue ScriptError => error # LoadError/SyntaxError from a broken host file, same as TimedRunner
+          { error: error.message }
+        ensure
+          ActiveRecord::Base.connection_pool.release_connection if defined?(ActiveRecord::Base)
         end
 
         # @param futures [Array<Array(Symbol, Concurrent::Future)>]

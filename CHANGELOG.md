@@ -11,7 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `RailsAiBridge.deprecator` (`ActiveSupport::Deprecation`, horizon 6.0), registered as `Rails.application.deprecators[:rails_ai_bridge]` on Rails 7.1+, so the host's `config.active_support.deprecation` setting applies. A host set to `:raise` that uses a deprecated option fails at boot (#371).
 - `config.excluded_tools` (default `[]`): built-in MCP tool names that are not registered. Unknown names raise `ConfigurationError` with a did-you-mean suggestion when the MCP server is built: at startup for stdio and `ai:doctor`, on the first request under `auto_mount` (#338, #371).
-- Reserved configuration keys, accepted and validated but not read by anything yet, so they have no effect in 5.6: `context_layout` (`:per_assistant` default, `:agents_md` accepted), `context_byte_budget` (`nil`), `omit_tool_table_with_mcp` (`false`), `next_call_hints` (`false`) (#371).
+- Reserved configuration keys, accepted and validated but not read by anything yet, so they have no effect in 5.6: `context_layout` (`:per_assistant` default, `:agents_md` accepted), `context_byte_budget` (`nil`), `omit_tool_table_with_mcp` (`false`) (#371).
+- `config.next_call_hints` (default `false`): when on, MCP tool answers end with one short static hint naming a useful next tool call (#371, #376).
+- `rails ai:bridge:check`: exits 1 and lists the paths when committed context files are missing or differ from what `rails ai:bridge` would write (timestamps ignored); writes nothing. For CI and pre-commit hooks (#376).
+- Doctor checks: security scanners (`brakeman`, `bundler-audit`) present in the bundle (#369), code-intelligence index (`.codegraph/`, `graphify-out/graph.json`) older than `git HEAD`, and introspection warnings (#373). All three warn, never fail; the score now has 21 checks instead of 18, so an app missing both scanners drops from 100 to 98 (#376).
+- `rails_explain_symbol` adds a one-line note with the re-index command when its index is older than the last commit (#376).
+- Introspection warnings appear in `rails_get_context` output and `rails ai:inspect` (#373, #376).
 - `rails_get_config` shows whether the app timezone was set explicitly (`timezone_confirmed`) (#342, #371).
 - Eager-load failures during model introspection (including `LoadError` and `SyntaxError`) are reported in a top-level `context[:warnings]` list, with the message redacted, instead of crashing or emptying the model list (#370).
 
@@ -27,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
+- A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
 - **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
 - The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
 - Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).

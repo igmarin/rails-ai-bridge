@@ -109,6 +109,32 @@ RSpec.describe RailsAiBridge::ContextProvider do
     end
   end
 
+  describe '.section_warnings (#373)' do
+    before { allow(RailsAiBridge::Fingerprinter).to receive(:snapshot).with(app).and_return(fingerprint) }
+
+    it 'keeps warnings hoisted out of a per-section read' do
+      section_context = { models: { 'User' => {} }, warnings: ['models: eager load failed: LoadError: x'] }
+      allow(RailsAiBridge::Introspector).to receive(:new).and_return(double('Introspector', call: section_context))
+
+      described_class.fetch_section(:models, app)
+
+      expect(described_class.section_warnings(%i[models schema], app)).to eq(['models: eager load failed: LoadError: x'])
+    end
+
+    it 'splits a full snapshot\'s warnings by section' do
+      full_context = { models: {}, controllers: {}, warnings: ['models: m', 'controllers: c'] }
+      allow(RailsAiBridge).to receive(:introspect).with(app).and_return(full_context)
+
+      described_class.fetch(app)
+
+      expect(described_class.section_warnings(%i[controllers], app)).to eq(['controllers: c'])
+    end
+
+    it 'returns an empty list for sections with no warnings or not yet cached' do
+      expect(described_class.section_warnings(%i[models], app)).to eq([])
+    end
+  end
+
   describe 'fork safety' do
     it 'uses a stable cache key that does not depend on object_id' do
       app1 = double('App1', class: double(name: 'Rails::Application'))

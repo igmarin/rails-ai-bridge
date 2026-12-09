@@ -103,6 +103,22 @@ RSpec.describe RailsAiBridge::Introspectors::NonArModelsIntrospector do
       end
     end
 
+    context 'when the app eager load raises a ScriptError (#373)' do
+      before do
+        allow(Rails.application.config).to receive(:eager_load).and_return(false)
+        allow(Rails.application).to receive(:eager_load!).and_raise(SyntaxError, 'app/helpers/broken.rb:3: syntax error')
+      end
+
+      it 'falls back to the model directories and keeps non-AR classes' do
+        names = introspector.call[:non_ar_models].pluck(:name)
+        expect(names).to include('OrderCalculator')
+      end
+
+      it 'adds a warning naming the error class' do
+        expect(introspector.call[:warnings]).to eq(['eager load failed: SyntaxError: app/helpers/broken.rb:3: syntax error'])
+      end
+    end
+
     context 'when eager loading fails' do
       before do
         # Mock the eager_load! method to raise an error
