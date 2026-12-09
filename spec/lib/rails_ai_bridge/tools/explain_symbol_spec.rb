@@ -363,6 +363,7 @@ RSpec.describe 'RailsAiBridge::Tools::ExplainSymbol explorer selection' do
   end
 
   it 'runs the explorer when only .codegraph/ exists (no graphify index)' do
+    allow(File).to receive(:exist?).and_call_original
     allow(Dir).to receive(:exist?).with('/tmp/sel-app/.codegraph').and_return(true)
     allow(File).to receive(:exist?).with('/tmp/sel-app/graphify-out/graph.json').and_return(false)
     explorer_double = instance_double(RailsAiBridge::Tools::ExplainSymbol::CliExplorer)
@@ -372,6 +373,54 @@ RSpec.describe 'RailsAiBridge::Tools::ExplainSymbol explorer selection' do
     text = tool_class.call(query: 'User').content.first[:text]
 
     expect(text).to eq('from codegraph')
+  end
+
+  describe 'index staleness note (#376)' do
+    let(:root) { Dir.mktmpdir('explain-stale-') }
+    let(:explorer_double) { instance_double(RailsAiBridge::Tools::ExplainSymbol::CliExplorer, explore: 'answer') }
+    let(:head_epoch) { 1_700_000_000 }
+
+    before do
+      allow(tool_class).to receive_messages(rails_root: root, explorer: explorer_double)
+      allow(RailsAiBridge::Introspectors::IndexFreshness).to receive(:head_commit_epoch).with(root).and_return(head_epoch)
+    end
+
+    after { FileUtils.rm_rf(root) }
+
+    def write_index(relative, epoch)
+      full = File.join(root, relative)
+      FileUtils.mkdir_p(File.dirname(full))
+      File.write(full, '')
+      File.utime(epoch, epoch, full)
+    end
+
+    it 'appends the codegraph re-index command when the index predates HEAD' do
+      write_index('.codegraph/codegraph.db', head_epoch - 3600)
+
+      text = tool_class.call(query: 'User').content.first[:text]
+
+      expect(text).to eq("answer\n\n> Index may be stale: the codegraph index is older than the last commit (HEAD). " \
+                         'Re-index with `codegraph index`.')
+    end
+
+    it 'names graphify extract when only a stale Graphify index exists' do
+      write_index('graphify-out/graph.json', head_epoch - 3600)
+
+      expect(tool_class.call(query: 'User').content.first[:text]).to end_with('Re-index with `graphify extract .`.')
+    end
+
+    it 'adds nothing when the index is newer than HEAD' do
+      write_index('.codegraph/codegraph.db', head_epoch + 60)
+
+      expect(tool_class.call(query: 'User').content.first[:text]).to eq('answer')
+    end
+
+    it 'adds nothing outside a git repository' do
+      allow(RailsAiBridge::Introspectors::IndexFreshness).to receive(:head_commit_epoch).with(root).and_return(nil)
+      write_index('.codegraph/codegraph.db', head_epoch - 3600)
+
+      expect(tool_class.call(query: 'User').content.first[:text]).to eq('answer')
+    end
   end
 
   it 'prefers the CodeGraph explorer when both indexes exist' do
