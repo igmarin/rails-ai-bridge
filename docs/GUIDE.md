@@ -1364,10 +1364,10 @@ The `:devin` format (`.devin/rules/`, `rails ai:bridge:devin`) is deprecated and
 
 **Step 1 — Generate the Devin context files:**
 ```bash
-rails ai:bridge:devin   # .devin/rules/
-rails ai:bridge:codex   # AGENTS.md (Devin also reads this)
-# or generate everything at once:
-rails ai:bridge
+rails ai:bridge         # every format, including AGENTS.md and .devin/rules/
+# or only what Devin reads:
+rails ai:bridge:codex   # AGENTS.md
+rails ai:bridge:devin   # .devin/rules/ (deprecated, warns; removed in 6.0)
 ```
 
 **Step 2 — Create `.devin/mcp_config.json`:**
@@ -1427,7 +1427,7 @@ See [docs/devin-setup.md](devin-setup.md) for the complete Devin guide including
 | `rails-mcp-tools.instructions.md` | `**/*` | All files |
 
 **MCP tools:** Copilot supports MCP.
-- **VS Code:** reads the workspace-root `.mcp.json` (`mcpServers`) that the install generator writes. `--mcp-clients=vscode` also writes `.vscode/mcp.json` (`servers`), the editor-managed format of VS Code's Local harness, which VS Code says is deprecated and removed in February 2027.
+- **VS Code:** lists workspace-root `.mcp.json` (`mcpServers`) as a Copilot MCP location. The install generator writes that file without a `"type"` field, which VS Code's examples always set (the docs do not say whether it is required). `--mcp-clients=vscode` also writes `.vscode/mcp.json` (`servers`), the editor-managed format of VS Code's Local harness, which VS Code says is deprecated and removed in February 2027.
 - **Copilot cloud (coding) agent:** MCP servers are entered as JSON in the repository settings on GitHub.com, not in a repo file. Only tools are used (no resources or prompts), and remote servers that need OAuth are not supported.
 
 The generated `.github/instructions/rails-mcp-tools.instructions.md` still lists the `rails_*` tools. Sources: [assistant-compatibility.md](assistant-compatibility.md#sources).

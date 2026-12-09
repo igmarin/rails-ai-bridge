@@ -61,7 +61,7 @@ Full matrix with sources: [assistant-compatibility.md](assistant-compatibility.m
 ### How MCP wiring works per client
 
 - **Claude Code**: `.mcp.json` at the project root is auto-detected. No manual setup — the client spawns `rails ai:serve` automatically.
-- **Cursor, Codex, Gemini CLI, VS Code**: run the install generator with `--mcp-clients=cursor,codex,gemini,vscode` (or `all`) to write `.cursor/mcp.json`, `.codex/config.toml`, `.gemini/settings.json` and `.vscode/mcp.json`. VS Code Copilot also reads the root `.mcp.json`.
+- **Cursor, Codex, Gemini CLI, VS Code**: run the install generator with `--mcp-clients=cursor,codex,gemini,vscode` (or `all`) to write `.cursor/mcp.json`, `.codex/config.toml`, `.gemini/settings.json` and `.vscode/mcp.json`. VS Code also lists the workspace-root `.mcp.json` as a Copilot MCP location.
 - **Devin**: MCP is not auto-detected. Devin CLI reads `.devin/mcp_config.json`; the web app uses Customize → MCPs (see [docs/devin-setup.md](devin-setup.md)).
 - **Copilot cloud agent**: MCP servers are configured in the repository settings on GitHub.com (tools only).
 
@@ -235,7 +235,7 @@ The gem only overwrites files it generated. Files you create with different name
 
 1. `.github/copilot-instructions.md` is the primary passive context (capped at 500 lines).
 2. `.github/instructions/` files use `applyTo:` glob patterns — they're injected only for relevant files.
-3. Copilot supports MCP: VS Code reads the workspace-root `.mcp.json`, and the cloud agent takes MCP servers from repository settings on GitHub.com. The tool reference in the instructions file still lists the `rails_*` tools.
+3. Copilot supports MCP: VS Code lists workspace-root `.mcp.json` (`mcpServers`) as a Copilot MCP location, and the cloud agent takes MCP servers from repository settings on GitHub.com. The tool reference in the instructions file still lists the `rails_*` tools.
 4. Tune `copilot_compact_model_list_limit` to keep the instructions file from growing too large.
 
 ### OpenAI Codex

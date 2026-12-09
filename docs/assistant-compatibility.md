@@ -55,8 +55,10 @@ Devin, Copilot) are not written. Files left on disk from the default layout are 
 
 ### MCP config the install generator writes
 
-- Always: `.mcp.json` at the project root (`mcpServers`). Claude Code reads it; VS Code Copilot reads
-  an existing workspace-root `.mcp.json` [9].
+- Always: `.mcp.json` at the project root (`mcpServers`). Claude Code reads it. VS Code lists
+  workspace-root `.mcp.json` as a Copilot MCP location ("existing workspace-root `.mcp.json` files
+  remain available") [9], but its examples always set `"type"`, which the generated entry omits;
+  whether VS Code accepts the entry without it is not documented.
 - With `--mcp-clients=cursor,vscode,codex,gemini` (or `all`): `.cursor/mcp.json`,
   `.vscode/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`. See
   [the generator README](../lib/generators/rails_ai_bridge/README.md).
@@ -64,8 +66,8 @@ Devin, Copilot) are not written. Files left on disk from the default layout are 
   and the Copilot cloud agent (repository settings).
 
 Note: `--mcp-clients=vscode` writes `.vscode/mcp.json` in the editor-managed `servers` format, which
-VS Code ties to the deprecated Local harness [9]. The root `.mcp.json` the generator always writes is
-the format VS Code recommends for new Copilot setups.
+VS Code ties to the deprecated Local harness [9]; for new Copilot setups VS Code points to
+workspace-root `.mcp.json` with `mcpServers` instead.
 
 ### HTTP transport
 

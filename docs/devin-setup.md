@@ -33,23 +33,17 @@ These files are regenerated from live application introspection each time you ru
 
 ## Generating the Static Files
 
-Run the Devin-specific generator:
-
-```bash
-bundle exec rails ai:bridge:devin
-```
-
-> The `:devin` format (`.devin/rules/`, `rails ai:bridge:devin`) is deprecated and will be removed in rails-ai-bridge 6.0. Devin also reads `AGENTS.md`, which `rails ai:bridge:codex` (and plain `rails ai:bridge`) writes.
-
-This writes `.devin/rules/rails-context.md`, and `.devin/rules/rails-mcp-tools.md`. Run `rails ai:bridge:codex` as well to write `AGENTS.md`, which Devin also reads. Unchanged files are skipped (SHA256 fingerprinting prevents unnecessary writes).
-
-To generate context files for all supported AI tools at once:
+Generate every format, including `AGENTS.md` and `.devin/rules/`:
 
 ```bash
 bundle exec rails ai:bridge
 ```
 
-This runs all serializers, including Devin, Claude Code, Cursor, GitHub Copilot, and others. Use this when you want to keep all assistants in sync.
+To write only the Devin rules, run `bundle exec rails ai:bridge:devin`.
+
+> The `:devin` format (`.devin/rules/`, `rails ai:bridge:devin`) is deprecated and will be removed in rails-ai-bridge 6.0. Devin also reads `AGENTS.md`, which `rails ai:bridge:codex` (and plain `rails ai:bridge`) writes.
+
+`rails ai:bridge` runs all serializers (Devin, Claude Code, Cursor, GitHub Copilot and others) and writes `AGENTS.md`, `.devin/rules/rails-context.md` and `.devin/rules/rails-mcp-tools.md` among them. Unchanged files are skipped (SHA256 fingerprinting prevents unnecessary writes).
 
 Regenerate these files whenever your schema, routes, or gem dependencies change significantly. A good time is after migrations or before starting a new feature.
 

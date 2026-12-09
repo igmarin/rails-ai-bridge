@@ -9,7 +9,11 @@ requires `>= 3.3.0` and CI no longer tests 3.2. CI tests Ruby 3.3, 3.4 and 4.0. 
 **The `mcp` gem floor is now 1.12** (`>= 1.12, < 2.0`, was `>= 1.3`). If your lockfile pins an older
 `mcp`, run `bundle update mcp`.
 
-**Default generated output does not change.** Everything new below is opt-in.
+**The generated file set is unchanged unless you opt in, but file contents change.** Generated guidance
+is reworded (plain register, reasons per rule; `ransack` / `pg_search` notes only when those gems are
+present) and `similar_models` lists only sibling app models. After upgrading, run `rails ai:bridge` and
+commit the diff before you add `rails ai:bridge:check` to CI, or the first CI run fails on stale files.
+The install generator's `minimal` profile now also writes `AGENTS.md`. The new settings below are opt-in.
 
 ### Deprecations (removed in 6.0)
 
