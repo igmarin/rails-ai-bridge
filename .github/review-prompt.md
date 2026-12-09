@@ -18,10 +18,10 @@ Distinguish between **blocking** issues (must fix before merge) and **suggestion
 **Blocking:**
 
 - Every Ruby file must start with `# frozen_string_literal: true`
-- Code must follow rubocop-rails-omakase style; flag constructs that would trip
+- Code must follow the project's `.rubocop.yml`; flag constructs that would trip
   `bundle exec rubocop` (double-quoted strings without interpolation, missing guard
   clauses, unused variables, non-snake_case naming)
-- Ruby 3.2+ compatibility is the floor; flag use of APIs added in newer Rubies without
+- Ruby 3.3+ compatibility is the floor; flag use of APIs added in newer Rubies without
   justification, and flag reliance on gems removed from default gems (e.g. `benchmark`)
 - No `require_relative` for library classes — Zeitwerk autoloads everything under `lib/`.
   Flag manual requires of autoloadable constants
@@ -117,7 +117,7 @@ Distinguish between **blocking** issues (must fix before merge) and **suggestion
 
 - GitHub Actions workflows must pin third-party actions to version tags or SHAs
   (`@v7`, `@v4.2.2`) — never `@latest` or `@main`
-- CI matrix combinations (Ruby 3.2/3.3/3.4 × Rails 7.1/7.2/8.0/8.1) must keep working;
+- CI matrix combinations (Ruby 3.3/3.4 × Rails 7.1/7.2/8.0/8.1, plus Ruby 4.0 × Rails 8.1) must keep working;
   flag code relying on behavior specific to one cell without explanation
 - Perf-tagged specs must remain deterministic (`Process.clock_gettime`, not `Time.now`)
 

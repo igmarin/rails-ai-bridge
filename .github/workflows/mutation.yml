@@ -33,7 +33,7 @@ jobs:
 
       - name: Run mutation testing (advisory)
         run: |
-          bundle exec mutant run --fail-fast \
+          bundle exec mutant run \
             RailsAiBridge::Registry::Resolver \
             RailsAiBridge::Registry::FrontmatterParser \
             RailsAiBridge::Registry::RegistryManifest \

@@ -1,5 +1,16 @@
 # Upgrading rails-ai-bridge
 
+## Upgrading to 5.6.0
+
+**Ruby 3.3 or newer is required.** Ruby 3.2 reached end of life on 2026-04-01, so the gemspec now
+requires `>= 3.3.0` and CI no longer tests 3.2. CI tests Ruby 3.3, 3.4 and 4.0. On Ruby 3.2, stay on
+5.5.x until you upgrade Ruby.
+
+**The `mcp` gem floor is now 1.12** (`>= 1.12, < 2.0`, was `>= 1.3`). If your lockfile pins an older
+`mcp`, run `bundle update mcp`.
+
+---
+
 ## Upgrading from 5.3.x to the next release
 
 **One behavior change.** `rails ai:bridge` no longer writes `.cursorrules`, `.devinrules`, or
