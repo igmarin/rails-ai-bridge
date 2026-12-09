@@ -37,8 +37,16 @@ RSpec.describe RailsAiBridge::Introspectors::NonArModelsIntrospector do
       end
 
       it 'returns empty non_ar_models array' do
+        allow(Rails.application).to receive(:eager_load!)
         result = introspector.call
         expect(result).to eq({ non_ar_models: [] })
+      end
+
+      it 'keeps eager-load warnings' do
+        allow(Rails.application.config).to receive(:eager_load).and_return(false)
+        allow(Rails.application).to receive(:eager_load!).and_raise(LoadError, 'cannot load such file -- broken')
+
+        expect(introspector.call).to eq(non_ar_models: [], warnings: ['eager load failed: LoadError: cannot load such file -- broken'])
       end
     end
 

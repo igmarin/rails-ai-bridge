@@ -29,6 +29,22 @@ RSpec.describe RailsAiBridge::Tools::NextCallHints do
       .to eq("body\n\n_Next call: `rails_get_model_details` for associations, validations and scopes for a table's model._")
   end
 
+  it 'leaves JSON answers (format: "json", rails_query, rails_read_logs) valid JSON' do
+    RailsAiBridge.configuration.next_call_hints = true
+    payload = { tables: { users: {} } }.to_json
+
+    text = text_of(tool_class.text_response(payload))
+
+    expect(text).to eq(payload)
+    expect(JSON.parse(text)).to eq('tables' => { 'users' => {} })
+  end
+
+  it 'still hints on text that merely starts with a brace' do
+    RailsAiBridge.configuration.next_call_hints = true
+
+    expect(text_of(tool_class.text_response('{ not json'))).to include('_Next call:')
+  end
+
   it 'adds nothing for a tool without a mapped hint' do
     RailsAiBridge.configuration.next_call_hints = true
     unmapped = Class.new(RailsAiBridge::Tools::BaseTool) { tool_name 'rails_use_agent' }

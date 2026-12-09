@@ -87,6 +87,19 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
     expect(result.stale).to be_empty
   end
 
+  it 'is clean for :agents_md + omit_tool_table_with_mcp when .mcp.json exists' do
+    original = [config.context_layout, config.omit_tool_table_with_mcp]
+    config.context_layout = :agents_md
+    config.omit_tool_table_with_mcp = true
+    File.write(File.join(fixture_dir, '.mcp.json'), "{}\n")
+    write_fresh_fixture
+
+    expect(fixture_files.grep(/rails-mcp-tools/)).to be_empty
+    expect(result).to have_attributes(stale: [], missing: [])
+  ensure
+    config.context_layout, config.omit_tool_table_with_mcp = original
+  end
+
   it 'masks ISO 8601 and code_intelligence index mtimes, not plain dates' do
     masked = ['2026-12-09T20:27:57Z', '2026-12-09T12:00:00.000-08:00', '2026-12-09 12:00:00 UTC']
     expect(masked.map { |time| time.gsub(described_class::TIMESTAMP, '') }).to all(be_empty)

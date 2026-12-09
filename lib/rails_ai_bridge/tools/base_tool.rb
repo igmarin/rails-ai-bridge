@@ -50,7 +50,7 @@ module RailsAiBridge
         # @param text [String] tool body to return to the client
         # @return [MCP::Tool::Response]
         def text_response(text)
-          text += NextCallHints.for(tool_name)
+          text = NextCallHints.append(tool_name, text)
           max = RailsAiBridge.configuration.max_tool_response_chars
           if max && text.length > max
             suffix = "\n\n---\n_Response truncated (#{text.length} chars). Use `detail:\"summary\"` for an overview, or filter by a specific item (e.g. `table:\"users\"`)._"

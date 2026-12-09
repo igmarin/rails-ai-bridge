@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'fileutils'
 require 'tmpdir'
 
 module RailsAiBridge
@@ -57,10 +58,23 @@ module RailsAiBridge
       # @return [void]
       def generate_into(tmp)
         previous = @config.output_dir
+        seed_mcp_config(tmp)
         @config.output_dir = tmp
         RailsAiBridge.generate_context(@app, format: :all, split_rules: true, on_conflict: :overwrite)
       ensure
         @config.output_dir = previous
+      end
+
+      # Generation reads +.mcp.json+ from the output dir (+omit_tool_table_with_mcp+), so the
+      # temp dir must see the real one. The copy is byte-identical to the original, so it never
+      # shows up as stale.
+      #
+      # @param tmp [String]
+      # @return [void]
+      def seed_mcp_config(tmp)
+        name = Serializers::ContextLayout::MCP_CONFIG_FILE
+        source = File.join(@config.output_dir_for(@app), name)
+        FileUtils.cp(source, File.join(tmp, name)) if File.file?(source)
       end
 
       # @param tmp [String] directory holding the freshly generated files

@@ -48,12 +48,10 @@ module RailsAiBridge
       #   - `{ error: String }` containing a sanitized, truncated error message.
       def call
         warnings = eager_load!
-        models_roots = models_roots_for_discovery
-        return { non_ar_models: [] } if models_roots.empty?
-
         entries = {}
-        models_roots.each { |models_root| collect_entries(models_root, entries) }
+        models_roots_for_discovery.each { |models_root| collect_entries(models_root, entries) }
 
+        # Eager-load warnings are kept even when no model directory exists.
         result = { non_ar_models: entries.values.sort_by { |h| h[:name] } }
         warnings.any? ? result.merge(warnings: warnings) : result
       rescue StandardError => error

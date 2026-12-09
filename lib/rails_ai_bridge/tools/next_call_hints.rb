@@ -38,6 +38,29 @@ module RailsAiBridge
         suggested, why = MAP[tool_name]
         suggested ? "\n\n_Next call: `#{suggested}` for #{why}._" : ''
       end
+
+      # Appends the hint to a tool answer, except when the answer is a JSON document
+      # (+format: "json"+, +rails_query+, +rails_read_logs+): a trailing line would make it invalid.
+      #
+      # @param tool_name [String, nil]
+      # @param text [String] the tool answer
+      # @return [String]
+      def self.append(tool_name, text)
+        json_document?(text) ? text : text + self.for(tool_name)
+      end
+
+      # @param text [String]
+      # @return [Boolean]
+      def self.json_document?(text)
+        stripped = text.strip
+        return false unless stripped.start_with?('{', '[')
+
+        JSON.parse(stripped)
+        true
+      rescue JSON::ParserError
+        false
+      end
+      private_class_method :json_document?
     end
   end
 end
