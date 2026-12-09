@@ -1,0 +1,22 @@
+---
+description: "Rails project context for Shop"
+alwaysApply: true
+---
+
+# Shop
+
+Rails 8.0.0 | Ruby 3.3.0
+
+- Database: postgresql — 2 tables
+- Models: 2
+- Routes: 3 total — 1 controller classes (2 names in routing — can exceed class count when routes reference engines or non-file controllers)
+- Endpoint focus:
+  orders: 2 routes — `rails_get_routes(controller:"orders", detail:"summary")`
+  users: 1 routes — `rails_get_routes(controller:"users", detail:"summary")`
+- auth: devise
+- jobs: sidekiq
+- hotwire
+- service_objects
+
+Engineering rules: rails-engineering.mdc. MCP tools: rails-mcp-tools.mdc.
+Call with detail:"summary" first, then drill into specifics — full output is large.

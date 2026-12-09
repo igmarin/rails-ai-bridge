@@ -15,11 +15,44 @@ module RailsAiBridge
             @config = config
           end
 
-          # Enforces claude_max_lines by trimming and adding MCP pointer.
+          # Enforces claude_max_lines by trimming and adding MCP pointer. Under
+          # +context_layout = :agents_md+, +context_byte_budget+ (when set) caps the result too.
           # @param lines [Array<String>] Full document lines
           # @return [Array<String>] Trimmed lines or original if within limit
           def enforce(lines)
-            EnforcedLines.new(lines, @config.claude_max_lines).to_a
+            trimmed = EnforcedLines.new(lines, @config.claude_max_lines).to_a
+            budget = @config.context_byte_budget
+            return trimmed unless budget && ContextLayout.agents_md?(@config)
+
+            ByteBudgetedLines.new(trimmed, budget).to_a
+          end
+
+          # Keeps whole lines while the joined document (newline separators included) fits a byte
+          # budget, then appends the trim notice inside the budget. Bytes, not characters: the
+          # output contains multi-byte punctuation. The freshness header added on write is not counted.
+          class ByteBudgetedLines
+            # @param lines [Array<String>] document lines
+            # @param budget [Integer] maximum +bytesize+ of +lines.join("\n")+
+            def initialize(lines, budget)
+              @lines = lines
+              @budget = budget.to_i
+            end
+
+            # @return [Array<String>] original lines, or the longest prefix that fits plus the notice
+            def to_a
+              return @lines if @lines.join("\n").bytesize <= @budget
+
+              kept_prefix + ['', LineEnforcer::TRIMMER_NOTICE]
+            end
+
+            private
+
+            # @return [Array<String>] leading lines that leave room for "\n\n" + the notice
+            def kept_prefix
+              room = @budget - LineEnforcer::TRIMMER_NOTICE.bytesize - 2
+              used = -1 # the first line has no leading newline
+              @lines.take_while { |line| (used += line.bytesize + 1) <= room }
+            end
           end
 
           # Applies a line budget while preserving room for the trim notice.

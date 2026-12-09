@@ -27,13 +27,21 @@ module RailsAiBridge
         def call(output_dir)
           files = {
             'rails-context.md' => render_context_reference,
-            'rails-schema.md' => render_schema_reference,
-            'rails-models.md' => render_models_reference,
+            'rails-schema.md' => ContextLayout.path_scoped(render_schema_reference, PATH_SCOPES['rails-schema.md']),
+            'rails-models.md' => ContextLayout.path_scoped(render_models_reference, PATH_SCOPES['rails-models.md']),
             'rails-mcp-tools.md' => render_mcp_tools_reference
           }
 
           RuleFileWriter.new(File.join(output_dir, '.claude', 'rules')).call(files)
         end
+
+        # Globs for Claude Code's +paths:+ frontmatter under +context_layout = :agents_md+: the rule
+        # loads only when Claude works on a matching file instead of every session.
+        # @see https://code.claude.com/docs/en/memory
+        PATH_SCOPES = {
+          'rails-schema.md' => %w[db/** app/models/**],
+          'rails-models.md' => %w[app/models/** db/schema.rb db/structure.sql]
+        }.freeze
 
         private
 

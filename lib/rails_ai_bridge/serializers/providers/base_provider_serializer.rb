@@ -41,7 +41,7 @@ module RailsAiBridge
           lines.concat(render_architecture)
           lines.concat(render_semantic_insights)
           lines.concat(render_key_considerations)
-          lines.concat(Formatters::Providers::McpGuideFormatter.new(context).call.split("\n"))
+          lines.concat(render_mcp_guide)
           lines.concat(render_key_config_files)
           lines.concat(render_commands)
           lines.concat(render_footer)
@@ -208,6 +208,15 @@ module RailsAiBridge
             '- **MCP Exposure:** The MCP tools are read-only but expose sensitive application structure. Avoid exposing the HTTP transport on untrusted networks.',
             ''
           ]
+        end
+
+        # Renders the MCP tool table, or a short pointer when {ContextLayout.omit_tool_table?}.
+        #
+        # @return [Array<String>] Lines for the MCP section.
+        def render_mcp_guide
+          return ContextLayout::MCP_POINTER_LINES.dup if ContextLayout.omit_tool_table?(config)
+
+          Formatters::Providers::McpGuideFormatter.new(context).call.split("\n")
         end
 
         # Renders the key configuration files section.

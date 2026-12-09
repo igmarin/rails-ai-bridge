@@ -47,8 +47,11 @@ module RailsAiBridge
           lines.join("\n")
         end
 
-        # @return [String] Always-on project overview MDC (stack, gems, architecture hints).
+        # @return [String, nil] Always-on project overview MDC (stack, gems, architecture hints), or
+        #   +nil+ under +context_layout = :agents_md+, where Cursor reads the same summary from AGENTS.md
         def render_project_rule
+          return if ContextLayout.agents_md?
+
           ProjectRuleBuilder.new(context).render
         end
 

@@ -13,9 +13,22 @@ module RailsAiBridge
           super
         end
 
+        # Body of CLAUDE.md under +context_layout = :agents_md+. Claude Code skips AGENTS.md when a
+        # CLAUDE.md exists; the documented +@AGENTS.md+ import loads it without a second copy.
+        AGENTS_MD_IMPORT = <<~MARKDOWN
+          # Claude Code
+
+          @AGENTS.md
+
+          The project context lives in AGENTS.md (imported above), shared with every other assistant.
+          Regenerate it with `rails ai:bridge`; write Claude-only notes outside the generated block.
+        MARKDOWN
+
         # @return [String] Markdown written to `CLAUDE.md` by {ContextFileSerializer}.
         def call
-          if @config.context_mode == :full
+          if ContextLayout.agents_md?(@config)
+            AGENTS_MD_IMPORT
+          elsif @config.context_mode == :full
             MarkdownSerializer.new(context,
                                    header_class: Formatters::Providers::ClaudeHeaderFormatter,
                                    footer_class: Formatters::Providers::ClaudeFooterFormatter).call

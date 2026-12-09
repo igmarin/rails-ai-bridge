@@ -52,7 +52,7 @@ module RailsAiBridge
 
           append_compact_copilot_models_section(lines, context[:models])
 
-          lines.concat(render_mcp_tool_reference)
+          lines.concat(ContextLayout.omit_tool_table?(config) ? ContextLayout::MCP_POINTER_LINES : render_mcp_tool_reference)
 
           lines.concat(render_footer)
 
