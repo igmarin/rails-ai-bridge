@@ -189,6 +189,8 @@ end
 | `.devin/rules/rails-context.md` | Project overview | New Devin rules format. |
 | `.devin/rules/rails-mcp-tools.md` | MCP tool reference | Compact — respects 6K per-file limit. |
 
+The `:devin` format is deprecated and will be removed in 6.0 (asking for it by name — `rails ai:bridge:devin`, `generate_context(format: :devin)`, `:devin` in `watcher_formats` — warns). Devin also reads `AGENTS.md`, which the `:codex` format writes.
+
 ### Deprecated files
 
 `.cursorrules`, `.devinrules`, and `.codex/README.md` are no longer written by default. Cursor reads
@@ -256,7 +258,7 @@ Disable with `config.output.anti_hallucination_rules = false` (default: `true`).
 | `rails ai:bridge:claude` | compact | Claude | CLAUDE.md + .claude/rules/ |
 | `rails ai:bridge:codex` | compact | Codex | AGENTS.md |
 | `rails ai:bridge:cursor` | compact | Cursor | .cursor/rules/ |
-| `rails ai:bridge:devin` | compact | Devin | .devin/rules/ |
+| `rails ai:bridge:devin` | compact | Devin | .devin/rules/ (deprecated, removed in 6.0) |
 | `rails ai:bridge:copilot` | compact | Copilot | copilot-instructions.md + .github/instructions/ |
 | `rails ai:bridge:json` | — | JSON | .ai-context.json |
 | `CONTEXT_MODE=full rails ai:bridge:claude` | full | Claude | Full dump for Claude only |
@@ -681,8 +683,8 @@ Stale or missing indexes do not break anything: `rails_explain_symbol` falls bac
 |--------|------|---------|-------------|
 | `rubydex_enabled` | Boolean | `true` | Enable rubydex integration |
 | `rubydex_index_path` | String | `"tmp/rubydex_index"` | Index storage path (must stay within `Rails.root`; path-traversal attempts are silently rejected and the default is used) |
-| `semantic_introspector_enabled` | Boolean | `false` | Enable the dedicated `:semantic` introspector |
-| `semantic_context_depth` | Symbol | `:standard` | Depth of semantic insights in generated context files (`:summary`, `:standard`, `:full`) |
+| `semantic_introspector_enabled` | Boolean | `false` | **Deprecated, no effect; removed in 6.0.** Setting it warns through `RailsAiBridge.deprecator`. Add `:semantic` to `config.introspectors` instead. |
+| `semantic_context_depth` | Symbol | `:standard` | **Deprecated, no effect; removed in 6.0.** Setting it warns through `RailsAiBridge.deprecator`. |
 | `rubydex_incremental_threshold` | Float | `0.3` | Fraction of changed files (0.0–1.0) above which `IncrementalIndexer` performs a full rebuild instead of patching the existing graph |
 | `rubydex_persist_index` | Boolean | `false` | Write the mtime snapshot to disk so incremental re-indexing survives process restarts |
 
@@ -1202,12 +1204,10 @@ To customize it in your initializer (`config/initializers/rails_ai_bridge.rb`):
    RailsAiBridge.configure do |config|
      # config.rubydex_enabled = false # Set to false to disable semantic analysis
 
-     # Optional: enable the semantic introspector (adds :semantic to introspectors)
-     config.semantic_introspector_enabled = true
+     # Optional: enable the semantic introspector
      config.introspectors += %i[semantic]
-
-     # Optional: control semantic context depth in generated files
-     # config.semantic_context_depth = :standard  # :summary, :standard, or :full
+     # (semantic_introspector_enabled and semantic_context_depth are deprecated
+     #  no-ops, removed in 6.0 — do not set them)
 
      # Optional: incremental re-indexing (skip unchanged files on subsequent runs)
      # config.rubydex_incremental_threshold = 0.3  # full rebuild if >30% of files changed
@@ -1234,8 +1234,8 @@ To customize it in your initializer (`config/initializers/rails_ai_bridge.rb`):
 |--------|---------|-------------|
 | `rubydex_enabled` | `true` | Enable rubydex integration |
 | `rubydex_index_path` | `"tmp/rubydex_index"` | Path for the rubydex index (must stay within `Rails.root`) |
-| `semantic_introspector_enabled` | `false` | Enable the dedicated semantic introspector |
-| `semantic_context_depth` | `:standard` | Depth of semantic context in generated files (`:summary`, `:standard`, `:full`) |
+| `semantic_introspector_enabled` | `false` | **Deprecated, no effect; removed in 6.0.** Use `config.introspectors += %i[semantic]` |
+| `semantic_context_depth` | `:standard` | **Deprecated, no effect; removed in 6.0.** |
 | `rubydex_incremental_threshold` | `0.3` | Fraction of changed files (0.0–1.0) above which a full rebuild replaces incremental patching |
 | `rubydex_persist_index` | `false` | Persist the mtime snapshot to disk so incremental re-indexing survives process restarts |
 
