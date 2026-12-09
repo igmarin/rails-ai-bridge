@@ -10,7 +10,8 @@ group :development, :test do
   gem 'bundler-audit', '~> 0.9'
   gem 'combustion', '~> 1.3'
   gem 'parallel_tests', '~> 5.9.0'
-  gem 'rails', '~> 8.1'
+  # CI sets RAILS_VERSION per matrix job; without it this pin made every job run Rails 8.1.
+  gem 'rails', "~> #{ENV.fetch('RAILS_VERSION', '8.1')}.0"
   # RubyCritic 4.12.0 requires Reek ~> 6.5.0, < 7.0.
   gem 'reek', '~> 6.5.0'
   gem 'rspec', '~> 3.13'
