@@ -1,13 +1,13 @@
-# DemoApp — Rails 8.1.3.1
+# DemoApp — Rails 8.1.4.1
 
 ## Anti-hallucination rules
 
-- Verify before you write (column, association, route, helper, gem).
-- Mark assumptions with `[ASSUMPTION]`. Silent guesses are forbidden.
-- This app is not average Rails. Query conventions and gems before scaffolding.
-- Check the inheritance chain (filters, concerns, STI) before editing a controller or model.
-- Empty tool output is information, not permission to invent.
-- Re-query after writes. Stale tool output lies.
+- Verify a column, association, route, helper, or gem with the `rails_*` tools before writing code that uses it; names from memory may not exist in this app.
+- Mark assumptions with `[ASSUMPTION]` so a reviewer can check them.
+- Query conventions and gems before scaffolding; this app may differ from Rails defaults.
+- Check the inheritance chain (filters, concerns, STI) before editing a controller or model; inherited behavior is easy to miss.
+- Treat empty tool output as a finding (the thing may not exist), not a gap to fill in.
+- Re-query after writes; earlier tool output does not reflect your change.
 
 ## Stack
 - Database: static_parse — 3 tables
@@ -38,7 +38,7 @@ utilities: nokogiri, faraday
 
 ## Commands
 - `bin/dev` — dev server
-- `bundle exec rspec` — run tests
+- Tests: confirm the command via `rails_get_test_info`
 - `bundle exec rubocop` — linter
 - `rails db:migrate` — migrations
 
