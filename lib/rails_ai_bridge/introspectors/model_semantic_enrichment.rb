@@ -26,9 +26,9 @@ module RailsAiBridge
       #
       # @param model [Class] ActiveRecord model class
       # @return [String, nil] human-readable summary
+      # :reek:FeatureEnvy -- formats the declaration hash rubydex returns
       def extract_semantic_summary(model)
-        adapter = RubydexAdapter.instance
-        decl = adapter.get_declaration(model.name)
+        decl = semantic_declaration(model)
         return nil unless decl
 
         parts = []
@@ -45,22 +45,23 @@ module RailsAiBridge
       # @param model [Class] ActiveRecord model class
       # @return [Array<String>, nil] names of similar models
       def find_similar_models(model)
-        adapter = RubydexAdapter.instance
-        name = model.name
-
-        related = ModelSemanticEnrichment.send(:collect_related_models, adapter, name)
-        related.delete(name)
-
-        result = related.to_a.sort.reject { |related_name| excluded_related_model?(related_name) }.first(10)
-        result.empty? ? nil : result
+        @related_models ||= RelatedModels.new(RubydexAdapter.instance, excluded: method(:excluded_related_model?))
+        @related_models.call(model.name)
       rescue StandardError
         nil
       end
 
-      private_class_method def self.collect_related_models(adapter, name)
-        ancestor_descendants = adapter.ancestors(name).flat_map { |ancestor| adapter.descendants(ancestor) }
-        direct_descendants = adapter.descendants(name)
-        Set.new(ancestor_descendants + direct_descendants)
+      # Rubydex declaration for +model+, fetched once per run and shared by
+      # the summary and complexity helpers.
+      #
+      # @param model [Class]
+      # @return [Hash, nil]
+      def semantic_declaration(model)
+        @semantic_declarations ||= {}
+        name = model.name
+        return @semantic_declarations[name] if @semantic_declarations.key?(name)
+
+        @semantic_declarations[name] = RubydexAdapter.instance.get_declaration(name)
       end
 
       # Calculates a complexity score for the model based on rubydex analysis.
@@ -69,9 +70,9 @@ module RailsAiBridge
       #
       # @param model [Class] ActiveRecord model class
       # @return [Integer, nil] complexity score (higher = more complex)
+      # :reek:FeatureEnvy -- scores the declaration hash rubydex returns
       def calculate_complexity_score(model)
-        adapter = RubydexAdapter.instance
-        decl = adapter.get_declaration(model.name)
+        decl = semantic_declaration(model)
         return nil unless decl
 
         score = 0
