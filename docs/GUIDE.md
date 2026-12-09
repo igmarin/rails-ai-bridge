@@ -1276,6 +1276,8 @@ See [docs/skill-registry-guide.md](docs/skill-registry-guide.md) for the full se
 
 This section explains how to connect each AI client to rails-ai-bridge. Every client gets two things: **passive context files** loaded at session start, and **live MCP tools** for on-demand introspection. The combination is what makes the gem useful — the static files orient the assistant, and MCP tools answer specific questions without bloating context.
 
+Which instruction files each assistant reads natively, its import support and MCP config location, with sources: [assistant-compatibility.md](assistant-compatibility.md).
+
 ### Claude Code
 
 **Passive context (loaded automatically at session start):**

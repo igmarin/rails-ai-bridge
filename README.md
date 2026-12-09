@@ -34,6 +34,7 @@ The point is that generated code should match this app, not a generic Rails tuto
 | Install and generate files | [Quick start](#quick-start) |
 | Connect Claude Code or Cursor | [Connect your AI client](#connect-your-ai-client) |
 | Connect Devin | [docs/devin-setup.md](docs/devin-setup.md) |
+| Know which file each assistant reads | [docs/assistant-compatibility.md](docs/assistant-compatibility.md) |
 | See every tool, command, and config option | [docs/GUIDE.md](docs/GUIDE.md) |
 | Use MCP safely | [docs/mcp-security.md](docs/mcp-security.md) |
 | Upgrade from an earlier version | [UPGRADING.md](UPGRADING.md) |
