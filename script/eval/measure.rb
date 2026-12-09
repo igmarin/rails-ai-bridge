@@ -77,11 +77,13 @@ module Eval
       warn "  #{mode} #{preset} run #{index + 1} (#{gem_label(gem)})"
       Dir.mktmpdir('rab-eval-') do |tmp|
         copy = File.join(tmp, 'app')
-        system('rsync', '-a', *COPY_EXCLUDES.flat_map { |dir| ['--exclude', "/#{dir}"] }, "#{app[:src]}/", "#{copy}/", exception: true)
+        # --copy-links: copy link targets, so generate_context writes cannot follow a link out of the copy.
+        system('rsync', '-a', '--copy-links', *COPY_EXCLUDES.flat_map { |dir| ['--exclude', "/#{dir}"] }, "#{app[:src]}/", "#{copy}/", exception: true)
         out, err, status = Open3.capture3(app[:env], RbConfig.ruby, CHILD, mode, app[:kind], copy, preset, File.join(gem, 'lib'))
         line = out.lines.grep(/\AEVAL_JSON /).last
         unless status.success? && line
-          warn err.lines.last(15).join
+          # A private app's stderr can name its models and paths; report only the exit status.
+          warn(app[:private] ? "(stderr suppressed for private app; exit #{status.exitstatus})" : err.lines.last(15).join)
           abort "child failed: #{mode} #{preset} #{gem_label(gem)}"
         end
         JSON.parse(line.delete_prefix('EVAL_JSON '), symbolize_names: true)
@@ -105,6 +107,13 @@ module Eval
       lines << '- Tokens are approx: bytes / 4. No tokenizer is used.'
       @results.each { |name, app| lines.concat(app_section(name, app)) }
       "#{lines.join("\n")}\n"
+    end
+
+    # Median of an ascending, non-empty list; also used by scale.rb.
+    # @param sorted [Array<Numeric>]
+    def self.median(sorted)
+      mid = sorted.size / 2
+      sorted.size.odd? ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0
     end
 
     private
@@ -135,7 +144,7 @@ module Eval
 
     def timing(samples)
       times = samples.map { |sample| sample[:seconds] }.sort
-      format('%<median>.3f (%<min>.3f-%<max>.3f)', median: times[times.size / 2], min: times.first, max: times.last)
+      format('%<median>.3f (%<min>.3f-%<max>.3f)', median: self.class.median(times), min: times.first, max: times.last)
     end
 
     def files_for(presets, preset)
@@ -181,6 +190,7 @@ if $PROGRAM_NAME == __FILE__
     opts.on('--apps LIST', Array, 'substring filter, e.g. internal,demo') { |list| options[:apps] = list }
     opts.on('--out FILE', 'also write the markdown report here') { |file| options[:out] = file }
   end.parse!
+  abort '--runs must be at least 1' if options[:runs] < 1
   options[:gems] << Eval::Measure::ROOT if options[:gems].empty?
 
   markdown = Eval::Measure.new(gems: options[:gems], runs: options[:runs], apps: options[:apps]).run.report

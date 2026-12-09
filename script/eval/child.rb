@@ -49,14 +49,17 @@ config = RailsAiBridge.configuration
 config.preset = preset.to_sym
 config.rubydex_enabled = (rubydex != 'off')
 
-result = { version: RailsAiBridge::VERSION, ruby: RUBY_VERSION, rails: Rails.version, boot_s: boot_s }
+result = { version: RailsAiBridge::VERSION, ruby: RUBY_VERSION, rails: Rails.version, boot_s: boot_s,
+           rubydex_available: RailsAiBridge::RubydexAdapter.available? }
 start = clock.call
 if mode == 'introspect'
   only_keys = only.to_s.empty? ? nil : only.split(',').map(&:to_sym)
   context = RailsAiBridge.introspect(only: only_keys)
   result[:seconds] = clock.call - start
   models = context[:models]
-  result[:model_count] = models.is_a?(Hash) && !models.key?(:error) ? models.size : 0
+  # A failed models section must not look like a successful zero-model app.
+  abort "models introspection failed: #{models[:error]}" if models.is_a?(Hash) && models.key?(:error)
+  result[:model_count] = models.is_a?(Hash) ? models.size : 0
 else
   files = RailsAiBridge.generate_context
   result[:seconds] = clock.call - start

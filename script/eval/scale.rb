@@ -68,7 +68,7 @@ module Eval
       base = @keep || Dir.mktmpdir('rab-scale-')
       rows = @sizes.map do |count|
         dir = File.join(base, "app#{count}")
-        FileUtils.rm_rf(dir)
+        abort "#{dir} already exists; pick an empty --keep directory" if @keep && File.exist?(dir)
         self.class.write_app(dir, count)
         [count, CELLS.map { |cell| median(dir, *cell.drop(1)) }]
       ensure
@@ -93,11 +93,12 @@ module Eval
         line = out.lines.grep(/\AEVAL_JSON /).last
         abort "scale child failed:\n#{err.lines.last(15).join}" unless status.success? && line
         result = JSON.parse(line.delete_prefix('EVAL_JSON '))
+        abort 'rubydex requested (on) but RubydexAdapter is unavailable' if rubydex == 'on' && !result['rubydex_available']
         expected = File.basename(dir).delete_prefix('app').to_i
         abort "introspected #{result['model_count']} models, expected #{expected}" unless result['model_count'] == expected
         result['seconds']
       end.sort
-      times[times.size / 2]
+      Measure.median(times)
     end
 
     def table(rows)
@@ -121,5 +122,6 @@ if $PROGRAM_NAME == __FILE__
     opts.on('--runs N', Integer, 'fresh processes per cell (default 3)') { |n| options[:runs] = n }
     opts.on('--keep DIR', 'write apps here and keep them') { |dir| options[:keep] = File.expand_path(dir) }
   end.parse!
+  abort '--runs must be at least 1' if options[:runs] < 1
   puts Eval::Scale.new(**options).run
 end

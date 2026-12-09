@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `RailsAiBridge.deprecator` (`ActiveSupport::Deprecation`, horizon 6.0), registered as `Rails.application.deprecators[:rails_ai_bridge]` on Rails 7.1+, so the host's `config.active_support.deprecation` setting applies. A host set to `:raise` that uses a deprecated option fails at boot (#371).
+- `config.excluded_tools` (default `[]`): built-in MCP tool names that are not registered. Unknown names raise `ConfigurationError` with a did-you-mean suggestion when the MCP server is built: at startup for stdio and `ai:doctor`, on the first request under `auto_mount` (#338, #371).
+- Reserved configuration keys, accepted and validated but not read by anything yet, so they have no effect in 5.6: `context_layout` (`:per_assistant` default, `:agents_md` accepted), `context_byte_budget` (`nil`), `omit_tool_table_with_mcp` (`false`), `next_call_hints` (`false`) (#371).
+- `rails_get_config` shows whether the app timezone was set explicitly (`timezone_confirmed`) (#342, #371).
+- Eager-load failures during model introspection (including `LoadError` and `SyntaxError`) are reported in a top-level `context[:warnings]` list, with the message redacted, instead of crashing or emptying the model list (#370).
+
+### Deprecated
+
+- Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin` (#371).
+- YARD `@deprecated` only (no runtime warning): `AssistantFormatsPreference`, `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`, `Registry::ResponseTooLargeError` (#371).
+
+### Performance
+
+- Rubydex model enrichment is linear in model count: 200 models 5.27 s → 0.68 s, identical output (#370).
+- `generate_context` reuses the process-local `ContextProvider` snapshot when files and the introspector selection are unchanged within `cache_ttl`; a same-process rerun at 200 models drops from 5.2 s to 23 ms. A fresh process still introspects from scratch (#370).
+
 ### Changed
 
 - **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).

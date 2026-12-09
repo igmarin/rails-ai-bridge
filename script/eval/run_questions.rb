@@ -85,12 +85,17 @@ module Eval
       rescue LoadError
         abort 'the anthropic gem is not installed: gem install anthropic'
       end
+      # Fail before the first paid call, not halfway through.
+      abort "context file not found: #{@context_path}" unless File.file?(@context_path)
       client = Anthropic::Client.new
-      answers = questions.to_h do |q|
+      answers = {}
+      questions.each do |q|
         warn "asking #{q['id']}"
-        [q['id'], { 'without' => ask(client, prompt(q, with_context: false)), 'with' => ask(client, prompt(q, with_context: true)) }]
+        answers[q['id']] = { 'without' => ask(client, prompt(q, with_context: false)),
+                             'with' => ask(client, prompt(q, with_context: true)) }
+        # Written after every question so a mid-run failure keeps what was already paid for.
+        File.write(answers_out, JSON.pretty_generate(answers))
       end
-      File.write(answers_out, JSON.pretty_generate(answers))
       warn "answers written to #{answers_out}"
       score(answers)
     end
