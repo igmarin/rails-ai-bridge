@@ -182,7 +182,7 @@ end
 | `.cursor/rules/rails-controllers.mdc` | Controller reference | `globs: app/controllers/**/*.rb` — auto-attaches when editing controllers. |
 | `.cursor/rules/rails-mcp-tools.mdc` | MCP tool reference | `alwaysApply: true` — always available. |
 
-### Devin (2 files)
+### Devin (2 files, deprecated)
 
 | File | Purpose | Notes |
 |------|---------|-------|
@@ -1303,7 +1303,9 @@ rails ai:bridge          # all formats at once
 
 ---
 
-### Cursor
+### Cursor / Grok Build
+
+Cursor's docs now redirect to xAI's Grok Build, which reads the same `.cursor/rules/*.mdc` and `AGENTS.md`.
 
 **Passive context (loaded automatically):**
 - `.cursor/rules/*.mdc` — MDC rules with activation modes:
@@ -1351,7 +1353,9 @@ rails ai:bridge:cursor   # .cursor/rules/
 
 ---
 
-### Devin
+### Devin (not supported)
+
+> Devin is not a supported assistant: it reads `AGENTS.md`, the gem does not test it, and the `:devin` format is removed in 6.0 ([support levels](assistant-compatibility.md#support-levels)).
 
 **Passive context (loaded automatically):**
 - `.devin/rules/rails-context.md` — project overview (full version, also capped at 5,800 chars)

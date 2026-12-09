@@ -6,17 +6,34 @@ files, where its MCP config lives, and which files rails-ai-bridge writes for it
 Third-party facts on this page were checked against each vendor's documentation on **2026-12-09**
 (see [Sources](#sources)). Assistants change often; if a row is wrong, open an issue with a link.
 
+## Support levels
+
+- **Supported:** rails-ai-bridge writes a file for the assistant and tests it. Claude Code
+  (`CLAUDE.md`, `.claude/rules/`), ChatGPT/Codex (`AGENTS.md`), Gemini (`GEMINI.md`), GitHub Copilot
+  (`.github/copilot-instructions.md`, `.github/instructions/`) and Cursor / Grok Build
+  (`.cursor/rules/*.mdc`, `AGENTS.md`).
+- **Works through `AGENTS.md`, not supported:** any other assistant that reads the standard
+  `AGENTS.md`, such as OpenCode and Devin. They get the same summary, but the gem does not test them
+  or write files for them. The `:devin` format (`.devin/rules/`) is deprecated and removed in 6.0.
+
 ## What each assistant reads
 
 | Assistant | Instruction files it reads natively | `@file` imports in those files | Project MCP config |
 |---|---|---|---|
 | **Claude Code** | `CLAUDE.md` or `.claude/CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/**/*.md`. `AGENTS.md` only when no `CLAUDE.md` exists (Claude Code v2.1.277+) [1] | Yes: `@path/to/file`, up to four hops [1] | `.mcp.json` at the project root, key `mcpServers`. Transports: stdio, HTTP (`type: "http"`); SSE is deprecated [2] |
-| **Cursor** (docs now served as "Grok Build") | `.cursor/rules/*.mdc` (a plain `.md` there is ignored) and `AGENTS.md` in the root and subdirectories [3] | Partly: a rule can mention `@file`; the agent reads it with its tools when needed, the content is not inlined [3] | `.cursor/mcp.json` (global `~/.cursor/mcp.json`), key `mcpServers`. Transports: stdio, SSE, Streamable HTTP [4] |
+| **Cursor / Grok Build** (Cursor's docs now redirect to xAI's Grok Build) | `.cursor/rules/*.mdc` (a plain `.md` there is ignored) and `AGENTS.md` in the root and subdirectories. The Grok Build terminal UI also reads `*.md` in `.grok/rules/`, `.cursor/rules/` and `.claude/rules/` [3] | Partly: a rule can mention `@file`; the agent reads it with its tools when needed, the content is not inlined [3] | `.cursor/mcp.json` (global `~/.cursor/mcp.json`), key `mcpServers`. Transports: stdio, SSE, Streamable HTTP [4] |
 | **OpenAI Codex** | `AGENTS.override.md` or `AGENTS.md` in each directory from the project root down, plus names in `project_doc_fallback_filenames` [5] | Not documented [5] | `~/.codex/config.toml`, or `.codex/config.toml` in trusted projects; `[mcp_servers.<name>]` tables. Transports: stdio, Streamable HTTP (`url`) [6][7] |
 | **GitHub Copilot in VS Code** | `.github/copilot-instructions.md` or `AGENTS.md`, plus `.github/instructions/*.instructions.md` scoped with `applyTo` [8] | Markdown links only; the docs say a link does not guarantee the content reaches the model [8] | Workspace-root `.mcp.json`, key `mcpServers`. `.vscode/mcp.json` (key `servers`) belongs to the Local harness, deprecated and removed in February 2027. Transports: stdio, `http` (Streamable HTTP), `sse` (legacy) [9] |
 | **GitHub Copilot cloud (coding) agent** | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, and `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` [10] | Not documented | Not a repo file: JSON (`mcpServers`) in the repository settings on GitHub.com. Types `local`/`stdio`, `http`, `sse`; tools only, no OAuth remote servers [11] |
 | **Gemini CLI** | `GEMINI.md`; other names (for example `AGENTS.md`) through the `context.fileName` setting [12] | Yes: `@./file.md`, relative or absolute, default depth 5 [12][13] | `.gemini/settings.json` (or `~/.gemini/settings.json`), key `mcpServers`. Transports: stdio (`command`), SSE (`url`), Streamable HTTP (`httpUrl`) [14] |
 | **Gemini Code Assist** | VS Code: `GEMINI.md`. IntelliJ: "`GEMINI.md` or `AGENT.md`" (singular, as written) [15] | Not documented [15] | VS Code: `~/.gemini/settings.json` (`mcpServers`). IntelliJ: an `mcp.json` file [15] |
+
+### Works through `AGENTS.md` (not supported)
+
+Listed for reference; the gem does not test these.
+
+| Assistant | Instruction files it reads natively | `@file` imports in those files | Project MCP config |
+|---|---|---|---|
 | **Devin (web app)** | Knowledge is pulled from `.rules`, `.mdc`, `.cursorrules`, `.windsurf`, `CLAUDE.md`, `AGENTS.md`. Knowledge is deprecated and moving to Skills [16] | Not documented | Not a repo file: Customize → MCPs in the web app. Transports: stdio, SSE, HTTP (Streamable HTTP recommended) [17] |
 | **Devin CLI** | `AGENTS.md` (also `AGENT.md`, `.windsurfrules`, `CLAUDE.md`) and `.devin/rules/*.md` [18] | Not documented [18] | `.devin/mcp_config.json` (personal: `.devin/mcp_config.local.json`, global: `~/.config/devin/mcp_config.json`), key `mcpServers`. URL servers default to Streamable HTTP [19] |
 | **OpenCode** | `AGENTS.md`; `CLAUDE.md` in a directory without `AGENTS.md`; extra files through the `instructions` array [20] | Not documented (use `instructions`) [20] | Project config, servers under `mcp.servers`. Local servers use stdio, remote servers Streamable HTTP [21] |
@@ -42,7 +59,7 @@ both layouts below instead of becoming an `@AGENTS.md` pointer.
 | Assistant | `:per_assistant` (default) | `:agents_md` (opt-in) |
 |---|---|---|
 | Claude Code | `CLAUDE.md` (full summary), `.claude/rules/rails-context.md`, `rails-schema.md`, `rails-models.md`, `rails-mcp-tools.md` | `CLAUDE.md` whose generated block is `@AGENTS.md` (text outside the block is kept); `rails-schema.md` and `rails-models.md` get `paths:` frontmatter |
-| Codex, OpenCode, Devin, Cursor (shared) | `AGENTS.md` (full summary) | `AGENTS.md` is the one full summary, always written when `CLAUDE.md` is |
+| Codex, Cursor / Grok Build, and any `AGENTS.md` reader (shared) | `AGENTS.md` (full summary) | `AGENTS.md` is the one full summary, always written when `CLAUDE.md` is |
 | Cursor | `.cursor/rules/rails-engineering.mdc`, `rails-project.mdc`, `rails-models.mdc`, `rails-controllers.mdc`, `rails-mcp-tools.mdc` | Same minus `rails-project.mdc` (Cursor reads the summary from `AGENTS.md`) |
 | Devin | `.devin/rules/rails-context.md`, `rails-mcp-tools.md` (the `:devin` format is deprecated, removed in 6.0) | Same minus `rails-context.md` (Devin reads `AGENTS.md`) |
 | GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/rails-models.instructions.md`, `rails-controllers.instructions.md`, `rails-mcp-tools.instructions.md` | Same, full bodies |
