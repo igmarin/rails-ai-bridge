@@ -9,7 +9,7 @@ module RailsAiBridge
     # touching them. Backs +rails ai:bridge:check+.
     #
     # Generation runs into a temporary +output_dir+ that is always restored.
-    # ISO 8601 timestamps are masked before comparing, because every run embeds
+    # Timestamps are masked before comparing, because every run embeds
     # the introspection time (+> Generated:+, JSON +generated_at+) and a fresh
     # file is given a new freshness-header time; the source fingerprint and gem
     # version in that header are still compared. With managed regions on, only
@@ -20,7 +20,9 @@ module RailsAiBridge
     #   result.stale   #=> ["CLAUDE.md"]
     #   result.missing #=> [".cursor/rules/rails-models.mdc"]
     class StaleContextFiles
-      TIMESTAMP = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?/
+      # ISO 8601 plus the +"%Y-%m-%d %H:%M:%S %Z"+ index mtimes of the :full
+      # code_intelligence section (rebuilding an index must not mark files stale).
+      TIMESTAMP = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?: ?(?:Z|[+-]\d{2}:?\d{2}|[A-Z]{2,5}))?/
       TIMESTAMP_MASK = '<timestamp>'
 
       # Paths relative to the output directory.

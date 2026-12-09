@@ -85,6 +85,12 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
     expect(result.stale).to be_empty
   end
 
+  it 'masks ISO 8601 and code_intelligence index mtimes, not plain dates' do
+    masked = ['2026-12-09T20:27:57Z', '2026-12-09T12:00:00.000-08:00', '2026-12-09 12:00:00 UTC']
+    expect(masked.map { |time| time.gsub(described_class::TIMESTAMP, '') }).to all(be_empty)
+    expect('2026-12-09'.gsub(described_class::TIMESTAMP, '')).to eq('2026-12-09')
+  end
+
   it 'restores output_dir when generation raises' do
     allow(RailsAiBridge).to receive(:generate_context).and_raise(RuntimeError, 'boom')
 
