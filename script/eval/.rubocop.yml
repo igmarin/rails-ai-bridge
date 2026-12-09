@@ -1,0 +1,6 @@
+inherit_from: ../../.rubocop.yml
+
+# Plain-Ruby dev scripts: ActiveSupport is not loaded in the orchestrators, so the
+# Rails cops' suggestions (present?, pluck, index_by, ...) would break them.
+Rails:
+  Enabled: false

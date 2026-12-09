@@ -1,0 +1,163 @@
+# Fixed question set about examples/demo_app. Every expected answer was read from the
+# demo app's own files (source: field). Scoring: an answer passes when it contains every
+# `must_include` term (case-insensitive, whole word; a nested list means any one of
+# them) and none of the `must_not_include` terms.
+app: examples/demo_app
+questions:
+  - id: schema-tables
+    category: schema
+    question: Which database tables does this app have?
+    expected: users, posts and comments.
+    must_include: [users, posts, comments]
+    source: db/schema.rb
+
+  - id: schema-users-columns
+    category: schema
+    question: List the columns of the users table, excluding id.
+    expected: email (string, not null), name (string), created_at, updated_at.
+    must_include: [email, name, created_at, updated_at]
+    source: db/schema.rb
+
+  - id: schema-unique-index
+    category: schema
+    question: Which column has a unique index, and on which table?
+    expected: users.email (index_users_on_email, unique).
+    must_include: [email, users]
+    source: db/schema.rb
+
+  - id: schema-published-default
+    category: schema
+    question: What type and default does posts.published have, and is it nullable?
+    expected: boolean, default false, NOT NULL.
+    must_include: [boolean, 'false']
+    source: db/schema.rb
+
+  - id: schema-foreign-keys
+    category: schema
+    question: Which foreign keys exist in the schema?
+    expected: posts.user_id references users; comments.post_id references posts.
+    must_include: [user_id, post_id]
+    source: db/schema.rb
+
+  - id: schema-comment-body
+    category: schema
+    question: Is comments.body nullable at the database level, and what type is it?
+    expected: text, NOT NULL (null false).
+    must_include: [text]
+    must_not_include: [nullable yes]
+    source: db/schema.rb
+
+  - id: assoc-post
+    category: associations
+    question: What associations does the Post model declare?
+    expected: 'belongs_to :user and has_many :comments, dependent: :destroy.'
+    must_include: [belongs_to, user, has_many, comments]
+    source: app/models/post.rb
+
+  - id: assoc-destroy-user
+    category: associations
+    question: What happens to a user's posts and their comments when the user is destroyed?
+    expected: 'User has_many :posts, dependent: :destroy, and Post has_many :comments, dependent: :destroy, so both are destroyed.'
+    must_include: [destroy]
+    source: app/models/user.rb, app/models/post.rb
+
+  - id: assoc-comment-user
+    category: associations
+    question: Does Comment have a direct association to User?
+    expected: No. Comment only belongs_to :post; there is no user association or user_id column on comments.
+    must_include: ['no', post]
+    source: app/models/comment.rb, db/schema.rb
+
+  - id: validations-user
+    category: models
+    question: What validations does the User model have?
+    expected: 'validates :email, presence: true, uniqueness: true.'
+    must_include: [email, presence, uniqueness]
+    source: app/models/user.rb
+
+  - id: scopes-post
+    category: models
+    question: Which scopes does Post define and what do they do?
+    expected: 'published (where published: true) and recent (order created_at desc).'
+    must_include: [published, recent]
+    source: app/models/post.rb
+
+  - id: callbacks
+    category: callbacks
+    question: Which model callbacks (before_save, after_create, etc.) are defined in the app?
+    expected: None. No model declares callbacks; the only lifecycle behaviour is dependent destroy on associations.
+    must_include: [['no', none]]
+    source: app/models/*.rb
+
+  - id: core-models
+    category: config
+    question: Which models are marked as core models for rails-ai-bridge?
+    expected: User and Post (config.core_models += %w[User Post]; also "# rails-ai-bridge core" comments).
+    must_include: [user, post]
+    must_not_include: [comment]
+    source: config/initializers/rails_ai_bridge.rb
+
+  - id: routes-root
+    category: routes
+    question: What is the root route?
+    expected: posts#index.
+    must_include: ['posts#index']
+    source: config/routes.rb
+
+  - id: routes-comments
+    category: routes
+    question: Which actions are routed for comments?
+    expected: Only create and destroy (resources :comments, only create/destroy), POST /comments and DELETE /comments/:id.
+    must_include: [create, destroy]
+    must_not_include: [comments#edit, comments#update]
+    source: config/routes.rb
+
+  - id: routes-posts-missing-actions
+    category: routes
+    question: resources :posts routes all seven actions. Which of them have no controller action defined?
+    expected: new, edit, update and destroy (PostsController defines only index, show, create).
+    must_include: [new, edit, update, destroy]
+    source: config/routes.rb, app/controllers/posts_controller.rb
+
+  - id: controller-index
+    category: controllers
+    question: Which records does PostsController#index load?
+    expected: Post.published.recent (published posts, newest first).
+    must_include: [published, recent]
+    source: app/controllers/posts_controller.rb
+
+  - id: strong-params
+    category: controllers
+    question: Which attributes are permitted when creating a post, and which API is used?
+    expected: 'title, body, published via params.expect(post: [...]).'
+    must_include: [title, body, published, expect]
+    source: app/controllers/posts_controller.rb
+
+  - id: tests
+    category: tests
+    question: What test framework and test setup does this app have?
+    expected: None. There is no test/ or spec/ directory and no test gem in the Gemfile.
+    must_include: [['no', none]]
+    must_not_include: [factory_bot]
+    source: directory listing, Gemfile
+
+  - id: gems
+    category: gems
+    question: Which gems does the Gemfile declare directly?
+    expected: rails (~> 8.1), rails-ai-bridge (path ../..) and sqlite3 (~> 2.9).
+    must_include: [rails, sqlite3, rails-ai-bridge]
+    source: Gemfile
+
+  - id: frameworks
+    category: config
+    question: Which Rails frameworks does config/application.rb load, and is eager loading on?
+    expected: active_model, active_record and action_controller railties only; config.eager_load = false; load_defaults 8.1.
+    must_include: [active_record, action_controller, eager_load]
+    source: config/application.rb
+
+  - id: database
+    category: config
+    question: Does the app need a live database to generate context, and which adapter is configured?
+    expected: No; schema.rb is parsed as text. The configured adapter is sqlite3.
+    must_include: [sqlite3]
+    source: config/database.yml, config/application.rb
