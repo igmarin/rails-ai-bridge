@@ -51,9 +51,9 @@ Mutation testing is focused on security-sensitive and high-value behavior. A v5 
 ## Other gates
 
 ```bash
-bundle exec skunk lib/
+bundle exec rake quality:reek
 bundle exec bundle-audit check
 bundle exec archspec check
 ```
 
-Skunk protects complexity, bundler-audit checks dependency advisories, and ArchSpec checks dependency direction and cycles. The CI workflow is authoritative for which gates are blocking.
+Reek flags code smells, bundler-audit checks dependency advisories, and ArchSpec checks dependency direction and cycles. The CI workflow is authoritative for which gates are blocking.
