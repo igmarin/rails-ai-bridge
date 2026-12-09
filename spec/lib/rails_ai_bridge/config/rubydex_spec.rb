@@ -5,6 +5,22 @@ require 'spec_helper'
 RSpec.describe RailsAiBridge::Config::Rubydex do
   let(:config) { described_class.new }
 
+  before { allow(RailsAiBridge.deprecator).to receive(:warn) }
+
+  it 'does not warn for the defaults' do
+    config
+    expect(RailsAiBridge.deprecator).not_to have_received(:warn)
+  end
+
+  %i[semantic_introspector_enabled semantic_context_depth].each do |key|
+    it "warns via the deprecator that #{key} has no effect" do
+      config.public_send(:"#{key}=", true)
+
+      expect(RailsAiBridge.deprecator).to have_received(:warn)
+        .with("config.#{key} has no effect and will be removed in rails-ai-bridge 6.0; remove it from your initializer.")
+    end
+  end
+
   it 'has rubydex enabled by default' do
     expect(config.rubydex_enabled).to be(true)
   end
@@ -48,6 +64,13 @@ end
 
 RSpec.describe RailsAiBridge::Configuration do
   let(:config) { described_class.new }
+
+  before { allow(RailsAiBridge.deprecator).to receive(:warn) }
+
+  it 'warns when a semantic flag is set through the flat DSL' do
+    config.semantic_context_depth = :full
+    expect(RailsAiBridge.deprecator).to have_received(:warn).with(/semantic_context_depth has no effect/)
+  end
 
   it 'exposes the rubydex sub-config' do
     expect(config.rubydex).to be_a(RailsAiBridge::Config::Rubydex)

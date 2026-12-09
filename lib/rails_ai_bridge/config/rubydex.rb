@@ -13,11 +13,15 @@ module RailsAiBridge
       # @return [String] path to store the rubydex index (relative to Rails.root)
       attr_accessor :rubydex_index_path
 
-      # @return [Boolean] whether the semantic introspector is enabled
-      attr_accessor :semantic_introspector_enabled
+      # @deprecated Nothing reads this flag; add +:semantic+ to +config.introspectors+ instead.
+      #   Setting it warns via {RailsAiBridge.deprecator}. Removed in 6.0.
+      # @return [Boolean] stored value (has no effect)
+      attr_reader :semantic_introspector_enabled
 
-      # @return [Symbol] depth of semantic context in generated files (:summary, :standard, :full)
-      attr_accessor :semantic_context_depth
+      # @deprecated Nothing reads this flag. Setting it warns via {RailsAiBridge.deprecator}.
+      #   Removed in 6.0.
+      # @return [Symbol] stored value (has no effect)
+      attr_reader :semantic_context_depth
 
       # @return [Float] ratio of changed files that triggers a full rebuild (0.0–1.0)
       attr_accessor :rubydex_incremental_threshold
@@ -32,6 +36,29 @@ module RailsAiBridge
         @semantic_context_depth = :standard
         @rubydex_incremental_threshold = 0.3
         @rubydex_persist_index = false
+      end
+
+      # @deprecated See {#semantic_introspector_enabled}.
+      # @param value [Boolean]
+      def semantic_introspector_enabled=(value)
+        warn_no_effect(:semantic_introspector_enabled)
+        @semantic_introspector_enabled = value
+      end
+
+      # @deprecated See {#semantic_context_depth}.
+      # @param value [Symbol]
+      def semantic_context_depth=(value)
+        warn_no_effect(:semantic_context_depth)
+        @semantic_context_depth = value
+      end
+
+      private
+
+      # :reek:UtilityFunction
+      def warn_no_effect(key)
+        RailsAiBridge.deprecator.warn(
+          "config.#{key} has no effect and will be removed in rails-ai-bridge 6.0; remove it from your initializer."
+        )
       end
     end
   end
