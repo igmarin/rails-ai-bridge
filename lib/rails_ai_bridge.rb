@@ -68,7 +68,11 @@ module RailsAiBridge
 
       app ||= AppScope.current_app
       AppScope.with_app(app) do
-        build_context_serializer(introspect(app), options).call
+        # Recompute the fingerprint now (not within the snapshot TTL) so a
+        # watcher-triggered rerun sees the change; reuse the cached context
+        # only when nothing changed. The cache is in-memory, per process.
+        Fingerprinter::CachedSnapshot.invalidate!(app)
+        build_context_serializer(ContextProvider.fetch(app), options).call
       end
     end
 
