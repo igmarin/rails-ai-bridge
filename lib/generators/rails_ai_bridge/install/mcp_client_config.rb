@@ -93,25 +93,45 @@ module RailsAiBridge
         OWNED_KEY = /\A\s*(?:command|args)\s*=/
         OWNED_LINES = ["command = \"#{COMMAND}\"", "args = #{JSON.generate(ARGS).gsub(',', ', ')}"].freeze
 
+        # A value continued on the next line (array or multi-line string) cannot be replaced line by line.
+        UNCLOSED_VALUE = /\[[^\]]*\z|"""|'''/
+
         class << self
           # @param existing [String, nil] current config.toml content
-          # @return [String] content with our table present exactly once
+          # @return [String, nil] content with our table present exactly once, or +nil+ when our server is
+          #   defined in a form this line editor cannot rewrite safely (inline table, dotted keys,
+          #   multi-line +command+/+args+)
           def merge(existing)
-            "#{edit(existing.to_s.lines.map(&:chomp)).join("\n")}\n"
+            edited = edit(existing.to_s.lines.map(&:chomp))
+            "#{edited.join("\n")}\n" if edited
           end
 
           private
 
           def edit(lines)
             start = lines.index { |line| HEADER.match?(line) }
-            start ? replace(lines, start) : append(lines)
+            return replace(lines, start) if start
+
+            append(lines) if lines.none? { |line| line.include?(SERVER_NAME) }
           end
 
           def replace(lines, start)
-            body_start = start + 1
+            stop = table_end(lines, start)
+            kept = rewritable_body(lines[(start + 1)...stop])
+            [*lines[0..start], *OWNED_LINES, *kept, *lines[stop..]] if kept
+          end
+
+          # @param body [Array<String>] lines of our table below its header
+          # @return [Array<String>, nil] the lines to keep, or +nil+ when an owned value spans several lines
+          def rewritable_body(body)
+            owned, kept = body.partition { |line| OWNED_KEY.match?(line) }
+            kept if owned.none? { |line| UNCLOSED_VALUE.match?(line) }
+          end
+
+          # @return [Integer] index of the next table header after +start+, or the line count
+          def table_end(lines, start)
             last = lines.size
-            stop = (body_start...last).find { |idx| ANY_HEADER.match?(lines[idx]) } || last
-            [*lines[0..start], *OWNED_LINES, *lines[body_start...stop].grep_v(OWNED_KEY), *lines[stop..]]
+            ((start + 1)...last).find { |idx| ANY_HEADER.match?(lines[idx]) } || last
           end
 
           def append(lines)

@@ -87,6 +87,17 @@ RSpec.describe RailsAiBridge::Generators::McpClientConfig do
       expect(twice).to start_with("model = \"o4\"\n")
     end
 
+    # Never write invalid TOML (a duplicate key, orphaned array lines): leave the file for the user.
+    it 'returns nil when our server is defined some other way (inline table or dotted key)' do
+      expect(described_class.merge('codex', "[mcp_servers]\nrails-ai-bridge = { command = \"x\" }\n")).to be_nil
+      expect(described_class.merge('codex', "mcp_servers.rails-ai-bridge.command = \"x\"\n")).to be_nil
+    end
+
+    it 'returns nil when our command or args spans several lines' do
+      expect(described_class.merge('codex', "[mcp_servers.rails-ai-bridge]\nargs = [\n  \"exec\",\n]\n")).to be_nil
+      expect(described_class.merge('codex', "[mcp_servers.rails-ai-bridge]\ncommand = \"\"\"\nbundle\"\"\"\n")).to be_nil
+    end
+
     it 'recognises a quoted table name' do
       existing = "[mcp_servers.\"rails-ai-bridge\"]\ncommand = \"old\"\n"
 
