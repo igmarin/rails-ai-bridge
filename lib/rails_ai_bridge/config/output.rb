@@ -48,18 +48,22 @@ module RailsAiBridge
       # Allowed values for {#context_layout}.
       CONTEXT_LAYOUTS = %i[per_assistant agents_md].freeze
 
-      # @return [Symbol] reserved: how context files will be laid out. Accepts +:per_assistant+
-      #   (default) or +:agents_md+ and validates the value, but generation does not read it yet;
-      #   every value writes the 5.5 per-assistant files.
+      # @return [Symbol] how context files are laid out. +:per_assistant+ (default) writes a full
+      #   file per assistant, as in 5.5. +:agents_md+ (opt-in) makes +AGENTS.md+ the one full file:
+      #   CLAUDE.md's generated block becomes an +@AGENTS.md+ import, the Cursor/Devin summary rules
+      #   are not written, and the Claude schema/model rules get +paths:+ frontmatter. GEMINI.md and
+      #   Copilot keep full bodies.
       attr_reader :context_layout
 
-      # @return [Integer, nil] reserved: per-file byte cap for compact context files. Nothing
-      #   enforces it yet (only {#claude_max_lines} is applied). Defaults to +nil+.
+      # @return [Integer, nil] byte cap for the compact AGENTS.md, applied alongside
+      #   {#claude_max_lines}. Only under +context_layout = :agents_md+ in compact mode.
+      #   +nil+ (default) means no byte cap.
       # :reek:Attribute -- configuration requires a public writer for initializer setup.
       attr_accessor :context_byte_budget
 
-      # @return [Boolean] reserved: leave out the MCP tool table when an MCP server is configured.
-      #   Serializers do not read it yet, so it has no effect. Defaults to +false+.
+      # @return [Boolean] when +true+ and +.mcp.json+ exists in the output directory, the MCP tool
+      #   table becomes a short pointer and the +rails-mcp-tools+ rule files are not written. Only
+      #   under +context_layout = :agents_md+ in compact mode. Defaults to +false+.
       # :reek:Attribute -- configuration requires a public writer for initializer setup.
       attr_accessor :omit_tool_table_with_mcp
 
