@@ -1,0 +1,17 @@
+{
+  "description": "Refresh rails-ai-bridge context files when they are stale",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/scripts/session-start.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
