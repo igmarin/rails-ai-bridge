@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe RailsAiBridge::Registry::ContextAggregator do
+  include ContextToolSpecHelpers
+
   let(:config) do
     RailsAiBridge::Config::ContextProviders.new.tap do |c|
       c.enabled = true
@@ -17,16 +20,6 @@ RSpec.describe RailsAiBridge::Registry::ContextAggregator do
   let(:aggregator) { described_class.new(manifest:, config:, client_factory:, scope:) }
 
   before { allow(manifest).to receive(:context_providers).and_return({ 'billing' => provider }) }
-
-  def simple_tool
-    RailsAiBridge::Registry::ContextToolSpec.new(name: 'get_status', field: nil, arguments: nil)
-  end
-
-  def mapped_tool
-    RailsAiBridge::Registry::ContextToolSpec.new(
-      name: 'get_invoice', field: 'invoices', arguments: { 'limit' => 5 }
-    )
-  end
 
   def build_provider(tools:, endpoint: 'https://example.com/mcp', optional: false)
     RailsAiBridge::Registry::ContextProviderDefinition.new(

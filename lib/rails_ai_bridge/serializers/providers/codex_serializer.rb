@@ -33,39 +33,7 @@ module RailsAiBridge
         # Renders the compact version of the Codex context file.
         #
         # @return [String] The generated content.
-        def render_compact
-          lines = []
-          # Start with a Codex-specific header, then common overview
-          lines.concat(render_header)
-          lines << ''
-          lines << intro_line
-          lines << ''
-          lines.concat(SharedAssistantGuidance.compact_engineering_rules_lines)
-
-          # Use shared stack overview
-          lines.concat(render_stack_overview)
-
-          lines << '## Working agreements'
-          lines << '- Prefer the MCP tools over guessing the Rails structure.'
-          lines << '- Start with `detail:"summary"`, then drill into specifics.'
-          lines << "- Run #{ContextSummary.test_command_reference(context)} after behavior changes."
-          lines << '- Run `bundle exec rubocop --parallel` before finishing substantial code changes.'
-          lines << ''
-          lines.concat(SharedAssistantGuidance.repo_specific_guidance_section_lines)
-
-          SharedAssistantGuidance.performance_security_and_rails_examples_lines.each { |l| lines << l }
-          lines << ''
-
-          append_compact_codex_models_section(lines, context[:models])
-
-          # Use shared architecture rendering
-          lines.concat(render_architecture)
-
-          lines.concat(mcp_reference_lines)
-          lines.concat(codex_notes_lines)
-
-          finish(lines)
-        end
+        def render_compact = render_instructions_compact
 
         TOOL_REFERENCE_LINES = [
           '## MCP tool reference',
@@ -96,18 +64,37 @@ module RailsAiBridge
           LAYOUT_TEXT.fetch(@config.context_layout)
         end
 
-        # @return [String] who reads this file
-        def intro_line
-          layout_text[:intro]
+        # @return [Array<String>] who reads this file, then a blank line
+        def instructions_intro_lines
+          [layout_text[:intro], '']
         end
 
-        # @return [Array<String>] MCP tool bullets, or the pointer when the table is omitted
-        def mcp_reference_lines
-          ContextLayout.omit_tool_table?(@config) ? ContextLayout::MCP_POINTER_LINES : TOOL_REFERENCE_LINES
+        # @return [Array<String>] the Codex working agreements
+        def after_stack_lines
+          [
+            '## Working agreements',
+            '- Prefer the MCP tools over guessing the Rails structure.',
+            '- Start with `detail:"summary"`, then drill into specifics.',
+            "- Run #{ContextSummary.test_command_reference(context)} after behavior changes.",
+            '- Run `bundle exec rubocop --parallel` before finishing substantial code changes.',
+            ''
+          ]
+        end
+
+        # Codex lists models before the architecture section.
+        #
+        # @return [Array<String>]
+        def models_and_architecture_lines
+          models_section_lines + render_architecture
+        end
+
+        # @return [Array<String>] MCP tool bullets
+        def tool_reference_lines
+          TOOL_REFERENCE_LINES
         end
 
         # @return [Array<String>] Codex-only notes; empty when the file is shared by every assistant
-        def codex_notes_lines
+        def closing_lines
           layout_text[:notes]
         end
 
@@ -116,8 +103,17 @@ module RailsAiBridge
         #
         # @param lines [Array<String>]
         # @return [String]
-        def finish(lines)
+        def finish_instructions(lines)
           (ContextLayout.agents_md?(@config) ? line_enforcer.enforce(lines) : lines).join("\n")
+        end
+
+        # Compact list of key models specific to Codex.
+        #
+        # @return [Array<String>]
+        def models_section_lines
+          lines = []
+          append_compact_codex_models_section(lines, context[:models])
+          lines
         end
 
         # Appends a compact list of key models specific to Codex.

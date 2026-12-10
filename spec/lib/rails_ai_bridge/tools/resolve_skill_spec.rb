@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe RailsAiBridge::Tools::ResolveSkill do
+  include ResolvedSkillHelpers
+
   let(:response) { described_class.call(**params) }
   let(:content)  { response.content.first[:text] }
-
-  def build_resolved(name:, pack:, path:, content:)
-    RailsAiBridge::Registry::ResolvedSkill.new(name: name, pack: pack, path: path, content: content)
-  end
 
   def build_resolver(**stubs)
     defaults = { resolve_skill: nil, resolve_agent: nil, list_skills: [], list_agents: [], active_packs: [] }

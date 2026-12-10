@@ -30,20 +30,7 @@ module RailsAiBridge
     ].freeze
 
     # Conventional Rails path mappings used when app.paths is unavailable.
-    CONVENTIONAL_PATHS = {
-      'app/models' => 'app/models',
-      'app/controllers' => 'app/controllers',
-      'app/views' => 'app/views',
-      'app/jobs' => 'app/jobs',
-      'app/mailers' => 'app/mailers',
-      'app/helpers' => 'app/helpers',
-      'app/assets' => 'app/assets',
-      'config' => 'config',
-      'db' => 'db',
-      'lib' => 'lib',
-      'test' => 'test',
-      'spec' => 'spec'
-    }.freeze
+    CONVENTIONAL_PATHS = Introspectors::PathResolver::CONVENTIONAL_PATHS
 
     StaticConfig = Struct.new(:api_only, :eager_load) do
       def initialize

@@ -27,6 +27,23 @@ module RailsAiBridge
     # split: a utility with many callers and a single responsibility is
     # healthy, not smelly.
     class PathResolver
+      # Conventional root-relative directory for each Rails logical path. Shared with
+      # {RailsAiBridge::StaticApp::CONVENTIONAL_PATHS}; logical paths not listed resolve to themselves.
+      CONVENTIONAL_PATHS = {
+        'app/models' => 'app/models',
+        'app/controllers' => 'app/controllers',
+        'app/views' => 'app/views',
+        'app/jobs' => 'app/jobs',
+        'app/mailers' => 'app/mailers',
+        'app/helpers' => 'app/helpers',
+        'app/assets' => 'app/assets',
+        'config' => 'config',
+        'db' => 'db',
+        'lib' => 'lib',
+        'test' => 'test',
+        'spec' => 'spec'
+      }.freeze
+
       # Validates user-provided relative paths before filesystem operations.
       class SafeRelativePath
         # @param path [String] caller-provided relative path or glob pattern
@@ -148,7 +165,7 @@ module RailsAiBridge
       # @return [Array<String>] absolute directory paths
       def directories_for(logical_path)
         entries = configured_paths_for(logical_path)
-        entries = [logical_path] if entries.empty?
+        entries = [CONVENTIONAL_PATHS.fetch(logical_path, logical_path)] if entries.empty?
 
         entries.map { |path| File.expand_path(path.to_s, @root) }.uniq
       end

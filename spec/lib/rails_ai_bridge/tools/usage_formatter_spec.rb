@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe RailsAiBridge::Tools::UsageFormatter do
   # UsageFormatter is a module; include it in an anonymous test double to call its methods.
@@ -8,9 +9,7 @@ RSpec.describe RailsAiBridge::Tools::UsageFormatter do
     Class.new { include RailsAiBridge::Tools::UsageFormatter }.new
   end
 
-  def build_resolved(name:, pack:, content:)
-    RailsAiBridge::Registry::ResolvedSkill.new(name: name, pack: pack, path: "/cache/#{pack}/#{name}.md", content: content)
-  end
+  include ResolvedSkillHelpers
 
   describe '#format_usage' do
     let(:resolved) { build_resolved(name: 'code-review', pack: 'rails', content: "# Code Review\n\nReview Rails PRs.") }

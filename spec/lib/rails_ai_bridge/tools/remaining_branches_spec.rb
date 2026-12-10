@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'generators/rails_ai_bridge/install/profile_resolver'
+require_relative '../../../support/spec_builders'
 
 # Branch-coverage specs for remaining tool, serializer, and generator branches.
 RSpec.describe 'Remaining branch coverage' do
@@ -151,9 +152,7 @@ RSpec.describe 'Remaining branch coverage' do
   # ResolveSkill — pack mismatch, agent type
   # ------------------------------------------------------------------
   describe RailsAiBridge::Tools::ResolveSkill do
-    def build_resolved(name:, pack:, path:, content:)
-      RailsAiBridge::Registry::ResolvedSkill.new(name: name, pack: pack, path: path, content: content)
-    end
+    include ResolvedSkillHelpers
 
     def build_resolver(**stubs)
       defaults = { resolve_skill: nil, resolve_agent: nil, list_skills: [], list_agents: [], active_packs: [] }

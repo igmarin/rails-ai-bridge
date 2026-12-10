@@ -120,5 +120,20 @@ RSpec.describe RailsAiBridge::ViewFileAnalyzer do
         expect(result[:turbo_frames]).to include('shared')
       end
     end
+
+    it 'falls back to root/app/views when the app has root but no paths' do
+      Dir.mktmpdir('rails-ai-bridge-view-no-paths') do |dir|
+        app_root = Pathname.new(dir)
+        FileUtils.mkdir_p(app_root.join('app/views/reports'))
+        File.write(app_root.join('app/views/reports/show.html.erb'), '<h1>Report</h1>')
+        # A plain object, not an RSpec double, so calling #paths raises NoMethodError.
+        app = Struct.new(:root).new(app_root)
+
+        result = described_class.call(root: app_root, app:, relative_path: 'reports/show.html.erb')
+
+        expect(result[:path]).to eq('reports/show.html.erb')
+        expect(result[:content]).to include('<h1>Report</h1>')
+      end
+    end
   end
 end

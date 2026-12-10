@@ -42,7 +42,8 @@ RSpec.describe RailsAiBridge::CacheWarmer do
       allow(RailsAiBridge::ContextProvider).to receive(:fetch).and_raise(StandardError, 'boom')
       allow(Rails).to receive(:logger).and_return(nil)
 
-      expect { described_class.warm(app) }.not_to raise_error
+      expect(described_class.warm(app)).to be_nil
+      expect(RailsAiBridge::ContextProvider).to have_received(:fetch).with(app)
     end
   end
 

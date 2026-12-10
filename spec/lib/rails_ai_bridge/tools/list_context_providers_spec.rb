@@ -3,8 +3,11 @@
 require 'spec_helper'
 require 'rails_ai_bridge/registry/context_provider_definition'
 require 'rails_ai_bridge/registry/context_tool_spec'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe RailsAiBridge::Tools::ListContextProviders do
+  include ContextToolSpecHelpers
+
   let(:response) { described_class.call(**params) }
   let(:content)  { response.content.first[:text] }
   let(:params)   { {} }
@@ -16,14 +19,6 @@ RSpec.describe RailsAiBridge::Tools::ListContextProviders do
       optional: optional,
       tools: tools
     )
-  end
-
-  def simple_tool(name)
-    RailsAiBridge::Registry::ContextToolSpec.new(name: name, field: nil, arguments: nil)
-  end
-
-  def mapped_tool(name:, field:, arguments: nil)
-    RailsAiBridge::Registry::ContextToolSpec.new(name: name, field: field, arguments: arguments)
   end
 
   # ── setup message (no manifest) ────────────────────────────────────────────
@@ -58,7 +53,7 @@ RSpec.describe RailsAiBridge::Tools::ListContextProviders do
           type: 'mcp',
           endpoint: 'https://docs.example.com/mcp',
           optional: false,
-          tools: [simple_tool('search_docs'), mapped_tool(name: 'get_page', field: 'page_content')]
+          tools: [simple_tool('search_docs'), mapped_tool(name: 'get_page', field: 'page_content', arguments: nil)]
         ),
         'wiki-server' => build_provider(
           type: 'mcp',

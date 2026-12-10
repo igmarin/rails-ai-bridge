@@ -32,43 +32,23 @@ module RailsAiBridge
         end
 
         # @return [String] Compact Copilot instructions with stack, models, and MCP reference.
-        def render_compact
-          lines = []
-          lines.concat(render_header)
-          lines << ''
-          lines.concat(SharedAssistantGuidance.compact_engineering_rules_lines)
+        def render_compact = render_instructions_compact
 
-          lines.concat(render_stack_overview)
-
-          lines.concat(render_notable_gems)
-
-          lines << ''
-          lines.concat(SharedAssistantGuidance.repo_specific_guidance_section_lines)
-
-          SharedAssistantGuidance.performance_security_and_rails_examples_lines.each { |l| lines << l }
-          lines << ''
-
-          lines.concat(render_architecture)
-
-          append_compact_copilot_models_section(lines, context[:models])
-
-          lines.concat(ContextLayout.omit_tool_table?(config) ? ContextLayout::MCP_POINTER_LINES : render_mcp_tool_reference)
-
-          lines.concat(render_footer)
-
-          lines.join("\n")
+        # @return [Array<String>] notable gems, then a blank line
+        def after_stack_lines
+          render_notable_gems + ['']
         end
 
-        # Engineering rules already include the anti-hallucination block.
-        #
-        # @return [Array<String>]
-        def render_footer
-          SharedAssistantGuidance.compact_engineering_rules_footer_lines(context, include_anti_hallucination: false)
+        # @return [Array<String>] compact list of key models
+        def models_section_lines
+          lines = []
+          append_compact_copilot_models_section(lines, context[:models])
+          lines
         end
 
         # Renders Copilot-specific MCP tool reference.
         # @return [Array<String>] Lines for the MCP tool reference.
-        def render_mcp_tool_reference
+        def tool_reference_lines
           lines = [
             '## MCP Tool Reference',
             '',
