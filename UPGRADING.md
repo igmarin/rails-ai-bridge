@@ -41,7 +41,9 @@ Internal classes marked YARD `@deprecated` without a runtime warning: `Assistant
 **Caveat for `:raise`.** On Rails 7.1+ the deprecator is registered as
 `Rails.application.deprecators[:rails_ai_bridge]`, so your `config.active_support.deprecation` setting
 applies. If an environment sets it to `:raise` and your initializer uses one of the options above, the
-app fails at boot. Remove the option, or change the behavior for that deprecator.
+app fails at boot. A pre-4.2.0 registry path is different: it warns, or raises, the first time the
+path is read, which can be the first MCP request rather than boot. Remove the option or move the file,
+or change the behavior for that deprecator.
 
 ### New opt-in settings
 

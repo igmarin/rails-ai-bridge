@@ -48,8 +48,10 @@ RSpec.describe RailsAiBridge::Config::Registry do
         allow(File).to receive(:exist?).with(described_class::LEGACY_REGISTRY_MANIFEST_PATH).and_return(true)
 
         expect(config.registry_manifest_path).to eq(described_class::LEGACY_REGISTRY_MANIFEST_PATH)
+        expect(config.registry_manifest_path).to eq(described_class::LEGACY_REGISTRY_MANIFEST_PATH)
         expect(RailsAiBridge.deprecator).to have_received(:warn)
           .with(%r{\Aconfig/rails_ai_bridge_registry\.json is a pre-4\.2\.0 path.*config/rails_ai_bridge/registry\.json})
+          .once
       end
 
       it 'uses the new default when it exists' do
