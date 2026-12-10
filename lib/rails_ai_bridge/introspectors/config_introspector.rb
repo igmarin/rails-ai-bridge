@@ -97,6 +97,7 @@ module RailsAiBridge
       end
 
       def extract_initializers
+        # Fixed location: app.paths cannot relocate config/initializers, so glob it, not path_resolver.
         dir = File.join(root, 'config/initializers')
         return [] unless Dir.exist?(dir)
 
