@@ -45,6 +45,23 @@ RSpec.describe 'documentation parity with source constants' do
     end
   end
 
+  describe 'AGENTS.md tool count' do
+    it 'matches the number of tools in Server::TOOLS' do
+      actual_count = RailsAiBridge::Server::TOOLS.size
+      agents_content = File.read(File.expand_path('../../../AGENTS.md', __dir__))
+      match = agents_content.match(/(\d+)\s+built-in MCP tools/)
+
+      expect(match).not_to be_nil,
+                           'AGENTS.md must state the tool count as "N built-in MCP tools"'
+
+      documented_count = match[1].to_i
+      expect(documented_count).to eq(actual_count),
+                                  "AGENTS.md says #{documented_count} tools but " \
+                                  "RailsAiBridge::Server::TOOLS has #{actual_count}. " \
+                                  'Update AGENTS.md to match.'
+    end
+  end
+
   describe 'CONTRIBUTING.md tool count' do
     it 'matches the number of tools in Server::TOOLS' do
       actual_count = RailsAiBridge::Server::TOOLS.size
