@@ -53,6 +53,7 @@ module RailsAiBridge
         fallback_increment(store, key)
       end
 
+      # :reek:TooManyStatements -- two store strategies plus the fail-open rescue, kept together
       def fallback_increment(store, key)
         if store.respond_to?(:increment)
           store.write(key, 0, expires_in: @window_seconds, unless_exist: true)
@@ -70,10 +71,12 @@ module RailsAiBridge
       # (allow the request) instead of taking down the MCP HTTP endpoint, but the
       # degradation must be visible — a silent fail-open is indistinguishable from
       # "no traffic" during an incident.
+      # :reek:UtilityFunction -- writes to Rails.logger; needs no limiter state
       def log_degradation(error, key)
-        return unless defined?(Rails) && Rails.logger
+        logger = defined?(Rails) && Rails.logger
+        return unless logger
 
-        Rails.logger.warn(
+        logger.warn(
           'rails-ai-bridge: CacheRateLimiter degraded - cache store error ' \
           "(#{error.class}: #{error.message}); failing open for key #{key}"
         )
