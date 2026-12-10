@@ -140,18 +140,18 @@ JSON-RPC (`tools/call`) — the same path an AI client uses.
 
 - **comments** [INFERRED] — 4 columns, 0 indexes
 - **posts** [INFERRED] — 6 columns, 0 indexes
-- **users** [INFERRED] — 4 columns, 0 indexes
+- **users** [INFERRED] — 4 columns, 1 indexes
 ```
 
 `[INFERRED]` means the data came from a static parse of `db/schema.rb`
 (no database connection). With a live database the same tool tags output
 `[VERIFIED]`.
 
-Note that the static parser counts only bare `add_index` statements in this
-mode — inline `t.index` declarations inside a table block (as used in this
-schema) are not reported, which is why every table shows `0 indexes`. The
-counted columns and tables are accurate; index counts currently include only
-bare `add_index` statements.
+The static parser reads both inline `t.index` declarations inside a table
+block (the form `db/schema.rb` uses) and bare `add_index` statements. In this
+schema only `users` declares one (the unique index on `email`); the
+`t.references` columns of `posts` and `comments` carry no `t.index` line, so
+those tables show `0 indexes`.
 
 ### `rails_get_routes` (detail: standard)
 

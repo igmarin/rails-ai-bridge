@@ -14,8 +14,12 @@ module RailsAiBridge
       #
       # * +create_table "name"+ — opens a table context
       # * +t.<type> "name"+ — adds a column to the current table
+      # * +t.index ["col", ...], name: "...", unique: true+ — adds an index entry
+      #   (all columns, name, uniqueness) to the current table; this is how
+      #   Rails 5+ dumps indexes. Expression indexes (+t.index "lower(...)"+)
+      #   are skipped.
       # * +add_index "table", "col"+ or +add_index "table", ["col"]+ — adds an
-      #   index entry to the named table
+      #   index entry to the named table (older dumps)
       #
       # Internal Rails tables (+ar_internal_metadata+, +schema_migrations+) and
       # any table matching {Config::Introspection#excluded_tables} are silently
@@ -39,6 +43,11 @@ module RailsAiBridge
         # for context output but not a complete representation.
         INDEX_LINE   = /add_index\s+"(\w+)",\s+\[?"(\w+)"/
 
+        # Regex matching an index declared inside a table block
+        # (+t.index ["col", ...]+), the form +schema.rb+ uses since Rails 5.
+        # Captures the column list and the rest of the line (options).
+        INLINE_INDEX_LINE = /\A\s*t\.index\s+\[(?<columns>[^\]]*)\](?<options>.*)/
+
         # Rails-managed tables that must never appear in introspection output.
         INTERNAL_TABLES = %w[ar_internal_metadata schema_migrations].freeze
 
@@ -58,10 +67,8 @@ module RailsAiBridge
         #   +:tables+, +:total_tables+, and +:note+
         def call
           @content.each_line do |line|
-            next if parse_table_line?(line)
-            next if parse_column_line?(line)
-
-            parse_index_line?(line)
+            parse_table_line?(line) || parse_column_line?(line) ||
+              parse_inline_index_line?(line) || parse_index_line?(line)
           end
 
           {
@@ -103,6 +110,33 @@ module RailsAiBridge
 
           @tables[@current_table][:columns] << { name: match[2], type: match[1] }
           true
+        end
+
+        # Detects a +t.index [...]+ line and appends an index entry to the
+        # current table. No-ops when there is no active table context.
+        #
+        # @param line [String]
+        # @return [Boolean] +true+ if the line matched
+        def parse_inline_index_line?(line)
+          match = @current_table && INLINE_INDEX_LINE.match(line)
+          return false unless match
+
+          add_inline_index(match)
+          true
+        end
+
+        # Appends an index entry shaped like the live introspector's
+        # (+:name+, +:columns+, +:unique+; +:name+ omitted when absent).
+        #
+        # @param match [MatchData] a {INLINE_INDEX_LINE} match
+        # @return [void]
+        def add_inline_index(match)
+          options = match[:options]
+          @tables[@current_table][:indexes] << {
+            name: options[/\bname:\s*"([^"]+)"/, 1],
+            columns: match[:columns].scan(/"([^"]+)"/).flatten,
+            unique: options.match?(/\bunique:\s*true\b/)
+          }.compact
         end
 
         # Detects an +add_index+ statement and appends an index entry to the

@@ -140,6 +140,59 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
   end
 
   # ---------------------------------------------------------------------------
+  # Inline index parsing (t.index inside create_table, Rails 5+ dumps)
+  # ---------------------------------------------------------------------------
+  describe 'inline index parsing' do
+    let(:content) do
+      <<~RUBY
+        ActiveRecord::Schema[8.0].define(version: 2026_04_30_120000) do
+          create_table "users", force: :cascade do |t|
+            t.integer "account_id", null: false
+            t.string "email", null: false
+            t.datetime "created_at", null: false
+            t.index ["account_id", "created_at"], name: "index_users_on_account_id_and_created_at"
+            t.index ["email"], name: "index_users_on_email", unique: true
+            t.index "lower((email)::text)", name: "index_users_on_lower_email"
+          end
+          create_table "posts", force: :cascade do |t|
+            t.string "title"
+          end
+        end
+      RUBY
+    end
+
+    let(:indexes) { parse(content)[:tables]['users'][:indexes] }
+
+    after { config.excluded_tables.clear }
+
+    it 'adds each t.index with a column list to the enclosing table' do
+      expect(indexes.pluck(:name)).to eq(%w[index_users_on_account_id_and_created_at index_users_on_email])
+    end
+
+    it 'records every column of a multi-column index' do
+      expect(indexes.first[:columns]).to eq(%w[account_id created_at])
+    end
+
+    it 'records uniqueness' do
+      expect(indexes.pluck(:unique)).to eq([false, true])
+    end
+
+    it 'does not treat t.index lines as columns' do
+      columns = parse(content)[:tables]['users'][:columns]
+      expect(columns.pluck(:name)).to eq(%w[account_id email created_at])
+    end
+
+    it 'leaves other tables without indexes' do
+      expect(parse(content)[:tables]['posts'][:indexes]).to eq([])
+    end
+
+    it 'ignores t.index lines of an excluded table' do
+      config.excluded_tables << 'users'
+      expect(parse(content)[:tables].keys).to eq(['posts'])
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # Internal table filtering
   # ---------------------------------------------------------------------------
   describe 'internal table filtering' do
