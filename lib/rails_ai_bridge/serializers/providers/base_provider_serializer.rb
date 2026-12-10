@@ -307,6 +307,7 @@ module RailsAiBridge
         def closing_lines = render_footer
 
         # Hook for {#render_instructions_compact}: turns the lines into the document.
+        # :reek:UtilityFunction -- override hook; subclasses may use instance state
         # @param lines [Array<String>]
         # @return [String]
         def finish_instructions(lines) = lines.join("\n")
