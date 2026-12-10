@@ -142,6 +142,7 @@ module RailsAiBridge
 
         @auth_resolver.call(endpoint, uri)
       rescue StandardError => error
+        # Re-raised; call/probe turn it into an error Result.
         raise AuthenticationError, "authentication resolution failed (#{error.class})"
       end
 
@@ -153,6 +154,7 @@ module RailsAiBridge
         close = proc do
           transport.close
         rescue NoMethodError
+          # Client objects without #close: close their underlying transport instead.
           transport.transport.close
         end
         if @cleanup_deadline_seconds

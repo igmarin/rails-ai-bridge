@@ -94,6 +94,7 @@ component :mcp_transport, in: %w[
   lib/rails_ai_bridge/http_transport_app.rb
   lib/rails_ai_bridge/mcp/**/*.rb
   lib/rails_ai_bridge/resources.rb
+  lib/rails_ai_bridge/resources/**/*.rb
 ]
 
 # Rubydex integration — optional semantic code analysis adapter.

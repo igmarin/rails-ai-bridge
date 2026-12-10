@@ -20,11 +20,13 @@ The test suite uses [Combustion](https://github.com/pat/combustion) to boot a mi
 lib/rails_ai_bridge/
 ├── introspectors/          # Built-in introspectors (schema, models, non_ar_models, routes, …)
 ├── tools/                  # 22 built-in MCP tools (detail levels, pagination, extensible)
-├── rubydex_adapter.rb       # Rubydex API wrapper (singleton + query interface + stats)
+├── rubydex_adapter.rb       # Rubydex API wrapper (singleton + query interface)
 ├── rubydex_adapter/         # Extracted collaborators (one concern each)
 │   ├── serializer.rb        # Hash serialization (declaration_to_hash, definition_to_hash, …)
 │   ├── indexer.rb           # Graph building + source file scanning
-│   └── method_counter.rb    # Flat method counting pipeline (no nested conditionals)
+│   ├── method_counter.rb    # Flat method counting pipeline (no nested conditionals)
+│   ├── index_path.rb        # IndexPath: keeps rubydex_index_path inside the project root
+│   └── codebase_stats.rb    # CodebaseStats: file/declaration/method/reference counts
 ├── serializers/            # Per-assistant formatters (claude, codex, cursor, devin, copilot, gemini, JSON)
 ├── server.rb               # MCP server setup (stdio + HTTP)
 ├── engine.rb               # Rails Engine for auto-integration
@@ -61,9 +63,15 @@ lib/rails_ai_bridge/
 ```bash
  bundle exec parallel_rspec     # Full test suite (excludes :perf examples when PERF is unset) (parallel workers, per-worker dummy apps)
  bundle exec rspec              # Full test suite (excludes :perf examples when PERF is unset) (sequential, uses spec/internal)
+COVERAGE=1 bundle exec rspec    # Full suite with the 90% line/branch coverage gate (CI runs this)
 bundle exec rspec spec/lib/    # Just lib specs
 bundle exec rubocop --parallel # Lint check
 ```
+
+A plain `bundle exec rspec` does not enforce the coverage gate: it runs only
+when `CI` or `COVERAGE` is set (`spec/spec_helper.rb`). Run
+`COVERAGE=1 bundle exec rspec` to check it locally; the report is written to
+`coverage/index.html`.
 
 Parallel runs give each worker its own copy of the dummy app under `tmp/` (a
 `spec/internal` copy is made per worker), so concurrent workers never share
@@ -74,7 +82,7 @@ it asserts wall-clock budgets.
 
 1. Fork the repo and create your branch from `main`
 2. Add tests for any new functionality
-3. Ensure `bundle exec rspec` and `bundle exec rubocop` pass
+3. Ensure `COVERAGE=1 bundle exec rspec` and `bundle exec rubocop` pass
 4. Update CHANGELOG.md under an `## [Unreleased]` section
 5. Open a PR with a clear title and description
 

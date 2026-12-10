@@ -115,7 +115,8 @@ RSpec.describe RailsAiBridge::Introspectors::MultiDatabaseIntrospector do
         expect(introspector.send(:detect_sharding)).to be_nil
       end
 
-      it 'returns nil on file read error' do
+      it 'returns nil and logs on file read error' do
+        allow(Rails.logger).to receive(:warn)
         config_dir = File.join(root, 'config')
         FileUtils.mkdir_p(config_dir)
         db_path = File.join(config_dir, 'database.yml')
@@ -123,6 +124,7 @@ RSpec.describe RailsAiBridge::Introspectors::MultiDatabaseIntrospector do
         allow(File).to receive(:read).and_call_original
         allow(File).to receive(:read).with(db_path).and_raise(StandardError, 'read error')
         expect(introspector.send(:detect_sharding)).to be_nil
+        expect(Rails.logger).to have_received(:warn).with(/multi_database\.sharding_failed: StandardError: read error/)
       ensure
         allow(File).to receive(:read).and_call_original
       end
@@ -133,7 +135,8 @@ RSpec.describe RailsAiBridge::Introspectors::MultiDatabaseIntrospector do
         expect(introspector.send(:detect_model_connections)).to eq([])
       end
 
-      it 'handles file read errors gracefully' do
+      it 'logs and skips file read errors' do
+        allow(Rails.logger).to receive(:warn)
         models_dir = File.join(root, 'app/models')
         FileUtils.mkdir_p(models_dir)
         bad_file = File.join(models_dir, 'bad.rb')
@@ -142,28 +145,48 @@ RSpec.describe RailsAiBridge::Introspectors::MultiDatabaseIntrospector do
         allow(File).to receive(:read).with(bad_file).and_raise(StandardError, 'read error')
 
         expect(introspector.send(:detect_model_connections)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/multi_database\.model_read_failed: StandardError: read error/)
       ensure
         allow(File).to receive(:read).and_call_original
       end
     end
 
     describe '#discover_replicas error handling' do
-      it 'returns empty array on error' do
-        allow(ActiveRecord::Base).to receive(:configurations).and_raise(StandardError)
+      it 'returns empty array and logs on error' do
+        allow(Rails.logger).to receive(:warn)
+        allow(ActiveRecord::Base).to receive(:configurations).and_raise(StandardError, 'boom')
         expect(introspector.send(:discover_replicas)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/multi_database\.replicas_failed: StandardError: boom/)
+      end
+    end
+
+    describe '#parse_database_yml error handling' do
+      it 'returns empty array and logs when database.yml cannot be read' do
+        allow(Rails.logger).to receive(:warn)
+        config_dir = File.join(root, 'config')
+        FileUtils.mkdir_p(config_dir)
+        db_path = File.join(config_dir, 'database.yml')
+        File.write(db_path, "development:\n  primary:\n")
+        allow(File).to receive(:read).and_call_original
+        allow(File).to receive(:read).with(db_path).and_raise(StandardError, 'read error')
+
+        expect(introspector.send(:parse_database_yml)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/multi_database\.database_yml_failed: StandardError: read error/)
       end
     end
 
     describe '#discover_databases error handling' do
-      it 'falls back to parse_database_yml on error' do
-        allow(ActiveRecord::Base).to receive(:configurations).and_raise(StandardError)
+      it 'falls back to parse_database_yml on error and logs' do
+        allow(Rails.logger).to receive(:warn)
+        allow(ActiveRecord::Base).to receive(:configurations).and_raise(StandardError, 'boom')
         config_dir = File.join(root, 'config')
         FileUtils.mkdir_p(config_dir)
         File.write(File.join(config_dir, 'database.yml'), "development:\n  primary:\n")
         allow(Rails).to receive(:env).and_return('development')
 
         result = introspector.send(:discover_databases)
-        expect(result).to be_an(Array)
+        expect(result).to eq([{ name: 'primary' }])
+        expect(Rails.logger).to have_received(:warn).with(/multi_database\.configurations_failed: StandardError: boom/)
       end
     end
   end

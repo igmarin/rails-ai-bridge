@@ -1226,7 +1226,7 @@ To customize it in your initializer (`config/initializers/rails_ai_bridge.rb`):
 | Context file enrichment | Semantic insights automatically included in generated AI context files |
 | Incremental re-indexing | Only changed files are re-parsed on subsequent calls; unchanged files are skipped |
 
-**Internal architecture:** The `RubydexAdapter` wraps the rubydex API as a thin coordinator delegating to three single-responsibility collaborators: `Serializer` (hash conversion), `Indexer` (graph construction + source file scanning), and `MethodCounter` (flat method-counting pipeline). Incremental re-indexing is handled by the `IncrementalIndexer` service, which tracks file mtimes and triggers a full rebuild when the changed-file ratio exceeds `rubydex_incremental_threshold`. See [CONTRIBUTING.md](CONTRIBUTING.md#project-structure) for the full project layout.
+**Internal architecture:** The `RubydexAdapter` wraps the rubydex API as a thin coordinator delegating to five single-responsibility collaborators: `Serializer` (hash conversion), `Indexer` (graph construction + source file scanning), `MethodCounter` (flat method-counting pipeline), `IndexPath` (index-path containment check), and `CodebaseStats` (codebase statistics). Incremental re-indexing is handled by the `IncrementalIndexer` service, which tracks file mtimes and triggers a full rebuild when the changed-file ratio exceeds `rubydex_incremental_threshold`. See [CONTRIBUTING.md](CONTRIBUTING.md#project-structure) for the full project layout.
 
 **Configuration options:**
 

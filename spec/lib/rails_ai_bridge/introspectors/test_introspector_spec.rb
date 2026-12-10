@@ -262,6 +262,45 @@ RSpec.describe RailsAiBridge::Introspectors::TestIntrospector do
       end
     end
 
+    context 'when max_files_per_path caps the test helper list' do
+      let(:support_dir) { Rails.root.join('spec/support').to_s }
+      let(:system_dir) { Rails.root.join('spec/system').to_s }
+      let!(:spec_existed) { Rails.root.join('spec').directory? }
+
+      around do |example|
+        original = RailsAiBridge.configuration.max_files_per_path
+        RailsAiBridge.configuration.max_files_per_path = 2
+        example.run
+      ensure
+        RailsAiBridge.configuration.max_files_per_path = original
+      end
+
+      before do
+        FileUtils.mkdir_p(support_dir)
+        FileUtils.mkdir_p(system_dir)
+        %w[c_helper.rb a_helper.rb b_helper.rb].each do |name|
+          File.write(File.join(support_dir, name), '# helper')
+        end
+        %w[one_test.rb two_test.rb three_test.rb].each do |name|
+          File.write(File.join(system_dir, name), '# system test')
+        end
+      end
+
+      after do
+        FileUtils.rm_rf(support_dir)
+        FileUtils.rm_rf(system_dir)
+        FileUtils.rmdir(Rails.root.join('spec').to_s) if !spec_existed && Rails.root.join('spec').directory? && Dir.empty?(Rails.root.join('spec').to_s)
+      end
+
+      it 'returns the first files in sorted order, up to the cap' do
+        expect(result[:test_helpers]).to eq(%w[spec/support/a_helper.rb spec/support/b_helper.rb])
+      end
+
+      it 'keeps counts exact above the cap' do
+        expect(result[:system_tests][:count]).to eq(3)
+      end
+    end
+
     context 'with test/helpers (not spec/support)' do
       let(:helpers_dir) { Rails.root.join('test/helpers').to_s }
       let!(:test_existed) { Rails.root.join('test').directory? }

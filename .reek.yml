@@ -2,6 +2,14 @@
 ---
 exclude_paths:
   - spec/fixtures/**/*.rb
+# Stateless function modules: under module_function reek skipped these two checks, but
+# ContextSummary extends them, so they use `extend self` to keep their methods public.
+directories:
+  "lib/rails_ai_bridge/serializers/context_summary":
+    UtilityFunction:
+      enabled: false
+    FeatureEnvy:
+      enabled: false
 detectors:
   Attribute:
     exclude:
@@ -220,12 +228,11 @@ detectors:
     - RailsAiBridge::Registry::TileManifest#self.from_file
     - RailsAiBridge::Registry#self.build_resolver_uncached
     - RailsAiBridge::Registry#self.with_request_resolver
-    - RailsAiBridge::Resources#bridge_metadata
     - RailsAiBridge::Resources#read_context_provider
-    - RailsAiBridge::Resources#read_static_resource
+    - RailsAiBridge::Resources::StaticResources#bridge_metadata
+    - RailsAiBridge::Resources::StaticResources#read_static_resource
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#log_error
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#reindex
-    - RailsAiBridge::RubydexAdapter#codebase_stats
     - RailsAiBridge::RubydexAdapter#file_declarations
     - RailsAiBridge::Serializers::ContextFileSerializer#call
     - RailsAiBridge::Serializers::Formatters::Sections::ActionMailboxFormatter#render
@@ -389,7 +396,6 @@ detectors:
     - RailsAiBridge::Introspectors::SeedsIntrospector#analyze_seeds_file
     - RailsAiBridge::Introspectors::SemanticIntrospector#find_complexity_hotspots
     - RailsAiBridge::Introspectors::TurboIntrospector#extract_model_broadcasts
-    - RailsAiBridge::Introspectors::ViewIntrospector#detect_template_engines
     - RailsAiBridge::Mcp::CacheRateLimiter#fallback_increment
     - RailsAiBridge::Introspectors::PathResolver#path_inside_real_root?
     - RailsAiBridge::Registry::Lockfile#to_json
@@ -407,7 +413,8 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#update_mtimes
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#indexer_options
-    - RailsAiBridge::RubydexAdapter#sanitize_index_path
+    - RailsAiBridge::Resources::StaticResources#bridge_metadata
+    - RailsAiBridge::Resources::StaticResources#build_resources
     - RailsAiBridge::Serializers::ContextFileSerializer#generate_split_rules
     - RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::SemanticFormatter#render
@@ -560,7 +567,6 @@ detectors:
     - RailsAiBridge::RubydexAdapter#ancestors
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#descendants
-    - RailsAiBridge::RubydexAdapter#safe_count
   MissingSafeMethod:
     exclude:
     - RailsAiBridge::AssistantFormatsPreference
@@ -645,6 +651,7 @@ detectors:
     - RailsAiBridge::Mcp::Authenticator#call
     - RailsAiBridge::Mcp::HttpStructuredLog#emit
     - RailsAiBridge::Introspectors::PathResolver#max_files_per_path
+    - RailsAiBridge::Introspectors::TestIntrospector#max_files_per_path
     - RailsAiBridge::Registry::Lockfile#load
     - RailsAiBridge::Registry::RakePresenter#initialize
     - RailsAiBridge::Registry::SkillSourceResolver#pull_stale?
@@ -860,8 +867,6 @@ detectors:
     - RailsAiBridge::Introspectors::TestIntrospector#detect_vcr
     - RailsAiBridge::Introspectors::TurboIntrospector#extract_model_broadcasts
     - RailsAiBridge::Introspectors::TurboIntrospector#extract_turbo_frames
-    - RailsAiBridge::Introspectors::ViewIntrospector#detect_template_engines
-    - RailsAiBridge::Introspectors::ViewIntrospector#extract_helpers
     - RailsAiBridge::Mcp::Auth::Strategies::BearerToken#authenticate_via_resolver
     - RailsAiBridge::Mcp::Auth::Strategies::BearerToken#authenticate_via_static_secret
     - RailsAiBridge::Mcp::Auth::Strategies::Jwt#authenticate
@@ -896,18 +901,16 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#log_error
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#reindex
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#update_mtimes
-    - RailsAiBridge::RubydexAdapter#codebase_stats
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#file_declarations
     - RailsAiBridge::RubydexAdapter#handle_index_result
     - RailsAiBridge::RubydexAdapter#index!
-    - RailsAiBridge::RubydexAdapter#sanitize_index_path
     - RailsAiBridge::RubydexAdapter#search
     - RailsAiBridge::Serializers::ContextFileSerializer#call
     - RailsAiBridge::Serializers::ContextFileSerializer#process_format
     - RailsAiBridge::Serializers::ContextFileSerializer::FreshnessWriter#write_to
-    - RailsAiBridge::Serializers::ContextSummary#recently_migrated?
-    - RailsAiBridge::Serializers::ContextSummary#routes_stack_line
+    - RailsAiBridge::Serializers::ContextSummary::ColumnSummary#recently_migrated?
+    - RailsAiBridge::Serializers::ContextSummary::RouteSummary#routes_stack_line
     - RailsAiBridge::Serializers::Formatters::Sections::ActiveStorageFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ApiFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::AppOverviewFormatter#render
@@ -1093,9 +1096,8 @@ detectors:
     - RailsAiBridge::Introspectors::ModelSemanticClassifier#metadata_column_names
     - RailsAiBridge::Registry::PackResolver#gather_active_packs
     - RailsAiBridge::Registry::PackResolver#warn_missing_dependencies
-    - RailsAiBridge::RubydexAdapter#codebase_stats
     - RailsAiBridge::RubydexAdapter#file_declarations
-    - RailsAiBridge::Serializers::ContextSummary#recently_migrated?
+    - RailsAiBridge::Serializers::ContextSummary::ColumnSummary#recently_migrated?
     - RailsAiBridge::Serializers::Formatters::Sections::ActionMailboxFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ActionTextFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ActiveStorageFormatter#render
@@ -1162,6 +1164,7 @@ detectors:
     - RailsAiBridge::Watcher#start
   UtilityFunction:
     exclude:
+    - RailsAiBridge::Introspectors::PathResolver#warn_truncated
     - RailsAiBridge::Registry::ContextProviderClient#clamp_cleanup_deadline
     - RailsAiBridge::Config::Registry#legacy_lockfile_path
     - RailsAiBridge::Registry::ContextAggregator#elapsed_ms
@@ -1169,6 +1172,9 @@ detectors:
     - RailsAiBridge::Registry::ContextAggregator#monotonic_now
     - RailsAiBridge::Registry::EndpointPolicy#loopback_address?
     - RailsAiBridge::Registry::EndpointPolicy#production?
+    - RailsAiBridge::Resources::Templates#build_templates
+    - RailsAiBridge::Resources::Templates#find_controller_by_name
+    - RailsAiBridge::Resources::Templates#read_view_resource
     - RailsAiBridge::Tools::GetProviderContext::ResultFormatter#format_value
     - RailsAiBridge::Config::Registry#legacy_manifest_path
     - RailsAiBridge::Doctor::Checkers::RegistryChecker#default_transport_factory
@@ -1257,7 +1263,6 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#remove_file
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#serialize_mtimes
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#threshold_exceeded?
-    - RailsAiBridge::RubydexAdapter#safe_count
     - RailsAiBridge::Serializers::ContextFileSerializer::FreshnessWriter#read_existing
     - RailsAiBridge::Serializers::ContextFileSerializer::FreshnessWriter#skip?
     - RailsAiBridge::Serializers::Formatters::Providers::CodexFooterFormatter#call

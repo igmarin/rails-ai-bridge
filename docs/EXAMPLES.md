@@ -148,7 +148,8 @@ JSON-RPC (`tools/call`) — the same path an AI client uses.
 `[VERIFIED]`.
 
 The static parser reads both inline `t.index` declarations inside a table
-block (the form `db/schema.rb` uses) and bare `add_index` statements. In this
+block (the form `db/schema.rb` uses) and bare `add_index` statements,
+expression indexes included. In this
 schema only `users` declares one (the unique index on `email`); the
 `t.references` columns of `posts` and `comments` carry no `t.index` line, so
 those tables show `0 indexes`.

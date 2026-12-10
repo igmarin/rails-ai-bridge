@@ -130,12 +130,57 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
 
     it 'records the column name on each index entry' do
       indexes = parse(content)[:tables]['users'][:indexes]
-      expect(indexes.pluck(:columns)).to all(eq('email'))
+      expect(indexes.pluck(:columns)).to all(eq(['email']))
+    end
+
+    it 'gives a bare add_index the live shape without a name' do
+      indexes = parse(content)[:tables]['users'][:indexes]
+      expect(indexes.last).to eq(columns: ['email'], unique: false)
+    end
+
+    it 'reads add_index options: name, all columns, unique and where' do
+      content = <<~RUBY
+        create_table "items", force: :cascade do |t|
+          t.string "name"
+        end
+        add_index "items", ["name", "sku"], name: "legacy", unique: true, where: "(deleted_at IS NULL)"
+      RUBY
+      expect(parse(content)[:tables]['items'][:indexes]).to eq(
+        [{ name: 'legacy', columns: %w[name sku], unique: true, where: '(deleted_at IS NULL)' }]
+      )
+    end
+
+    it 'records an expression index with its expression as a String' do
+      content = <<~RUBY
+        create_table "items", force: :cascade do |t|
+          t.string "name"
+        end
+        add_index "items", "lower((name)::text)", name: "idx_expr"
+      RUBY
+      expect(parse(content)[:tables]['items'][:indexes]).to eq(
+        [{ name: 'idx_expr', columns: 'lower((name)::text)', unique: false }]
+      )
     end
 
     it 'ignores add_index for a table not in the schema' do
       content = "add_index \"unknown\", \"col\"\n"
       expect(parse(content)[:tables]).to be_empty
+    end
+  end
+
+  describe 'invalid bytes' do
+    let(:content) do
+      "create_table \"users\", force: :cascade do |t|\n  t.string \"email\" # caf\xE9\nend\n".dup.force_encoding('UTF-8')
+    end
+
+    it 'uses a fixture that really carries an invalid byte' do
+      expect(content.valid_encoding?).to be(false)
+    end
+
+    it 'still returns the tables and their columns' do
+      result = parse(content)
+      expect(result).not_to have_key(:error)
+      expect(result[:tables]['users'][:columns].pluck(:name)).to eq(['email'])
     end
   end
 
@@ -166,9 +211,10 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
 
     after { config.excluded_tables.clear }
 
-    it 'adds each t.index with a column list to the enclosing table' do
+    it 'adds each t.index to the enclosing table' do
       expect(indexes.pluck(:name)).to eq(
-        %w[index_users_on_account_id_and_created_at index_users_on_email index_users_on_active_email]
+        %w[index_users_on_account_id_and_created_at index_users_on_email index_users_on_active_email
+           index_users_on_lower_email]
       )
     end
 
@@ -176,13 +222,30 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
       expect(indexes.first[:columns]).to eq(%w[account_id created_at])
     end
 
+    it 'records an expression index with its expression as a String' do
+      expect(indexes.last).to eq(name: 'index_users_on_lower_email', columns: 'lower((email)::text)', unique: false)
+    end
+
     it 'records uniqueness' do
-      expect(indexes.pluck(:unique)).to eq([false, true, true])
+      expect(indexes.pluck(:unique)).to eq([false, true, true, false])
     end
 
     it 'keeps the predicate of a partial index and omits it elsewhere' do
-      expect(indexes.pluck(:where)).to eq([nil, nil, %q[(("state")::text = 'activé'::text)]])
+      expect(indexes.pluck(:where)).to eq([nil, nil, %q[(("state")::text = 'activé'::text)], nil])
       expect(indexes.first).not_to have_key(:where)
+    end
+
+    it 'reads options after a hash-valued option' do
+      content = <<~RUBY
+        create_table "items", force: :cascade do |t|
+          t.index ["category_id", "name"], name: "idx_cat_name", order: { category_id: :asc, name: :desc }
+          t.index ["title", "body"], name: "idx_u", unique: true, opclass: { title: :gin_trgm_ops, unique: :text_pattern_ops }
+        end
+      RUBY
+      expect(parse(content)[:tables]['items'][:indexes]).to eq(
+        [{ name: 'idx_cat_name', columns: %w[category_id name], unique: false },
+         { name: 'idx_u', columns: %w[title body], unique: true }]
+      )
     end
 
     it 'decodes escapes in a where predicate' do

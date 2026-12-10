@@ -229,6 +229,28 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
       end
     end
 
+    context 'when a controller raises with a URL in the message' do
+      let(:logged) { [] }
+
+      before do
+        allow(introspector).to receive(:extract_controller_details)
+          .and_raise(StandardError, 'connect to https://user:pw@db.internal:5432/app failed')
+        allow(Rails.logger).to receive(:debug) { |&blk| logged << blk.call }
+      end
+
+      it 'redacts the URL in the stored error' do
+        errors = result[:controllers].values.pluck(:error)
+        expect(errors).to all(include('[redacted]'))
+        expect(errors.join).not_to include('https://')
+      end
+
+      it 'redacts the URL in the debug log' do
+        result
+        expect(logged).not_to be_empty
+        expect(logged.join).not_to include('https://')
+      end
+    end
+
     context 'when call raises at top level' do
       before { allow(introspector).to receive(:eager_load_controllers!).and_raise(StandardError, 'eager boom') }
 
@@ -398,7 +420,8 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
         expect(introspector.send(:read_source, ctrl)).to be_nil
       end
 
-      it 'returns nil on file read error' do
+      it 'returns nil and logs on file read error' do
+        allow(Rails.logger).to receive(:warn)
         ctrl = double('Ctrl', name: 'Bad')
         path = '/tmp/test_ctrl_read.rb'
         File.write(path, 'class Bad; end')
@@ -406,6 +429,7 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
         allow(File).to receive(:read).and_call_original
         allow(File).to receive(:read).with(path).and_raise(StandardError, 'read error')
         expect(introspector.send(:read_source, ctrl)).to be_nil
+        expect(Rails.logger).to have_received(:warn).with(/controllers\.source_read_failed: StandardError: read error/)
       ensure
         allow(File).to receive(:read).and_call_original
         FileUtils.rm_f(path)
@@ -413,18 +437,22 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
     end
 
     describe '#extract_actions error handling' do
-      it 'returns empty array on error' do
+      it 'returns empty array and logs on error' do
+        allow(Rails.logger).to receive(:warn)
         ctrl = double('Ctrl')
         allow(ctrl).to receive(:action_methods).and_raise(StandardError, 'actions error')
         expect(introspector.send(:extract_actions, ctrl)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/controllers\.actions_failed: StandardError: actions error/)
       end
     end
 
     describe '#extract_concerns error handling' do
-      it 'returns empty array on error' do
+      it 'returns empty array and logs on error' do
+        allow(Rails.logger).to receive(:warn)
         ctrl = double('Ctrl')
         allow(ctrl).to receive(:ancestors).and_raise(StandardError, 'concerns error')
         expect(introspector.send(:extract_concerns, ctrl)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/controllers\.concerns_failed: StandardError: concerns error/)
       end
     end
 

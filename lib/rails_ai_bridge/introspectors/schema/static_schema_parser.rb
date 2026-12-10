@@ -14,12 +14,23 @@ module RailsAiBridge
       #
       # * +create_table "name"+ — opens a table context
       # * +t.<type> "name"+ — adds a column to the current table
-      # * +t.index ["col", ...], name: "...", unique: true+ — adds an index entry
-      #   (all columns, name, uniqueness, +where+ predicate) to the current table; this is how
-      #   Rails 5+ dumps indexes. Expression indexes (+t.index "lower(...)"+)
-      #   are skipped.
-      # * +add_index "table", "col"+ or +add_index "table", ["col"]+ — adds an
-      #   index entry to the named table (older dumps)
+      # * +t.index ["a", "b"], name: ...+ or +t.index "lower((col)::text)"+ —
+      #   adds an index entry to the current table; this is how Rails 5+ dumps
+      #   indexes
+      # * +add_index "table", "col"+, +add_index "table", ["a", "b"], name: ...+
+      #   or +add_index "table", "lower((col)::text)"+ — adds an index entry to
+      #   the named table (older dumps)
+      #
+      # Both index forms are shaped like the live introspector's:
+      # +{ name:, columns:, unique:, where: }+ (+columns+ is an Array of names,
+      # or a String for an expression index; +nil+ keys are dropped).
+      #
+      # == Limitations
+      #
+      # The parser is line-based. An index call whose column array or options
+      # (such as +where:+) continue onto the next line is read from its first
+      # line only: the rest is lost, or the call is dropped. The Rails dumper
+      # writes one line per index, so only hand-edited schemas hit this.
       #
       # Internal Rails tables (+ar_internal_metadata+, +schema_migrations+) and
       # any table matching {Config::Introspection#excluded_tables} are silently
@@ -38,24 +49,24 @@ module RailsAiBridge
         # Regex matching a column definition inside a table block (+t.<type> "name"+).
         COLUMN_LINE  = /t\.(\w+)\s+"(\w+)"/
 
-        # Regex matching an +add_index+ statement (bare or array column form).
-        # Only the first column is captured for multi-column indexes — sufficient
-        # for context output but not a complete representation.
-        INDEX_LINE   = /add_index\s+"(\w+)",\s+\[?"(\w+)"/
+        # Regex matching an +add_index+ statement. Captures the table, the column
+        # part (an array or a quoted string) and the rest of the line (options).
+        INDEX_LINE   = /add_index\s+"(\w+)",\s+(\[[^\]]*\]|"[^"]*")(.*)/
 
         # Regex matching an index declared inside a table block
-        # (+t.index ["col", ...]+), the form +schema.rb+ uses since Rails 5.
-        # Captures the column list and the rest of the line (options).
-        INLINE_INDEX_LINE = /\A\s*t\.index\s+\[(?<columns>[^\]]*)\](?<options>.*)/
+        # (+t.index [...]+ or +t.index "expr"+), the form +schema.rb+ uses since
+        # Rails 5. Captures the column part and the rest of the line (options).
+        INLINE_INDEX_LINE = /\A\s*t\.index\s+(\[[^\]]*\]|"[^"]*")(.*)/
 
         # Rails-managed tables that must never appear in introspection output.
         INTERNAL_TABLES = %w[ar_internal_metadata schema_migrations].freeze
 
-        # @param content [String] full text of +db/schema.rb+
+        # @param content [String] full text of +db/schema.rb+; bytes invalid in
+        #   its encoding are replaced so one bad byte cannot fail the parse
         # @param config  [RailsAiBridge::Config::Introspection, RailsAiBridge::Configuration]
         #   any object that responds to +#excluded_table?+
         def initialize(content:, config:)
-          @content       = content
+          @content       = content.scrub
           @config        = config
           @tables        = {}
           @current_table = nil
@@ -67,8 +78,8 @@ module RailsAiBridge
         #   +:tables+, +:total_tables+, and +:note+
         def call
           @content.each_line do |line|
-            parse_table_line?(line) || parse_column_line?(line) ||
-              parse_inline_index_line?(line) || parse_index_line?(line)
+            parse_table_line?(line) || parse_inline_index_line?(line) ||
+              parse_column_line?(line) || parse_index_line?(line)
           end
 
           {
@@ -112,8 +123,8 @@ module RailsAiBridge
           true
         end
 
-        # Detects a +t.index [...]+ line and appends an index entry to the
-        # current table. No-ops when there is no active table context.
+        # Detects a +t.index+ line and appends an index entry to the current
+        # table. No-ops when there is no active table context.
         #
         # @param line [String]
         # @return [Boolean] +true+ if the line matched
@@ -121,26 +132,8 @@ module RailsAiBridge
           match = @current_table && INLINE_INDEX_LINE.match(line)
           return false unless match
 
-          add_inline_index(match)
+          @tables[@current_table][:indexes] << build_index(match[1], match[2])
           true
-        end
-
-        # Appends an index entry shaped like the live introspector's
-        # (+:name+, +:columns+, +:unique+, +:where+; +:name+ and +:where+
-        # omitted when absent). Options are read as +key: value+ pairs, a
-        # quoted value taken whole, so text inside a +where:+ predicate is
-        # never read as an option.
-        #
-        # @param match [MatchData] a {INLINE_INDEX_LINE} match
-        # @return [void]
-        def add_inline_index(match)
-          options = match[:options].scan(/(\w+):\s*("(?:\\.|[^"\\])*"|[^,]+)/).to_h
-          @tables[@current_table][:indexes] << {
-            name: string_value(options['name']),
-            columns: match[:columns].scan(/"([^"]+)"/).flatten,
-            unique: options['unique'].to_s.strip == 'true',
-            where: string_value(options['where'])
-          }.compact
         end
 
         # Decodes a double-quoted value as the schema dumper wrote it with
@@ -158,7 +151,7 @@ module RailsAiBridge
 
           literal.gsub(/[^[:ascii:]]/) { |char| format('\\u{%x}', char.ord) }.undump
         rescue RuntimeError
-          literal[1...-1]
+          literal.delete_prefix('"').delete_suffix('"')
         end
 
         # Detects an +add_index+ statement and appends an index entry to the
@@ -170,8 +163,34 @@ module RailsAiBridge
           match = INDEX_LINE.match(line)
           return false unless match
 
-          @tables[match[1]]&.dig(:indexes)&.push({ columns: match[2] })
+          @tables[match[1]]&.dig(:indexes)&.push(build_index(match[2], match[3]))
           true
+        end
+
+        # Builds an index entry in the live introspector's shape. Options are
+        # read as +key: value+ pairs, a quoted string, hash or array value taken
+        # whole, so text inside a +where:+ predicate or the commas of
+        # +order: { a: :asc, b: :desc }+ are never read as options.
+        #
+        # @param columns_part [String] +["a", "b"]+ or a quoted column/expression
+        # @param options [String] the rest of the line after the column part
+        # @return [Hash] +{ name:, columns:, unique:, where: }+ without +nil+ values
+        # :reek:FeatureEnvy -- a pure builder from two regex captures, kept next to its callers
+        # :reek:TooManyStatements -- one statement per field of the entry
+        def build_index(columns_part, options)
+          columns = if columns_part.start_with?('[')
+                      columns_part.scan(/"([^"]*)"/).flatten
+                    else
+                      value = columns_part[1..-2]
+                      value.match?(/\A\w+\z/) ? [value] : value
+                    end
+          options = options.scan(/(\w+):\s*("(?:\\.|[^"\\])*"|\{[^}]*\}|\[[^\]]*\]|[^,]+)/).to_h
+          {
+            name: string_value(options['name']),
+            columns: columns,
+            unique: options['unique'].to_s.strip == 'true',
+            where: string_value(options['where'])
+          }.compact
         end
 
         # Returns +true+ when +name+ is an internal Rails table or is excluded

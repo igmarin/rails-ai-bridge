@@ -4,6 +4,15 @@ require 'spec_helper'
 
 RSpec.describe RailsAiBridge::Registry::MessageSanitizer do
   describe '.sanitize' do
+    it 'does not raise on invalid UTF-8 and still redacts the path' do
+      message = Errno::EACCES.new("/app/models/caf\xE9.rb").message
+
+      result = described_class.sanitize(message)
+
+      expect(result).to include('[redacted]')
+      expect(result).not_to include('/app/models')
+    end
+
     it 'redacts http URLs' do
       result = described_class.sanitize('connection to http://secret.example.com/path failed')
 

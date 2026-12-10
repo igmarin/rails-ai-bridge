@@ -17,7 +17,8 @@ module RailsAiBridge
       #
       # @return [Hash] with +:framework+, +:factories+, +:fixtures+,
       #   +:system_tests+, +:test_helpers+, +:vcr_cassettes+, +:ci_config+,
-      #   and +:coverage+ on success; +{ error: String }+ on any rescued
+      #   and +:coverage+ on success (+:test_helpers+ is capped at
+      #   +max_files_per_path+); +{ error: String }+ on any rescued
       #   +StandardError+
       def call
         {
@@ -106,7 +107,14 @@ module RailsAiBridge
           next unless Dir.exist?(dir)
 
           Dir.glob(File.join(dir, '**/*.rb')).map { |f| f.sub("#{root}/", '') }
-        end.flatten.sort
+        end.flatten.sort.take(max_files_per_path)
+      end
+
+      # Same cap and default as PathResolver#max_files_per_path. Only the
+      # file list is capped; the +count+ values elsewhere stay exact.
+      def max_files_per_path
+        configured = RailsAiBridge.configuration&.max_files_per_path
+        configured.nil? ? 2000 : Integer(configured)
       end
 
       def detect_vcr
