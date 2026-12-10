@@ -386,7 +386,7 @@ Returns database schema: tables, columns, indexes, foreign keys.
 | `detail` | string | `summary` (default) / `standard` / `full` |
 | `limit` | integer | Max tables to return. Default: 50 (summary), 15 (standard), 5 (full). |
 | `offset` | integer | Skip tables for pagination. Default: 0. |
-| `format` | string | `markdown` (default) / `json`. `json` also returns the payload as MCP `structuredContent`. |
+| `format` | string | `markdown` (default) / `json`. `json` returns JSON (also as MCP `structuredContent`) only when `table` is set or `detail` is `full`; a `summary` or `standard` listing stays Markdown. |
 
 **Examples:**
 
