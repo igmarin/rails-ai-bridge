@@ -41,7 +41,7 @@ module RailsAiBridge
         say '  GitHub Copilot → .github/copilot-instructions.md + .github/instructions/*.md'
         say '  Gemini         → GEMINI.md'
         say ''
-        say 'MCP: .mcp.json auto-detected by Claude Code and Cursor — no manual config needed.', :yellow
+        say 'MCP: Claude Code reads .mcp.json. For Cursor, Codex or Gemini, rerun with --mcp-clients=cursor,codex,gemini.', :yellow
       end
     end
   end

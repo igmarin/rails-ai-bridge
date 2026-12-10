@@ -9,6 +9,61 @@ requires `>= 3.3.0` and CI no longer tests 3.2. CI tests Ruby 3.3, 3.4 and 4.0. 
 **The `mcp` gem floor is now 1.12** (`>= 1.12, < 2.0`, was `>= 1.3`). If your lockfile pins an older
 `mcp`, run `bundle update mcp`.
 
+**The generated file set is unchanged unless you opt in, but file contents change.** Generated guidance
+is reworded (plain register, reasons per rule; `ransack` / `pg_search` notes only when those gems are
+present) and `similar_models` lists only sibling app models. After upgrading, run `rails ai:bridge` and
+commit the diff before you add `rails ai:bridge:check` to CI, or the first CI run fails on stale files.
+The install generator's `minimal` profile now also writes `AGENTS.md`. The new settings below are opt-in.
+
+### Deprecations (removed in 6.0)
+
+These warn through `RailsAiBridge.deprecator` only when you set or ask for them:
+
+| Deprecated | What to do |
+|---|---|
+| `semantic_introspector_enabled`, `semantic_context_depth` | Remove them; they never had an effect. To run the semantic introspector, add `:semantic` to `config.introspectors`. |
+| `config.output.legacy_agent_files = true` | Stop relying on `.cursorrules`, `.devinrules` and `.codex/README.md`; their assistants do not read them. |
+| `:devin` format: `:devin` in `watcher_formats`, `generate_context(format: :devin)`, `rails ai:bridge:devin` | Devin also reads `AGENTS.md`, which the `:codex` format (and plain `rails ai:bridge`) writes. |
+
+Internal classes marked YARD `@deprecated` without a runtime warning: `AssistantFormatsPreference`,
+`Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`,
+`Registry::ResponseTooLargeError`. Stop referencing them before 6.0.
+
+**Caveat for `:raise`.** On Rails 7.1+ the deprecator is registered as
+`Rails.application.deprecators[:rails_ai_bridge]`, so your `config.active_support.deprecation` setting
+applies. If an environment sets it to `:raise` and your initializer uses one of the options above, the
+app fails at boot. Remove the option, or change the behavior for that deprecator.
+
+### New opt-in settings
+
+All default to the 5.5 behavior. Details in [docs/GUIDE.md — Options reference](docs/GUIDE.md#options-reference).
+
+- `config.context_layout = :agents_md` — `AGENTS.md` becomes the one full context file and `CLAUDE.md`'s
+  generated block becomes `@AGENTS.md`. With it: `context_byte_budget` and `omit_tool_table_with_mcp`.
+  Files from the default layout are not deleted. See [docs/assistant-compatibility.md](docs/assistant-compatibility.md)
+  for which files each assistant reads under each layout.
+- `config.excluded_tools` — built-in MCP tool names to leave unregistered. Unknown names raise
+  `ConfigurationError` when the server is built.
+- `config.next_call_hints = true` — tool answers end with a short hint naming a useful next call.
+- `rails generate rails_ai_bridge:install --mcp-clients=cursor,codex,gemini` (or `all`) — also
+  registers the server in `.cursor/mcp.json`, `.codex/config.toml` and `.gemini/settings.json`.
+  VS Code reads the root `.mcp.json`; new installs write its entry with `"type": "stdio"`. An existing
+  `.mcp.json` without `type` keeps working in Claude Code; add the field if VS Code doesn't pick it up.
+
+### CI: `rails ai:bridge:check`
+
+`rails ai:bridge:check` exits 1 and lists the paths when committed context files are missing or differ
+from what `rails ai:bridge` would write (timestamps ignored). It writes nothing. Add it to CI or a
+pre-commit hook. It reads the working tree, not the index: in a pre-commit hook, stage the regenerated
+files too, or the commit can still carry stale ones.
+
+### Doctor score
+
+`rails ai:doctor` now runs 21 checks instead of 18: security scanners (`brakeman`, `bundler-audit`), a
+code-intelligence index older than `git HEAD`, and introspection warnings. They warn, never fail, but an
+app missing both scanners drops from 100 to 98. If CI asserts a score, adjust the threshold or add the
+scanners.
+
 ---
 
 ## Upgrading from 5.3.x to the next release

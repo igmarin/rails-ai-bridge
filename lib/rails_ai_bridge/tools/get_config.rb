@@ -7,20 +7,37 @@ module RailsAiBridge
       tool_name 'rails_get_config'
       description 'Get Rails application configuration including cache store, session store, timezone, middleware stack, and initializers.'
 
-      input_schema(properties: {})
+      input_schema(
+        properties: {
+          format: {
+            type: 'string',
+            enum: %w[json markdown],
+            description: 'Output format. Default: markdown.'
+          }
+        }
+      )
 
       annotations(read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false)
 
+      # @param format [String] +markdown+ (default) or +json+ (adds +structuredContent+, see {OutputSchemas})
       # @param _server_context [Object, nil] reserved for MCP transport metadata (unused)
-      # @return [MCP::Tool::Response] markdown configuration summary or an error message
-      def self.call(_server_context: nil)
+      # @return [MCP::Tool::Response] markdown configuration summary, JSON, or an error message
+      def self.call(format: 'markdown', _server_context: nil)
         data = cached_section(:config)
-        return text_response('Config introspection not available. Add :config to introspectors or use `config.preset = :full`.') unless data
-        return text_response("Config introspection failed: #{data[:error]}") if data[:error]
+        return text_response(unavailable_message(data)) if !data || data[:error]
 
-        formatter = ResponseFormatter.new(data)
-        text_response(formatter.format)
+        formatter = ResponseFormatter.new(data, format: format)
+        formatter.json? ? json_response(data) : text_response(formatter.format)
       end
+
+      # @param data [Hash, nil] +:config+ section, missing or carrying +:error+
+      # @return [String]
+      def self.unavailable_message(data)
+        return 'Config introspection not available. Add :config to introspectors or use `config.preset = :full`.' unless data
+
+        "Config introspection failed: #{data[:error]}"
+      end
+      private_class_method :unavailable_message
 
       # @private
       # Formats +:config+ introspection hash as markdown for {GetConfig}.
@@ -28,8 +45,14 @@ module RailsAiBridge
         # Plain-text rendering of +:timezone_confirmed+ (#342), shared with the context-file formatter.
         TIMEZONE_CONFIRMED_TEXT = ConfigLabels::TIMEZONE_CONFIRMED
 
-        def initialize(config_data)
+        def initialize(config_data, format: 'markdown')
           @config_data = config_data
+          @format = format
+        end
+
+        # @return [Boolean] +true+ when the caller asked for +format: "json"+
+        def json?
+          @format == 'json'
         end
 
         def format

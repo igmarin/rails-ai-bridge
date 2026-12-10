@@ -13,33 +13,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `config.excluded_tools` (default `[]`): built-in MCP tool names that are not registered. Unknown names raise `ConfigurationError` with a did-you-mean suggestion when the MCP server is built: at startup for stdio and `ai:doctor`, on the first request under `auto_mount` (#338, #371).
 - Opt-in `config.context_layout = :agents_md` (default `:per_assistant`, unchanged output): AGENTS.md is the one full context file; CLAUDE.md's generated block becomes `@AGENTS.md` (text outside the block is kept); Cursor `rails-project.mdc` and Devin `rails-context.md` summary duplicates are no longer written; `.claude/rules/rails-schema.md` and `rails-models.md` get `paths:` frontmatter. GEMINI.md and Copilot keep full bodies. Files already on disk from the default layout are not deleted (#371, #375).
 - Under `:agents_md` only: `context_byte_budget` (default `nil`) caps AGENTS.md bytes next to the line cap, and `omit_tool_table_with_mcp` (default `false`) replaces the MCP tool table with a pointer and skips the `rails-mcp-tools` rule files when `.mcp.json` exists (#371, #375).
-- Install generator `--mcp-clients=cursor,vscode,codex,gemini` (or `all`) registers the server in each client's MCP config. JSON files are merged (only the `rails-ai-bridge` entry changes; the file is reformatted, and JSON with comments is skipped); `.codex/config.toml` gets the table appended or its `command`/`args` replaced, and is skipped when the table uses a form the merger doesn't handle. The `minimal` profile now writes AGENTS.md (#375).
+- Install generator `--mcp-clients=cursor,codex,gemini` (or `all`) registers the server in each client's MCP config. VS Code needs no flag: it reads the root `.mcp.json`, whose entry now sets `"type": "stdio"` (the root file is created, not merged: Thor asks before replacing an existing one). Client JSON files are merged (only the `rails-ai-bridge` entry changes; the file is reformatted, and JSON with comments is skipped); `.codex/config.toml` gets the table appended or its `command`/`args` replaced, and is skipped when the table uses a form the merger doesn't handle. The `minimal` profile now writes AGENTS.md (#375).
 - `rails_get_config` and the generated config section show whether the app timezone was set explicitly (#342, #375).
 - `config.next_call_hints` (default `false`): when on, MCP tool answers end with one short static hint naming a useful next tool call (#371, #376).
 - `rails ai:bridge:check`: exits 1 and lists the paths when committed context files are missing or differ from what `rails ai:bridge` would write (timestamps ignored); writes nothing. For CI and pre-commit hooks (#376).
+- `rails 'ai:query[section]'` queries the same tools from the shell, no MCP server needed: sections schema, models, routes, controllers, config, gems, conventions, tests, stimulus, views, context; `FORMAT=json`, `DETAIL=`, filters as upper-cased tool arguments (e.g. `MODEL=User`). `STATIC=1` skips booting the app for sections that support it, and skips the host initializer, so settings such as `excluded_tables` don't apply there (#378).
+- `format: "json"` on `rails_get_schema`, `rails_get_model_details`, `rails_get_routes` and `rails_get_config` also returns the payload as MCP `structuredContent`, following the JSON Schemas in `Tools::OutputSchemas`; omitted when the JSON exceeds `max_tool_response_chars`. `rails_get_config` gains the `format` parameter. Tools do not declare `outputSchema`, because the MCP spec then requires structured content on every call, which would change default markdown answers (#378).
+- A Claude Code plugin in `extras/claude-code-plugin/` (in the repository, not the gem): a SessionStart hook runs `rails ai:bridge:check` and regenerates when files are stale (#378).
 - Doctor checks: security scanners (`brakeman`, `bundler-audit`) present in the bundle (#369), code-intelligence index (`.codegraph/`, `graphify-out/graph.json`) older than `git HEAD`, and introspection warnings (#373). All three warn, never fail; the score now has 21 checks instead of 18, so an app missing both scanners drops from 100 to 98 (#376).
 - `rails_explain_symbol` adds a one-line note with the re-index command when its index is older than the last commit (#376).
 - Introspection warnings appear in `rails_get_context` output and `rails ai:inspect` (#373, #376).
 - Eager-load failures during model introspection (including `LoadError` and `SyntaxError`) are reported in a top-level `context[:warnings]` list, with the message redacted, instead of crashing or emptying the model list (#370).
 
+### Changed
+
+- **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
+- The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
+- Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
+- `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
+- A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
+- Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
+
 ### Deprecated
 
-- Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin` (#371).
+- Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin`. See UPGRADING.md (#371).
 - YARD `@deprecated` only (no runtime warning): `AssistantFormatsPreference`, `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`, `Registry::ResponseTooLargeError` (#371).
 
 ### Performance
 
 - Rubydex model enrichment is linear in model count: 200 models 5.27 s → 0.68 s, identical output (#370).
 - `generate_context` reuses the process-local `ContextProvider` snapshot when files and the introspector selection are unchanged within `cache_ttl`; a same-process rerun at 200 models drops from 5.2 s to 23 ms. A fresh process still introspects from scratch (#370).
-
-### Changed
-
-- `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
-- A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
-- **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
-- The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
-- Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
-- Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
 
 ### Fixed
 

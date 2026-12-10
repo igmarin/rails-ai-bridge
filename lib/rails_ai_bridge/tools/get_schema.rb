@@ -60,7 +60,8 @@ module RailsAiBridge
                                                   format: format)
         return text_response(formatter.table_not_found_message) if formatter.table_not_found?
 
-        text_response(formatter.format)
+        payload = formatter.json_payload
+        payload ? json_response(payload) : text_response(formatter.format)
       end
 
       # @private
@@ -85,24 +86,25 @@ module RailsAiBridge
         end
 
         def format
-          if @table
-            format_single_table
-          elsif @format == 'json' && @detail == 'full'
-            @schema.to_json
-          else
-            format_all_tables
-          end
+          payload = json_payload
+          return payload.to_json if payload
+
+          @table ? format_single_table : format_all_tables
+        end
+
+        # @return [Hash, nil] the JSON answer (one table, or the whole schema at +detail: "full"+);
+        #   +nil+ when the answer is markdown (any +format+ other than json, or a json listing below full)
+        def json_payload
+          return unless @format == 'json'
+          return @tables[@table] if @table
+
+          @schema if @detail == 'full'
         end
 
         private
 
         def format_single_table
-          table_data = @tables[@table]
-          if @format == 'json'
-            table_data.to_json
-          else
-            Schema::TableFormatter.new(name: @table, data: table_data, source: schema_source).call
-          end
+          Schema::TableFormatter.new(name: @table, data: @tables[@table], source: schema_source).call
         end
 
         def format_all_tables

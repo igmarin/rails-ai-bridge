@@ -9,7 +9,8 @@ module RailsAiBridge
     #
     # Formats (checked 2026-12-09):
     # * Cursor: +.cursor/mcp.json+, +mcpServers+, +type: "stdio"+ — https://docs.grok.com/build/agents-window/mcp
-    # * VS Code: +.vscode/mcp.json+, +servers+, +type: "stdio"+ — https://code.visualstudio.com/docs/copilot/reference/mcp-configuration
+    # VS Code is not listed: it reads the root +.mcp.json+ the installer always writes, and its own
+    # +.vscode/mcp.json+ format belongs to a harness VS Code deprecates in February 2027.
     # * Codex: +.codex/config.toml+, +[mcp_servers.<name>]+ (trusted projects) — https://learn.chatgpt.com/docs/extend/mcp?surface=cli
     # * Gemini CLI: +.gemini/settings.json+, +mcpServers+ — https://geminicli.com/docs/tools/mcp-server
     module McpClientConfig
@@ -20,7 +21,6 @@ module RailsAiBridge
       # client => [path, top-level key, extra entry fields]; Codex is TOML and has no key.
       CLIENTS = {
         'cursor' => ['.cursor/mcp.json', 'mcpServers', { 'type' => 'stdio' }],
-        'vscode' => ['.vscode/mcp.json', 'servers', { 'type' => 'stdio' }],
         'codex' => ['.codex/config.toml', nil, {}],
         'gemini' => ['.gemini/settings.json', 'mcpServers', {}]
       }.freeze

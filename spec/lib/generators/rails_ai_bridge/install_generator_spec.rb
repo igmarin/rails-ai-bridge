@@ -199,6 +199,7 @@ RSpec.describe RailsAiBridge::Generators::InstallGenerator do
       content = File.read(File.join(destination_root, '.mcp.json'))
       parsed = JSON.parse(content)
 
+      expect(parsed['mcpServers']['rails-ai-bridge']['type']).to eq('stdio')
       expect(parsed['mcpServers']['rails-ai-bridge']['command']).to eq('bundle')
       expect(parsed['mcpServers']['rails-ai-bridge']['args']).to eq(%w[exec rails ai:serve])
     end
@@ -235,19 +236,19 @@ RSpec.describe RailsAiBridge::Generators::InstallGenerator do
       quiet.create_client_mcp_configs
 
       expect(JSON.parse(File.read(path('.cursor/mcp.json'))).dig('mcpServers', 'rails-ai-bridge', 'type')).to eq('stdio')
-      expect(JSON.parse(File.read(path('.vscode/mcp.json'))).dig('servers', 'rails-ai-bridge', 'command')).to eq('bundle')
+      expect(File).not_to exist(path('.vscode/mcp.json'))
       expect(JSON.parse(File.read(path('.gemini/settings.json'))).dig('mcpServers', 'rails-ai-bridge', 'args')).to eq(%w[exec rails ai:serve])
       expect(File.read(path('.codex/config.toml'))).to include("[mcp_servers.rails-ai-bridge]\ncommand = \"bundle\"\n")
     end
 
-    it 'keeps user keys in an existing .vscode/mcp.json and .codex/config.toml without prompting' do
-      seed('.vscode/mcp.json', '{"inputs":[{"id":"t"}],"servers":{"github":{"type":"http","url":"https://example.test"}}}')
+    it 'keeps user keys in an existing .cursor/mcp.json and .codex/config.toml without prompting' do
+      seed('.cursor/mcp.json', '{"inputs":[{"id":"t"}],"mcpServers":{"github":{"type":"http","url":"https://example.test"}}}')
       seed('.codex/config.toml', "model = \"o4\"\n\n[mcp_servers.context7]\ncommand = \"npx\"\n")
-      build_generator([], mcp_clients: %w[vscode,codex], quiet: true).create_client_mcp_configs
+      build_generator([], mcp_clients: %w[cursor,codex], quiet: true).create_client_mcp_configs
 
-      vscode = JSON.parse(File.read(path('.vscode/mcp.json')))
-      expect(vscode['inputs']).to eq([{ 'id' => 't' }])
-      expect(vscode['servers'].keys).to eq(%w[github rails-ai-bridge])
+      cursor = JSON.parse(File.read(path('.cursor/mcp.json')))
+      expect(cursor['inputs']).to eq([{ 'id' => 't' }])
+      expect(cursor['mcpServers'].keys).to eq(%w[github rails-ai-bridge])
       expect(File.read(path('.codex/config.toml'))).to start_with("model = \"o4\"\n\n[mcp_servers.context7]\ncommand = \"npx\"\n")
     end
 
@@ -258,12 +259,12 @@ RSpec.describe RailsAiBridge::Generators::InstallGenerator do
     end
 
     it 'leaves a JSONC file untouched and says so' do
-      jsonc = "{\n  // servers\n  \"servers\": {}\n}\n"
-      seed('.vscode/mcp.json', jsonc)
-      gen = build_generator([], mcp_clients: ['vscode'])
+      jsonc = "{\n  // servers\n  \"mcpServers\": {}\n}\n"
+      seed('.cursor/mcp.json', jsonc)
+      gen = build_generator([], mcp_clients: ['cursor'])
 
-      expect { gen.create_client_mcp_configs }.to output(%r{Skipped \.vscode/mcp\.json}).to_stdout
-      expect(File.read(path('.vscode/mcp.json'))).to eq(jsonc)
+      expect { gen.create_client_mcp_configs }.to output(%r{Skipped \.cursor/mcp\.json}).to_stdout
+      expect(File.read(path('.cursor/mcp.json'))).to eq(jsonc)
     end
 
     it 'reports unknown clients without writing' do

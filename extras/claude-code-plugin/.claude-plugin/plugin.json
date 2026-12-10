@@ -1,0 +1,11 @@
+{
+  "name": "rails-ai-bridge",
+  "displayName": "rails-ai-bridge",
+  "version": "0.1.0",
+  "description": "Keeps rails-ai-bridge context files (CLAUDE.md, AGENTS.md, rules) fresh: a SessionStart hook runs rails ai:bridge:check and regenerates when stale.",
+  "author": { "name": "rails-ai-bridge maintainers" },
+  "homepage": "https://github.com/igmarin/rails-ai-bridge",
+  "repository": "https://github.com/igmarin/rails-ai-bridge",
+  "license": "MIT",
+  "keywords": ["rails", "context", "mcp"]
+}

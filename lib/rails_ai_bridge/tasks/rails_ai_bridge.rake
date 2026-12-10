@@ -442,3 +442,5 @@ namespace :ai do
     end
   end
 end
+
+load File.expand_path('query.rake', __dir__)

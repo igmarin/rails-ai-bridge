@@ -60,6 +60,9 @@ RSpec.describe RailsAiBridge::Config::Deprecations do
       allow(RailsAiBridge::Fingerprinter).to receive(:source_fingerprint).and_return('fp')
     end
 
+    # generate_context caches the stubbed {} context in ContextProvider; drop it for later specs.
+    after { RailsAiBridge::ContextProvider.reset! }
+
     it 'warns when the caller asks for the :devin format by name' do
       RailsAiBridge.generate_context(Rails.application, format: :devin)
       expect(deprecator).to have_received(:warn).with(described_class::DEVIN_FORMAT)
