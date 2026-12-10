@@ -252,9 +252,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.get_declaration('User')).to be_nil
       end
 
-      it 'rescues errors and returns nil' do
-        allow(mock_graph).to receive(:[]).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns nil' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:[]).and_raise(StandardError, 'boom')
         expect(adapter.get_declaration('User')).to be_nil
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.get_declaration_failed: boom/)
       end
     end
 
@@ -267,9 +269,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.all_declarations).to eq([{ name: 'User' }])
       end
 
-      it 'rescues errors and returns empty array' do
-        allow(mock_graph).to receive(:declarations).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns empty array' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:declarations).and_raise(StandardError, 'boom')
         expect(adapter.all_declarations).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.all_declarations_failed: boom/)
       end
     end
 
@@ -288,9 +292,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.file_declarations('missing.rb')).to eq([])
       end
 
-      it 'rescues errors and returns empty array' do
-        allow(mock_graph).to receive(:documents).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns empty array' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:documents).and_raise(StandardError, 'boom')
         expect(adapter.file_declarations('user.rb')).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.file_declarations_failed: boom/)
       end
     end
 
@@ -308,9 +314,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.descendants('User')).to eq([])
       end
 
-      it 'rescues errors and returns empty array' do
-        allow(mock_graph).to receive(:[]).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns empty array' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:[]).and_raise(StandardError, 'boom')
         expect(adapter.descendants('User')).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.descendants_failed: boom/)
       end
     end
 
@@ -328,9 +336,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.ancestors('User')).to eq([])
       end
 
-      it 'rescues errors and returns empty array' do
-        allow(mock_graph).to receive(:[]).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns empty array' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:[]).and_raise(StandardError, 'boom')
         expect(adapter.ancestors('User')).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.ancestors_failed: boom/)
       end
     end
 
@@ -343,9 +353,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.constant_references).to eq([{ name: 'API_KEY', location: 'config/api.rb' }])
       end
 
-      it 'rescues errors and returns empty array' do
-        allow(mock_graph).to receive(:constant_references).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns empty array' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:constant_references).and_raise(StandardError, 'boom')
         expect(adapter.constant_references).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.constant_references_failed: boom/)
       end
     end
 
@@ -384,9 +396,11 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         )
       end
 
-      it 'rescues errors and returns empty hash' do
-        allow(mock_graph).to receive(:declarations).and_raise(StandardError)
+      it 'rescues errors, logs a warning and returns empty hash' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:declarations).and_raise(StandardError, 'boom')
         expect(adapter.codebase_stats).to eq({})
+        expect(Rails.logger).to have_received(:warn).with(/rubydex\.codebase_stats_failed: boom/)
       end
     end
   end

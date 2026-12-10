@@ -48,7 +48,8 @@ RSpec.describe RailsAiBridge::RubydexAdapter::MethodCounter do
       expect(counter.count([decl])).to eq(0)
     end
 
-    it 'returns 0 when a definition lookup raises' do
+    it 'returns 0 and logs a warning when a definition lookup raises' do
+      allow(Rails.logger).to receive(:warn)
       defn = double('defn')
       allow(defn).to receive(:name).and_raise(StandardError, 'boom')
       decl = double('decl', respond_to?: false)
@@ -56,6 +57,7 @@ RSpec.describe RailsAiBridge::RubydexAdapter::MethodCounter do
       allow(decl).to receive(:definitions).and_return([defn])
 
       expect(counter.count([decl])).to eq(0)
+      expect(Rails.logger).to have_received(:warn).with(/rubydex\.method_like_failed: StandardError: boom/)
     end
 
     it 'returns 0 when definition count raises' do

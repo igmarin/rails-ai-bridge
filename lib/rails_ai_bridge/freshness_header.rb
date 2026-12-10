@@ -123,8 +123,10 @@ module RailsAiBridge
       # @return [String, nil] fingerprint if found, nil otherwise
       def extract_json_fingerprint(content)
         parsed = JSON.parse(content)
+        return nil unless parsed.is_a?(Hash)
+
         parsed.dig('_meta', 'source_fingerprint')
-      rescue StandardError
+      rescue JSON::ParserError, TypeError # TypeError: nil content
         nil
       end
 

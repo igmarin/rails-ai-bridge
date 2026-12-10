@@ -122,6 +122,14 @@ RSpec.describe RailsAiBridge::FreshnessHeader do
         embedded_md = described_class.embed_for(:claude, content, timestamp, fingerprint)
         expect(described_class.extract_fingerprint_for(:claude, embedded_md)).to eq(fingerprint)
       end
+
+      it 'returns nil for invalid json' do
+        expect(described_class.extract_fingerprint_for(:json, 'invalid')).to be_nil
+      end
+
+      it 'returns nil for a json root that is not an object' do
+        expect(described_class.extract_fingerprint_for(:json, '[]')).to be_nil
+      end
     end
   end
 end

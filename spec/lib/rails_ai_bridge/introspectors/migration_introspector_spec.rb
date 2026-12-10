@@ -78,8 +78,41 @@ RSpec.describe RailsAiBridge::Introspectors::MigrationIntrospector do
       expect(stats[:by_year]).to include('2024' => 3)
     end
 
-    it 'does not return an error' do
+    it 'does not return an error or warnings' do
       expect(result[:error]).to be_nil
+      expect(result).not_to have_key(:warnings)
+    end
+  end
+
+  describe '#call when MigrationContext raises' do
+    let(:schema_path) { File.join(app.root.to_s, 'db/schema.rb') }
+    let(:original_schema) { File.exist?(schema_path) ? File.read(schema_path) : nil }
+    let(:result) { introspector.call }
+
+    before do
+      original_schema
+      File.write(schema_path, "ActiveRecord::Schema[7.1].define(version: 2024_02_15_08_00_00) do\nend\n")
+      allow(ActiveRecord::Base).to receive(:connection_pool).and_return(double(connected?: true))
+      allow(ActiveRecord::MigrationContext).to receive(:new)
+        .and_raise(ActiveRecord::ConnectionNotEstablished, 'no db')
+      allow(Rails.logger).to receive(:warn)
+    end
+
+    after do
+      if original_schema
+        File.write(schema_path, original_schema)
+      else
+        FileUtils.rm_f(schema_path)
+      end
+    end
+
+    it 'adds a warning naming the error class and logs it' do
+      expect(result[:warnings]).to include(/ActiveRecord::ConnectionNotEstablished/)
+      expect(Rails.logger).to have_received(:warn).with(/migrations: MigrationContext failed/)
+    end
+
+    it 'still detects pending migrations from files' do
+      expect(result[:pending].pluck(:version)).to include('20240320090000')
     end
   end
 
