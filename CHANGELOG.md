@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Static schema parse (no database connection, `STATIC=1`): indexes declared inside `create_table` blocks (`t.index [...]`, the form `db/schema.rb` uses since Rails 5) are now read with their name, columns and uniqueness. Before, only top-level `add_index` lines were parsed, so tables reported `0 indexes` and `rails_get_schema` listed no indexes.
+- Static schema parse (no database connection, `STATIC=1`): indexes declared inside `create_table` blocks (`t.index [...]`, the form `db/schema.rb` uses since Rails 5) are now read with their name, columns, uniqueness and `where:` predicate. Before, only top-level `add_index` lines were parsed, so tables reported `0 indexes` and `rails_get_schema` listed no indexes.
 - `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
 - The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
 - SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.

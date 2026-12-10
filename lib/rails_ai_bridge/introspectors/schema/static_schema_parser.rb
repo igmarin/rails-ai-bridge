@@ -15,7 +15,7 @@ module RailsAiBridge
       # * +create_table "name"+ — opens a table context
       # * +t.<type> "name"+ — adds a column to the current table
       # * +t.index ["col", ...], name: "...", unique: true+ — adds an index entry
-      #   (all columns, name, uniqueness) to the current table; this is how
+      #   (all columns, name, uniqueness, +where+ predicate) to the current table; this is how
       #   Rails 5+ dumps indexes. Expression indexes (+t.index "lower(...)"+)
       #   are skipped.
       # * +add_index "table", "col"+ or +add_index "table", ["col"]+ — adds an
@@ -126,16 +126,19 @@ module RailsAiBridge
         end
 
         # Appends an index entry shaped like the live introspector's
-        # (+:name+, +:columns+, +:unique+; +:name+ omitted when absent).
+        # (+:name+, +:columns+, +:unique+, +:where+; +:name+ and +:where+
+        # omitted when absent).
         #
         # @param match [MatchData] a {INLINE_INDEX_LINE} match
         # @return [void]
+        # :reek:FeatureEnvy -- reads each option out of one t.index line's option text
         def add_inline_index(match)
           options = match[:options]
           @tables[@current_table][:indexes] << {
             name: options[/\bname:\s*"([^"]+)"/, 1],
             columns: match[:columns].scan(/"([^"]+)"/).flatten,
-            unique: options.match?(/\bunique:\s*true\b/)
+            unique: options.match?(/\bunique:\s*true\b/),
+            where: options[/\bwhere:\s*"((?:\\.|[^"\\])*)"/, 1]&.gsub(/\\(["\\])/, '\\1')
           }.compact
         end
 

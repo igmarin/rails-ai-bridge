@@ -152,6 +152,7 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
             t.datetime "created_at", null: false
             t.index ["account_id", "created_at"], name: "index_users_on_account_id_and_created_at"
             t.index ["email"], name: "index_users_on_email", unique: true
+            t.index ["email"], name: "index_users_on_active_email", unique: true, where: "((\\"state\\")::text = 'activé'::text)"
             t.index "lower((email)::text)", name: "index_users_on_lower_email"
           end
           create_table "posts", force: :cascade do |t|
@@ -166,7 +167,9 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
     after { config.excluded_tables.clear }
 
     it 'adds each t.index with a column list to the enclosing table' do
-      expect(indexes.pluck(:name)).to eq(%w[index_users_on_account_id_and_created_at index_users_on_email])
+      expect(indexes.pluck(:name)).to eq(
+        %w[index_users_on_account_id_and_created_at index_users_on_email index_users_on_active_email]
+      )
     end
 
     it 'records every column of a multi-column index' do
@@ -174,7 +177,12 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
     end
 
     it 'records uniqueness' do
-      expect(indexes.pluck(:unique)).to eq([false, true])
+      expect(indexes.pluck(:unique)).to eq([false, true, true])
+    end
+
+    it 'keeps the predicate of a partial index and omits it elsewhere' do
+      expect(indexes.pluck(:where)).to eq([nil, nil, %q[(("state")::text = 'activé'::text)]])
+      expect(indexes.first).not_to have_key(:where)
     end
 
     it 'does not treat t.index lines as columns' do
