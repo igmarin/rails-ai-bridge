@@ -389,7 +389,6 @@ detectors:
     - RailsAiBridge::Introspectors::SeedsIntrospector#analyze_seeds_file
     - RailsAiBridge::Introspectors::SemanticIntrospector#find_complexity_hotspots
     - RailsAiBridge::Introspectors::TurboIntrospector#extract_model_broadcasts
-    - RailsAiBridge::Introspectors::ViewIntrospector#detect_template_engines
     - RailsAiBridge::Mcp::CacheRateLimiter#fallback_increment
     - RailsAiBridge::Introspectors::PathResolver#path_inside_real_root?
     - RailsAiBridge::Registry::Lockfile#to_json
@@ -861,8 +860,6 @@ detectors:
     - RailsAiBridge::Introspectors::TestIntrospector#detect_vcr
     - RailsAiBridge::Introspectors::TurboIntrospector#extract_model_broadcasts
     - RailsAiBridge::Introspectors::TurboIntrospector#extract_turbo_frames
-    - RailsAiBridge::Introspectors::ViewIntrospector#detect_template_engines
-    - RailsAiBridge::Introspectors::ViewIntrospector#extract_helpers
     - RailsAiBridge::Mcp::Auth::Strategies::BearerToken#authenticate_via_resolver
     - RailsAiBridge::Mcp::Auth::Strategies::BearerToken#authenticate_via_static_secret
     - RailsAiBridge::Mcp::Auth::Strategies::Jwt#authenticate
