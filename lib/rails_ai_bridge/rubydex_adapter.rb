@@ -339,10 +339,13 @@ module RailsAiBridge
       @indexed = false
     end
 
+    # Message is sanitized; backtrace lines keep their file:line but lose the
+    # app root prefix, so traces stay readable without logging the deploy path.
     def log_warning(event, message, backtrace)
       sanitized = Registry::MessageSanitizer.sanitize(message)
-      trace = Array(backtrace).first(5).join("\n")
-      SafeLogger.warn("[#{@root}] #{event}: #{sanitized}\n#{trace}")
+      root_prefix = "#{@root.to_s.chomp('/')}/"
+      trace = Array(backtrace).first(5).map { |line| line.delete_prefix(root_prefix) }.join("\n")
+      SafeLogger.warn("[rails-ai-bridge] #{event}: #{sanitized}\n#{trace}")
     end
 
     def class_declaration?(decl)
