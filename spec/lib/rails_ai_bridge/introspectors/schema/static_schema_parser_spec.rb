@@ -130,12 +130,57 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
 
     it 'records the column name on each index entry' do
       indexes = parse(content)[:tables]['users'][:indexes]
-      expect(indexes.pluck(:columns)).to all(eq('email'))
+      expect(indexes.pluck(:columns)).to all(eq(['email']))
+    end
+
+    it 'gives a bare add_index the live shape without a name' do
+      indexes = parse(content)[:tables]['users'][:indexes]
+      expect(indexes.last).to eq(columns: ['email'], unique: false)
+    end
+
+    it 'reads add_index options: name, all columns, unique and where' do
+      content = <<~RUBY
+        create_table "items", force: :cascade do |t|
+          t.string "name"
+        end
+        add_index "items", ["name", "sku"], name: "legacy", unique: true, where: "(deleted_at IS NULL)"
+      RUBY
+      expect(parse(content)[:tables]['items'][:indexes]).to eq(
+        [{ name: 'legacy', columns: %w[name sku], unique: true, where: '(deleted_at IS NULL)' }]
+      )
+    end
+
+    it 'records an expression index with its expression as a String' do
+      content = <<~RUBY
+        create_table "items", force: :cascade do |t|
+          t.string "name"
+        end
+        add_index "items", "lower((name)::text)", name: "idx_expr"
+      RUBY
+      expect(parse(content)[:tables]['items'][:indexes]).to eq(
+        [{ name: 'idx_expr', columns: 'lower((name)::text)', unique: false }]
+      )
     end
 
     it 'ignores add_index for a table not in the schema' do
       content = "add_index \"unknown\", \"col\"\n"
       expect(parse(content)[:tables]).to be_empty
+    end
+  end
+
+  describe 'invalid bytes' do
+    let(:content) do
+      "create_table \"users\", force: :cascade do |t|\n  t.string \"email\" # caf\xE9\nend\n".dup.force_encoding('UTF-8')
+    end
+
+    it 'uses a fixture that really carries an invalid byte' do
+      expect(content.valid_encoding?).to be(false)
+    end
+
+    it 'still returns the tables and their columns' do
+      result = parse(content)
+      expect(result).not_to have_key(:error)
+      expect(result[:tables]['users'][:columns].pluck(:name)).to eq(['email'])
     end
   end
 

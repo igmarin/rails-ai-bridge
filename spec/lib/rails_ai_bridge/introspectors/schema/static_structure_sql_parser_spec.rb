@@ -148,7 +148,13 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser do
 
     it 'records only the first column of each index (parity with schema.rb parser)' do
       indexes = parse(content)[:tables]['users'][:indexes]
-      expect(indexes.pluck(:columns)).to contain_exactly('email', 'name')
+      expect(indexes.pluck(:columns)).to contain_exactly(['email'], ['name'])
+    end
+
+    it 'gives each entry the live shape: name, columns Array, unique' do
+      indexes = parse(content)[:tables]['users'][:indexes]
+      expect(indexes.first).to eq(name: 'index_users_on_email', columns: ['email'], unique: true)
+      expect(indexes.last).to include(name: 'index_users_on_name_and_age', unique: false)
     end
 
     it 'ignores CREATE INDEX for a table not in the schema' do
@@ -164,7 +170,7 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser do
         CREATE INDEX index_users_on_email ON public.users USING btree (email varchar_pattern_ops);
       DDL
       indexes = parse(content)[:tables]['users'][:indexes]
-      expect(indexes.pluck(:columns)).to contain_exactly('email')
+      expect(indexes.pluck(:columns)).to contain_exactly(['email'])
     end
 
     it 'skips a functional/expression index instead of mis-attributing the function name' do
@@ -572,7 +578,7 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser do
       DDL
 
       indexes = parse(content)[:tables]['events_2024'][:indexes]
-      expect(indexes.pluck(:columns)).to contain_exactly('created_at')
+      expect(indexes.pluck(:columns)).to contain_exactly(['created_at'])
     end
 
     it 'skips a partition child listed in config.excluded_tables' do

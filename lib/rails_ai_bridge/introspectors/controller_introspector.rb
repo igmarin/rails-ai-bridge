@@ -26,8 +26,9 @@ module RailsAiBridge
         result = controllers.each_with_object({}) do |ctrl, hash|
           hash[ctrl.name] = extract_controller_details(ctrl)
         rescue StandardError => error
-          Rails.logger.debug { "CTRL ERROR: #{error.message}" }
-          hash[ctrl.name] = { error: error.message }
+          message = Registry::MessageSanitizer.sanitize(error.message)
+          Rails.logger.debug { "CTRL ERROR: #{message}" }
+          hash[ctrl.name] = { error: message }
         end
 
         warnings.any? ? { controllers: result, warnings: warnings } : { controllers: result }

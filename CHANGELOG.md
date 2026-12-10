@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Static schema parsing: `add_index` and `structure.sql` index entries now have the live introspector's shape (`name`, `columns` Array or expression String, `unique`, `where`), expression indexes in `add_index` are recorded, an invalid byte in `db/schema.rb` no longer fails the whole parse, and the per-controller error in `ControllerIntrospector` is redacted through `MessageSanitizer` (#401).
 - `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
 - The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
 - SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.
