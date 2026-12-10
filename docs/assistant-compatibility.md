@@ -37,7 +37,7 @@ Listed for reference; the gem does not test these.
 |---|---|---|---|
 | **Devin (web app)** | Knowledge is pulled from `.rules`, `.mdc`, `.cursorrules`, `.windsurf`, `CLAUDE.md`, `AGENTS.md`. Knowledge is deprecated and moving to Skills [16] | Not documented | Not a repo file: Customize → MCPs in the web app. Transports: stdio, SSE, HTTP (Streamable HTTP recommended) [17] |
 | **Devin CLI** | `AGENTS.md` (also `AGENT.md`, `.windsurfrules`, `CLAUDE.md`) and `.devin/rules/*.md` [18] | Not documented [18] | `.devin/mcp_config.json` (personal: `.devin/mcp_config.local.json`, global: `~/.config/devin/mcp_config.json`), key `mcpServers`. URL servers default to Streamable HTTP [19] |
-| **OpenCode** | `AGENTS.md`; `CLAUDE.md` in a directory without `AGENTS.md`; extra files through the `instructions` array [20] | Not documented (use `instructions`) [20] | Project config, servers under `mcp.servers`. Local servers use stdio, remote servers Streamable HTTP [21] |
+| **OpenCode** | `AGENTS.md`; `CLAUDE.md` in a directory without `AGENTS.md`; extra files through the `instructions` array [20] | Not documented (use `instructions`) [20] | `opencode.json` or `opencode.jsonc` in the project (or in `.opencode/`), servers under `mcp.servers`. Local servers use stdio, remote servers Streamable HTTP. `.mcp.json` is not mentioned [21] |
 
 ### Gemini `@` imports
 
@@ -75,6 +75,10 @@ default settings that replaces an existing `AGENTS.md` in full, hand-written tex
 [`spec/fixtures/golden/`](../spec/fixtures/golden/) holds both layouts' output for a fixed sample
 app. [`context_layout_golden_spec.rb`](../spec/lib/rails_ai_bridge/serializers/context_layout_golden_spec.rb)
 renders it again on each run and fails on any difference.
+[`assistant_compatibility_spec.rb`](../spec/lib/rails_ai_bridge/serializers/assistant_compatibility_spec.rb)
+checks those trees against the OpenCode and VS Code / Copilot contracts in both layouts: a full
+`AGENTS.md` [20], `.github/copilot-instructions.md`, and `applyTo` frontmatter on every
+`.github/instructions/*.instructions.md` [8][10].
 
 Under `:agents_md` with `omit_tool_table_with_mcp = true` and a `.mcp.json` in the output directory,
 the MCP tool table becomes a short pointer and the `rails-mcp-tools` rule files (Claude, Cursor,
@@ -99,6 +103,24 @@ Devin, Copilot) are not written. Files left on disk from the default layout are 
 `StreamableHTTPTransport`), not the legacy SSE transport. Configure clients accordingly: Claude Code
 and VS Code `type: "http"`, Gemini `httpUrl` (its `url` key means SSE), Codex `url`, Devin CLI a plain
 `url`.
+
+### Known gaps
+
+No new serializer, setting or `--mcp-clients` value is proposed for these; each needs a user request
+first.
+
+1. **OpenCode instructions: no gap.** OpenCode reads `AGENTS.md` [20], which `rails ai:bridge` and
+   `rails ai:bridge:codex` write in both layouts. The `opencode.json` `instructions` array is
+   optional, so no OpenCode serializer is needed.
+2. **VS Code / Copilot instructions: no gap.** The gem writes `.github/copilot-instructions.md` and
+   `.github/instructions/*.instructions.md` with `applyTo` [8][10]. An `instructions.json` file is not
+   a documented instruction format.
+3. **OpenCode MCP config: real gap.** The install generator writes no OpenCode config, and OpenCode's
+   docs name only `opencode.json` / `opencode.jsonc` (`mcp.servers`), not `.mcp.json` [21].
+   Workaround: add a `"type": "local"` entry with `"command": ["bundle", "exec", "rails", "ai:serve"]` under
+   `mcp.servers` by hand. A generator target is a follow-up issue.
+4. **Grok Build terminal UI ignores `.mdc` rules** [3]. Workaround: commit `AGENTS.md`
+   (`rails ai:bridge` or `rails ai:bridge:codex`).
 
 ## Sources
 

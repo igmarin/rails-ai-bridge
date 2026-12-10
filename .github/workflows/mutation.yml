@@ -20,10 +20,14 @@ jobs:
     env:
       RAILS_VERSION: "8.1"
       BUNDLE_GEMFILE: Gemfile-mutation
+      # spec_helper skips SimpleCov under mutant; branch coverage made every mutation's run ~2x slower.
+      MUTANT: "1"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # --since needs the PR's base commit in history.
+          fetch-depth: 0
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -32,8 +36,14 @@ jobs:
           bundler-cache: true
 
       - name: Run mutation testing (advisory)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          bundle exec mutant run \
+          # On a PR, mutate only the subjects whose code the PR touches; a manual run mutates them all.
+          since=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then since=(--since "$BASE_SHA"); fi
+          bundle exec mutant run "${since[@]}" \
             RailsAiBridge::Registry::Resolver \
             RailsAiBridge::Registry::FrontmatterParser \
             RailsAiBridge::Registry::RegistryManifest \

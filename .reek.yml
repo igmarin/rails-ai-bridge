@@ -220,9 +220,9 @@ detectors:
     - RailsAiBridge::Registry::TileManifest#self.from_file
     - RailsAiBridge::Registry#self.build_resolver_uncached
     - RailsAiBridge::Registry#self.with_request_resolver
-    - RailsAiBridge::Resources#bridge_metadata
     - RailsAiBridge::Resources#read_context_provider
-    - RailsAiBridge::Resources#read_static_resource
+    - RailsAiBridge::Resources::StaticResources#bridge_metadata
+    - RailsAiBridge::Resources::StaticResources#read_static_resource
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#log_error
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#reindex
     - RailsAiBridge::RubydexAdapter#file_declarations
@@ -406,6 +406,8 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#update_mtimes
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#indexer_options
+    - RailsAiBridge::Resources::StaticResources#bridge_metadata
+    - RailsAiBridge::Resources::StaticResources#build_resources
     - RailsAiBridge::Serializers::ContextFileSerializer#generate_split_rules
     - RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::SemanticFormatter#render
@@ -1165,6 +1167,9 @@ detectors:
     - RailsAiBridge::Registry::ContextAggregator#monotonic_now
     - RailsAiBridge::Registry::EndpointPolicy#loopback_address?
     - RailsAiBridge::Registry::EndpointPolicy#production?
+    - RailsAiBridge::Resources::Templates#build_templates
+    - RailsAiBridge::Resources::Templates#find_controller_by_name
+    - RailsAiBridge::Resources::Templates#read_view_resource
     - RailsAiBridge::Tools::GetProviderContext::ResultFormatter#format_value
     - RailsAiBridge::Config::Registry#legacy_manifest_path
     - RailsAiBridge::Doctor::Checkers::RegistryChecker#default_transport_factory

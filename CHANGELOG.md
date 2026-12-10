@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
 - Internal: `RubydexAdapter` index-path sanitizing and codebase statistics are extracted into `RubydexAdapter::IndexPath` and `RubydexAdapter::CodebaseStats`; the adapter's public API and behavior are unchanged (#403).
 - `docs/assistant-compatibility.md` names the format that writes each file, for use with `rails ai:bridge:<format>`, and links the golden-file spec that checks those paths. The OpenCode and VS Code sources were re-checked on 2026-12-10 (#340).
+- `docs/assistant-compatibility.md` gains a "Known gaps" list (the one real gap: the install generator writes no OpenCode `opencode.json` MCP entry), and `assistant_compatibility_spec.rb` checks the golden output against the OpenCode `AGENTS.md` and VS Code / Copilot `applyTo` contracts in both layouts (#340).
 
 ### Deprecated
 
@@ -55,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Static schema parsing: `add_index` and `structure.sql` index entries now have the live introspector's shape (`name`, `columns` Array or expression String, `unique`, `where`), expression indexes in `add_index` are recorded, an invalid byte in `db/schema.rb` no longer fails the whole parse, and the per-controller error in `ControllerIntrospector` is redacted through `MessageSanitizer` (#401).
 - `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
 - The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
 - SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.
