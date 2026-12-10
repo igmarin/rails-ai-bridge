@@ -13,15 +13,16 @@ Third-party facts on this page were checked against each vendor's documentation 
   (`.github/copilot-instructions.md`, `.github/instructions/`) and Cursor / Grok Build
   (`.cursor/rules/*.mdc`, `AGENTS.md`).
 - **Works through `AGENTS.md`, not supported:** any other assistant that reads the standard
-  `AGENTS.md`, such as OpenCode and Devin. They get the same summary, but the gem does not test them
-  or write files for them. The `:devin` format (`.devin/rules/`) is deprecated and removed in 6.0.
+  `AGENTS.md`, such as OpenCode and Devin. They get the same summary, but are not tested as
+  assistants. The deprecated `:devin` format still writes `.devin/rules/` (plain `rails ai:bridge`
+  included) and keeps its specs until 6.0 removes it.
 
 ## What each assistant reads
 
 | Assistant | Instruction files it reads natively | `@file` imports in those files | Project MCP config |
 |---|---|---|---|
 | **Claude Code** | `CLAUDE.md` or `.claude/CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/**/*.md`. `AGENTS.md` only when no `CLAUDE.md` exists (Claude Code v2.1.277+) [1] | Yes: `@path/to/file`, up to four hops [1] | `.mcp.json` at the project root, key `mcpServers`. Transports: stdio, HTTP (`type: "http"`); SSE is deprecated [2] |
-| **Cursor / Grok Build** (Cursor's docs now redirect to xAI's Grok Build) | `.cursor/rules/*.mdc` (a plain `.md` there is ignored) and `AGENTS.md` in the root and subdirectories. The Grok Build terminal UI also reads `*.md` in `.grok/rules/`, `.cursor/rules/` and `.claude/rules/` [3] | Partly: a rule can mention `@file`; the agent reads it with its tools when needed, the content is not inlined [3] | `.cursor/mcp.json` (global `~/.cursor/mcp.json`), key `mcpServers`. Transports: stdio, SSE, Streamable HTTP [4] |
+| **Cursor / Grok Build** (Cursor's docs now redirect to xAI's Grok Build) | `.cursor/rules/*.mdc` (a plain `.md` there is ignored) and `AGENTS.md` in the root and subdirectories. The Grok Build terminal UI reads `AGENTS.md` and `*.md` (not `.mdc`) in `.grok/rules/`, `.cursor/rules/` and `.claude/rules/`; `rails ai:bridge:cursor` writes only `.mdc` rules, so terminal users need `AGENTS.md` (`rails ai:bridge` or `rails ai:bridge:codex`) [3] | Partly: a rule can mention `@file`; the agent reads it with its tools when needed, the content is not inlined [3] | `.cursor/mcp.json` (global `~/.cursor/mcp.json`), key `mcpServers`. Transports: stdio, SSE, Streamable HTTP [4] |
 | **OpenAI Codex** | `AGENTS.override.md` or `AGENTS.md` in each directory from the project root down, plus names in `project_doc_fallback_filenames` [5] | Not documented [5] | `~/.codex/config.toml`, or `.codex/config.toml` in trusted projects; `[mcp_servers.<name>]` tables. Transports: stdio, Streamable HTTP (`url`) [6][7] |
 | **GitHub Copilot in VS Code** | `.github/copilot-instructions.md` or `AGENTS.md`, plus `.github/instructions/*.instructions.md` scoped with `applyTo` [8] | Markdown links only; the docs say a link does not guarantee the content reaches the model [8] | Workspace-root `.mcp.json`, key `mcpServers`. `.vscode/mcp.json` (key `servers`) belongs to the Local harness, deprecated and removed in February 2027. Transports: stdio, `http` (Streamable HTTP), `sse` (legacy) [9] |
 | **GitHub Copilot cloud (coding) agent** | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md`, and `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` [10] | Not documented | Not a repo file: JSON (`mcpServers`) in the repository settings on GitHub.com. Types `local`/`stdio`, `http`, `sse`; tools only, no OAuth remote servers [11] |

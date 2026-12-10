@@ -70,16 +70,20 @@ module RailsAiBridge
       # Rate limiting is best-effort: when the cache store is broken we fail open
       # (allow the request) instead of taking down the MCP HTTP endpoint, but the
       # degradation must be visible — a silent fail-open is indistinguishable from
-      # "no traffic" during an incident.
+      # "no traffic" during an incident. The message is sanitized (store errors can carry
+      # connection URLs with credentials), and a failing logger never blocks the fail-open.
       # :reek:UtilityFunction -- writes to Rails.logger; needs no limiter state
       def log_degradation(error, key)
         logger = defined?(Rails) && Rails.logger
         return unless logger
 
+        message = Registry::MessageSanitizer.sanitize(error.message)
         logger.warn(
           'rails-ai-bridge: CacheRateLimiter degraded - cache store error ' \
-          "(#{error.class}: #{error.message}); failing open for key #{key}"
+          "(#{error.class}: #{message}); failing open for key #{key}"
         )
+      rescue StandardError
+        nil
       end
     end
   end

@@ -1305,7 +1305,7 @@ rails ai:bridge          # all formats at once
 
 ### Cursor / Grok Build
 
-Cursor's docs now redirect to xAI's Grok Build, which reads the same `.cursor/rules/*.mdc` and `AGENTS.md`.
+Cursor's docs now redirect to xAI's Grok Build. Its Agents Window reads `.cursor/rules/*.mdc` and `AGENTS.md`; its terminal UI reads `AGENTS.md` but not `.mdc` files. `rails ai:bridge:cursor` writes only the `.mdc` rules, so for the terminal UI generate `AGENTS.md` with `rails ai:bridge` or `rails ai:bridge:codex`.
 
 **Passive context (loaded automatically):**
 - `.cursor/rules/*.mdc` — MDC rules with activation modes:

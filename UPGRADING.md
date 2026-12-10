@@ -27,7 +27,8 @@ These warn through `RailsAiBridge.deprecator` only when you set or ask for them:
 
 **Supported assistants (#381).** Supported means the gem writes a file for the assistant and tests it:
 Claude Code, ChatGPT/Codex, Gemini, GitHub Copilot and Cursor / Grok Build. OpenCode, Devin and other
-`AGENTS.md` readers still get the `AGENTS.md` summary, but are no longer supported or tested; see
+`AGENTS.md` readers still get the `AGENTS.md` summary but are no longer supported. The deprecated
+`:devin` format still writes `.devin/rules/` and keeps its specs until 6.0; see
 [docs/assistant-compatibility.md](docs/assistant-compatibility.md#support-levels). Nothing changes in
 the generated files.
 

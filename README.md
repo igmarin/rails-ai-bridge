@@ -22,7 +22,7 @@ rails-ai-bridge turns a Rails app into an AI-readable project map:
 
 - **Static context files** give assistants an immediate overview of your app, conventions, schema shape, routes, and important models.
 - **A read-only MCP server** lets assistants ask for exact details only when needed, such as one model, one table, one controller, or one route group.
-- **Assistant-specific output** keeps Claude Code, Cursor / Grok Build, Codex, Copilot, Gemini, and JSON consumers aligned without making you hand-write context files.
+- **Assistant-specific output** keeps Claude Code, Cursor / Grok Build, Codex, Copilot, Gemini, and JSON consumers aligned without making you hand-write context files. These are the supported assistants: the gem writes and tests a dedicated file for each. Other `AGENTS.md` readers, such as OpenCode and Devin, get the same summary but are not supported ([support levels](docs/assistant-compatibility.md#support-levels)).
 
 The point is that generated code should match this app, not a generic Rails tutorial.
 

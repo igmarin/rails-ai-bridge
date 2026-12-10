@@ -149,6 +149,23 @@ RSpec.describe RailsAiBridge::Mcp::CacheRateLimiter do
       )
     end
 
+    it 'redacts credentials in the logged error and still fails open when the logger raises' do
+      store = double('cache')
+      allow(store).to receive(:respond_to?).with(:increment).and_return(true)
+      allow(store).to receive(:increment).and_raise(StandardError, 'cannot reach redis://user:s3cret@cache:6379')
+      allow(store).to receive(:write).and_raise(StandardError, 'cannot reach redis://user:s3cret@cache:6379')
+      logger = instance_double(ActiveSupport::Logger)
+      allow(logger).to receive(:warn)
+      allow(Rails).to receive(:logger).and_return(logger)
+      limiter = described_class.new(max_requests: 2, window_seconds: 60, cache: store)
+
+      expect(limiter.allow?('1.2.3.4')).to be true
+      expect(logger).to have_received(:warn).with(satisfy { |line| line.exclude?('s3cret') })
+
+      allow(logger).to receive(:warn).and_raise(IOError, 'log device closed')
+      expect(limiter.allow?('1.2.3.4')).to be true
+    end
+
     it 'does not log when the fallback path recovers from a raising increment' do
       store = double('cache')
       allow(store).to receive(:respond_to?).with(:increment).and_return(true)
