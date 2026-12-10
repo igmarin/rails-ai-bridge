@@ -3,25 +3,6 @@
 Ruby gem that reads a Rails app and gives assistants that map over MCP and
 committed context files. It does not write to the host database.
 
-## Architecture
-
-- `lib/rails_ai_bridge.rb` — Main entry point, public API (Zeitwerk autoloaded)
-- `lib/rails_ai_bridge/configuration.rb` — User-facing config with presets (:standard, :full)
-- `lib/rails_ai_bridge/introspector.rb` — Orchestrates sub-introspectors
-- `lib/rails_ai_bridge/introspectors/` — Built-in introspector classes; `:standard` preset runs **9**, `:full` runs **28** (see `Configuration::PRESETS`). Registry: `Introspector::BUILTIN_INTROSPECTORS` (`:full` already includes `non_ar_models`; opt-in-only symbols not in any preset: `database_stats`, `semantic`).
-- `lib/rails_ai_bridge/tools/` — 22 built-in MCP tools using the official mcp SDK (hosts can add more via `additional_tools`)
-- `lib/rails_ai_bridge/serializers/` — Output formatters (claude, claude_rules, codex, cursor_rules, devin, devin_rules, copilot, copilot_instructions, gemini, rules, markdown, JSON)
-- `lib/rails_ai_bridge/resources.rb` — MCP resources (static data AI clients read directly)
-- `lib/rails_ai_bridge/server.rb` — MCP server configuration (stdio + HTTP transports)
-- `lib/rails_ai_bridge/middleware.rb` — Rack middleware for auto-mounting MCP HTTP endpoint
-- `lib/rails_ai_bridge/fingerprinter.rb` — SHA256 file fingerprinting for cache invalidation
-- `lib/rails_ai_bridge/doctor.rb` — Diagnostic checks and AI readiness scoring
-- `lib/rails_ai_bridge/watcher.rb` — File watcher for auto-regenerating context files
-- `lib/rails_ai_bridge/engine.rb` — Rails Engine for auto-integration
-- `lib/rails_ai_bridge/registry/` — Outbound context provider stack: `EndpointPolicy` (SSRF allowlist), `ContextProviderClient` (MCP SDK HTTP client), `ContextAggregator` (fetch/map/limit), `ProviderRequestScope` (per-call memoization), `MessageSanitizer` (credential redaction)
-- `lib/rails_ai_bridge/config/context_providers.rb` — Provider configuration (enabled, allowed_hosts, timeout, limits, auth_resolver)
-- `lib/generators/rails_ai_bridge/install/` — Install generator (creates .mcp.json, initializer, context files)
-
 ## Key Design Decisions
 
 1. **Built on official mcp SDK** — not a custom protocol implementation
@@ -79,12 +60,6 @@ gh stack create "feat: description (#issue)"
 # Restack after bottom PR merges
 gh stack rebase
 ```
-
-<!-- lean-ctx -->
-## lean-ctx
-
-Prefer lean-ctx MCP tools over native equivalents for token savings.
-<!-- /lean-ctx -->
 
 ## Code intelligence
 
