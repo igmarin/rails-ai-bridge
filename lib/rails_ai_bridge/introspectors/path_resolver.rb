@@ -208,7 +208,7 @@ module RailsAiBridge
         unique = matches.uniq.sort
         count = unique.size
         cap = max_files_per_path
-        warn_truncated(logical_path, count, cap) if count > cap
+        warn_truncated("#{logical_path.inspect} #{safe_pattern.inspect}", count, cap) if count > cap
         unique.take(cap)
       end
 
@@ -256,15 +256,17 @@ module RailsAiBridge
       end
 
       # Logs that {#glob_for} dropped matches past the cap. Only the logical
-      # path is logged, never absolute paths, so the app root stays out of logs.
+      # path and the relative pattern are logged, never absolute paths, so the
+      # app root stays out of logs. The pattern tells apart several calls on
+      # the same logical path in one run.
       #
-      # @param logical_path [String] Rails path key that was globbed
+      # @param glob [String] logical path and relative pattern, e.g. +"app/views" "**/*"+
       # @param count [Integer] de-duplicated matches before truncation
       # @param cap [Integer] max_files_per_path in effect
       # @return [nil]
-      def warn_truncated(logical_path, count, cap)
+      def warn_truncated(glob, count, cap)
         SafeLogger.warn(
-          "[rails-ai-bridge] PathResolver#glob_for #{logical_path.inspect}: " \
+          "[rails-ai-bridge] PathResolver#glob_for #{glob}: " \
           "#{count} matches, kept the first #{cap} (max_files_per_path)"
         )
       end
