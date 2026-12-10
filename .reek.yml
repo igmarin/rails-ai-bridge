@@ -2,6 +2,14 @@
 ---
 exclude_paths:
   - spec/fixtures/**/*.rb
+# Stateless function modules: under module_function reek skipped these two checks, but
+# ContextSummary extends them, so they use `extend self` to keep their methods public.
+directories:
+  "lib/rails_ai_bridge/serializers/context_summary":
+    UtilityFunction:
+      enabled: false
+    FeatureEnvy:
+      enabled: false
 detectors:
   Attribute:
     exclude:
@@ -901,8 +909,8 @@ detectors:
     - RailsAiBridge::Serializers::ContextFileSerializer#call
     - RailsAiBridge::Serializers::ContextFileSerializer#process_format
     - RailsAiBridge::Serializers::ContextFileSerializer::FreshnessWriter#write_to
-    - RailsAiBridge::Serializers::ContextSummary#recently_migrated?
-    - RailsAiBridge::Serializers::ContextSummary#routes_stack_line
+    - RailsAiBridge::Serializers::ContextSummary::ColumnSummary#recently_migrated?
+    - RailsAiBridge::Serializers::ContextSummary::RouteSummary#routes_stack_line
     - RailsAiBridge::Serializers::Formatters::Sections::ActiveStorageFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ApiFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::AppOverviewFormatter#render
@@ -1089,7 +1097,7 @@ detectors:
     - RailsAiBridge::Registry::PackResolver#gather_active_packs
     - RailsAiBridge::Registry::PackResolver#warn_missing_dependencies
     - RailsAiBridge::RubydexAdapter#file_declarations
-    - RailsAiBridge::Serializers::ContextSummary#recently_migrated?
+    - RailsAiBridge::Serializers::ContextSummary::ColumnSummary#recently_migrated?
     - RailsAiBridge::Serializers::Formatters::Sections::ActionMailboxFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ActionTextFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::ActiveStorageFormatter#render
