@@ -130,6 +130,29 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
     ensure
       config.context_layout = original
     end
+
+    it 'counts :codex as installed from AGENTS.md alone with legacy_agent_files on' do
+      original = [config.context_layout, config.legacy_agent_files]
+      config.context_layout = :agents_md
+      RailsAiBridge.deprecator.silence { config.legacy_agent_files = true }
+      write_fresh_fixture(format: %i[codex], split_rules: false)
+
+      expect(result).to have_attributes(missing: [], installed: { codex: false })
+    ensure
+      config.context_layout, config.legacy_agent_files = original
+    end
+
+    it "does not take Codex's .codex/README.md as proof that Claude's split rules are installed" do
+      original = [config.context_layout, config.legacy_agent_files]
+      config.context_layout = :agents_md
+      RailsAiBridge.deprecator.silence { config.legacy_agent_files = true }
+      write_fresh_fixture(format: %i[claude], split_rules: false)
+      write_fresh_fixture(format: %i[codex], split_rules: true)
+
+      expect(result).to have_attributes(missing: [], installed: { claude: false, codex: true })
+    ensure
+      config.context_layout, config.legacy_agent_files = original
+    end
   end
 
   it 'does not raise the :devin deprecation from its own per-format generation' do

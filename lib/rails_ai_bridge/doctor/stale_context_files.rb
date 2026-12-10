@@ -109,7 +109,8 @@ module RailsAiBridge
 
       # A format is installed when one of its files is on disk. A file more than one format writes
       # (AGENTS.md under +:agents_md+) is not proof, unless the format writes nothing else.
-      # Its split rules are installed when one of them is on disk.
+      # Its split rules are installed when one of them is on disk, not counting split rules of a
+      # format the layout adds (+.codex/README.md+ next to +:claude+): those belong to that format.
       #
       # @param files [Hash{Symbol => Array(Array<String>, Array<String>)}] from {#format_files}
       # @return [Hash{Symbol => Boolean}] installed format => split rules installed
@@ -117,8 +118,15 @@ module RailsAiBridge
         shared = files.values.flatten.tally.select { |_path, writers| writers > 1 }.keys
         files.each_with_object({}) do |(fmt, (main, split)), installed|
           paths = main + split
-          installed[fmt] = on_disk?(split) if on_disk?((paths - shared).presence || paths)
+          installed[fmt] = on_disk?(split - added_split(fmt, files)) if on_disk?((paths - shared).presence || paths)
         end
+      end
+
+      # @param fmt [Symbol]
+      # @param files [Hash{Symbol => Array(Array<String>, Array<String>)}] from {#format_files}
+      # @return [Array<String>] split-rule paths of the formats the layout adds when +fmt+ is generated
+      def added_split(fmt, files)
+        files.values_at(*Serializers::ContextLayout.formats_for([fmt], @config) - [fmt]).flat_map(&:last)
       end
 
       # @param paths [Array<String>] paths relative to the output directory

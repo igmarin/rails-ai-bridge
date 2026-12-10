@@ -48,15 +48,24 @@ module RailsAiBridge
         # @param name [String] check display name
         # @param tool_name [String] MCP tool name
         # @param pass_message [String]
-        # @param fix [String] fix shown when the tool is not registered
+        # @param fix [String] fix shown when the tool is not registered and +config.excluded_tools+ does not name it
         # @return [Doctor::Check]
         def tool_check(name, tool_name, pass_message:, fix:)
           check(name, tool_registered?(tool_name),
                 pass: { message: pass_message },
-                fail: { status: :fail, message: "#{tool_name} is not registered", fix: fix })
+                fail: { status: :fail, message: "#{tool_name} is not registered", fix: excluded_fix(tool_name) || fix })
         rescue ConfigurationError => error
           new_check(name: name, status: :fail, message: "MCP tool list could not be built: #{error.message}",
                     fix: 'Remove unknown names from `config.excluded_tools`')
+        end
+
+        # :reek:UtilityFunction -- reads global config, not checker state
+        # @param tool_name [String] MCP tool name
+        # @return [String, nil] how to re-enable the tool when +config.excluded_tools+ names it
+        def excluded_fix(tool_name)
+          return unless Array(RailsAiBridge.configuration.excluded_tools).map(&:to_s).include?(tool_name)
+
+          "Remove `#{tool_name}` from `config.excluded_tools` to enable it"
         end
 
         # :reek:UtilityFunction -- reads the server's tool list and global config, not checker state
