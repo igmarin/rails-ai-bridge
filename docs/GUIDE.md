@@ -765,7 +765,7 @@ Returns the full content of a named skill or agent from the registry. Follows pa
 | Param | Type | Description |
 |-------|------|-------------|
 | `name` | string | **Required.** Skill or agent name (e.g. `code-review`). |
-| `pack` | string | Pin resolution to one pack. Default: the highest-priority match across loaded packs. |
+| `pack` | string | Prefer this pack. If it doesn't have the skill, the highest-priority match from another loaded pack is returned with a pack-mismatch notice. Default: the highest-priority match across loaded packs. |
 | `type` | string | `skill` (default) / `agent` |
 
 ### rails_use_skill
@@ -800,7 +800,7 @@ Fetches context from external MCP providers declared in the registry manifest. R
 
 | Param | Type | Description |
 |-------|------|-------------|
-| `provider` | string | Provider name from the registry manifest. Omit to fetch every declared provider. |
+| `provider` | string | Provider name from the registry manifest. Omit to fetch declared providers in order until `max_providers` (default 8) or `aggregation_budget_seconds` (default 30) is reached. Name a provider to fetch one the default batch didn't reach. |
 
 ### Detail Level Summary
 
