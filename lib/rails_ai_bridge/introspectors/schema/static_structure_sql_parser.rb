@@ -80,10 +80,10 @@ module RailsAiBridge
         # whitespace, an identifier (optionally quoted), then the type/modifiers.
         COLUMN_LINE = /\A\s+"?([A-Za-z_]\w*)"?\s+(.+)/
 
-        # Regex matching a +CREATE INDEX+ statement. Captures the target table
-        # and the raw parenthesised column list; only the first column is kept
-        # (parity with {StaticSchemaParser}).
-        INDEX_LINE = /\ACREATE\s+(?:UNIQUE\s+)?INDEX\s+.+?\s+ON\s+(?:[\w"]+\.)?"?([A-Za-z_]\w*)"?\s+(?:USING\s+\w+\s+)?\(([^)]+)\)/
+        # Regex matching a +CREATE INDEX+ statement. Captures +UNIQUE+, the index
+        # name, the target table and the raw parenthesised column list; only the
+        # first simple column is kept.
+        INDEX_LINE = /\ACREATE\s+(UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?"?(\w+)"?\s+ON\s+(?:[\w"]+\.)?"?([A-Za-z_]\w*)"?\s+(?:USING\s+\w+\s+)?\(([^)]+)\)/
 
         # Regex matching an +ALTER TABLE [ONLY] [schema.]table+ statement, which
         # in pg_dump precedes an +ADD CONSTRAINT+ line. Captures the target table.
@@ -367,8 +367,8 @@ module RailsAiBridge
           @tables[@current_table][:columns] << { name: match[1], type: normalize_type(match[2]) }
         end
 
-        # Adds an index entry (first column only) to the matching table. No-ops
-        # when the table is not present in +@tables+.
+        # Adds an index entry (+{ name:, columns: [first column], unique: }+) to
+        # the matching table. No-ops when the table is not present in +@tables+.
         #
         # @param line [String]
         # @return [Boolean] +true+ if the line matched
@@ -376,8 +376,9 @@ module RailsAiBridge
           match = INDEX_LINE.match(line)
           return false unless match
 
-          column = first_index_column(match[2])
-          @tables[match[1]]&.dig(:indexes)&.push({ columns: column }) if column
+          column = first_index_column(match[4])
+          entry = { name: match[2], columns: [column], unique: !match[1].nil? }
+          @tables[match[3]]&.dig(:indexes)&.push(entry) if column
           true
         end
 

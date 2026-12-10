@@ -229,6 +229,28 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
       end
     end
 
+    context 'when a controller raises with a URL in the message' do
+      let(:logged) { [] }
+
+      before do
+        allow(introspector).to receive(:extract_controller_details)
+          .and_raise(StandardError, 'connect to https://user:pw@db.internal:5432/app failed')
+        allow(Rails.logger).to receive(:debug) { |&blk| logged << blk.call }
+      end
+
+      it 'redacts the URL in the stored error' do
+        errors = result[:controllers].values.pluck(:error)
+        expect(errors).to all(include('[redacted]'))
+        expect(errors.join).not_to include('https://')
+      end
+
+      it 'redacts the URL in the debug log' do
+        result
+        expect(logged).not_to be_empty
+        expect(logged.join).not_to include('https://')
+      end
+    end
+
     context 'when call raises at top level' do
       before { allow(introspector).to receive(:eager_load_controllers!).and_raise(StandardError, 'eager boom') }
 
