@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::ViewIntrospector::HelperExtractor do
+RSpec.describe RailsAiBridge::Introspectors::ViewIntrospector.const_get(:HelperExtractor) do
   subject(:helpers) { described_class.new(RailsAiBridge::Introspectors::PathResolver.new(app)).call }
 
   let(:root_path) { Dir.mktmpdir('rails-ai-bridge-helper-extractor') }

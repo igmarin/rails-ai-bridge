@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.6.0] - 2026-12-10
 
 ### Added
 
@@ -37,8 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - More swallowed errors are now logged, with fallbacks unchanged: the config, multi_database, active_storage, controllers and schema introspectors log a sanitized `Rails.logger.warn` when a lookup fails; the remaining rescues in those files, `ContextProviderClient` and `SkillSourceResolver` already mark or log the error or carry a comment saying why silence is correct (#394).
 - `Serializers::ContextSummary` is split into focused modules under `context_summary/` (routes, model ranking, test commands, columns, config file filter, performance section, database size); its public methods and constants are unchanged (#407).
 - Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
-- Internal: `RubydexAdapter` index-path sanitizing and codebase statistics are extracted into `RubydexAdapter::IndexPath` and `RubydexAdapter::CodebaseStats`; the adapter's public API and behavior are unchanged (#403).
-- Internal: `Schema::StaticStructureSqlParser` column, index, foreign-key and partition parsing are extracted into `StaticStructureSqlParser::ColumnParser`, `IndexParser`, `ForeignKeyParser` and `PartitionTracker`; the parser's public API and output are unchanged (#406).
+- Internal: `RubydexAdapter` index-path sanitizing and codebase statistics are extracted into the private constants `RubydexAdapter::IndexPath` and `RubydexAdapter::CodebaseStats`; the adapter's public API and behavior are unchanged (#403).
+- Internal: `Schema::StaticStructureSqlParser` column, index, foreign-key and partition parsing are extracted into the private constants `StaticStructureSqlParser::ColumnParser`, `IndexParser`, `ForeignKeyParser` and `PartitionTracker`; the parser's public API and output are unchanged (#406).
 - `docs/assistant-compatibility.md` names the format that writes each file, for use with `rails ai:bridge:<format>`, and links the golden-file spec that checks those paths. The OpenCode and VS Code sources were re-checked on 2026-12-10 (#340).
 - `docs/assistant-compatibility.md` gains a "Known gaps" list (the one real gap: the install generator writes no OpenCode `opencode.json` MCP entry), and `assistant_compatibility_spec.rb` checks the golden output against the OpenCode `AGENTS.md` and VS Code / Copilot `applyTo` contracts in both layouts (#340).
 

@@ -34,6 +34,7 @@ module RailsAiBridge
           nil
         end
       end
+      private_constant :HelperExtractor
     end
   end
 end

@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::IndexParser do
+RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser.const_get(:IndexParser) do
   subject(:parser) { described_class.new(tables) }
 
   let(:tables) { { 'users' => { columns: [], indexes: [], foreign_keys: [] } } }

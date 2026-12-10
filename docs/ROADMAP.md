@@ -62,9 +62,7 @@ Epic [#259](https://github.com/igmarin/rails-ai-bridge/issues/259) — Growth & 
 | #265 | Dependency graph | introspector + `rails_get_dependency_graph` tool (woods-style edges); design doc first |
 | #266 | Multi-project | `switch_project`, version-manager-aware booting; config-server rework design doc first |
 
-## 5.6 (unreleased): context layout, CI check, deprecations
-
-In CHANGELOG "Unreleased"; not yet released.
+## 5.6.0 (released 2026-12-10): context layout, CI check, deprecations
 
 | # | Item | Status |
 |---|------|--------|

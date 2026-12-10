@@ -52,6 +52,7 @@ module RailsAiBridge
             CONSTRAINT_KEYWORDS.include?(name.upcase)
           end
         end
+        private_constant :ColumnParser
       end
     end
   end

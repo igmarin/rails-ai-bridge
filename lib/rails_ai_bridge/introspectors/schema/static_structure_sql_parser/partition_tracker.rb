@@ -183,6 +183,7 @@ module RailsAiBridge
             columns.map(&:dup)
           end
         end
+        private_constant :PartitionTracker
       end
     end
   end

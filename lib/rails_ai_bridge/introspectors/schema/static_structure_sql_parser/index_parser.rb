@@ -62,6 +62,7 @@ module RailsAiBridge
             first.slice(/[A-Za-z_]\w*/)
           end
         end
+        private_constant :IndexParser
       end
     end
   end

@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker do
+RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser.const_get(:PartitionTracker) do
   subject(:tracker) { described_class.new(tables) }
 
   let(:empty_entry) { { columns: [], indexes: [], foreign_keys: [] } }
