@@ -7,7 +7,7 @@ module RailsAiBridge
       # Each file is hard-capped at {MAX_CHARS_PER_FILE} characters (under Devin's 6K limit).
       class DevinRulesSerializer
         # Per-file character cap before truncation.
-        MAX_CHARS_PER_FILE = 5_800
+        MAX_CHARS_PER_FILE = DevinCharCap::MAX_CHARS
 
         # @return [Hash] Introspection context passed to serializers.
         attr_reader :context
@@ -28,7 +28,7 @@ module RailsAiBridge
           }
 
           # Enforce Devin's 6K limit
-          files.transform_values! { |content| content && content[0...MAX_CHARS_PER_FILE] }
+          files.transform_values! { |content| DevinCharCap.truncate(content) }
 
           RuleFileWriter.new(File.join(output_dir, '.devin', 'rules')).call(files)
         end

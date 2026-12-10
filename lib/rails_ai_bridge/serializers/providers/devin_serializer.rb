@@ -7,7 +7,7 @@ module RailsAiBridge
       # Always produces compact output regardless of +context_mode+.
       class DevinSerializer < BaseProviderSerializer
         # Maximum body length before truncation (buffer under Devin's 6K cap).
-        MAX_CHARS = 5_800
+        MAX_CHARS = DevinCharCap::MAX_CHARS
 
         # @param context [Hash] Introspection hash from {Introspector#call}.
         # @param config [RailsAiBridge::Configuration] Bridge configuration.
@@ -17,13 +17,8 @@ module RailsAiBridge
 
         # @return [String] Devin rules file body, capped at +MAX_CHARS+ when over the limit.
         def call
-          content = render
           # HARD enforce character limit — Devin silently truncates
-          if content.length > MAX_CHARS
-            content = content[0...MAX_CHARS]
-            content += "\n\n# Use MCP tools for full details."
-          end
-          content
+          DevinCharCap.truncate(render, suffix: "\n\n# Use MCP tools for full details.")
         end
 
         private

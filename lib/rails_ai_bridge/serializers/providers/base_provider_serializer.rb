@@ -49,6 +49,26 @@ module RailsAiBridge
           line_enforcer.enforce(lines).join("\n")
         end
 
+        # Template for the compact instruction files (Codex +AGENTS.md+, Copilot instructions).
+        # Subclasses fill the hooks: {#instructions_intro_lines}, {#after_stack_lines},
+        # {#models_section_lines}, {#models_and_architecture_lines}, {#tool_reference_lines},
+        # {#closing_lines} and {#finish_instructions}.
+        #
+        # @return [String] Compact markdown body.
+        def render_instructions_compact
+          lines = [
+            *render_header, '', *instructions_intro_lines,
+            *SharedAssistantGuidance.compact_engineering_rules_lines,
+            *render_stack_overview, *after_stack_lines,
+            *SharedAssistantGuidance.repo_specific_guidance_section_lines,
+            *SharedAssistantGuidance.performance_security_and_rails_examples_lines, '',
+            *models_and_architecture_lines,
+            *(ContextLayout.omit_tool_table?(config) ? ContextLayout::MCP_POINTER_LINES : tool_reference_lines),
+            *closing_lines
+          ]
+          finish_instructions(lines)
+        end
+
         # Document intro: header followed by the anti-hallucination rules,
         # which must sit near the top so bottom-trimming never drops them.
         #
@@ -261,6 +281,35 @@ module RailsAiBridge
         end
 
         private
+
+        # Hook for {#render_instructions_compact}: lines between the header and the engineering rules.
+        # @return [Array<String>]
+        def instructions_intro_lines = []
+
+        # Hook for {#render_instructions_compact}: lines right after the stack overview.
+        # @return [Array<String>]
+        def after_stack_lines = []
+
+        # Hook for {#render_instructions_compact}: the models section.
+        # @return [Array<String>]
+        def models_section_lines = []
+
+        # Hook for {#render_instructions_compact}: architecture and models, in that order by default.
+        # @return [Array<String>]
+        def models_and_architecture_lines = render_architecture + models_section_lines
+
+        # Hook for {#render_instructions_compact}: the MCP tool reference, used unless the tool table is omitted.
+        # @return [Array<String>]
+        def tool_reference_lines = []
+
+        # Hook for {#render_instructions_compact}: the last section.
+        # @return [Array<String>]
+        def closing_lines = render_footer
+
+        # Hook for {#render_instructions_compact}: turns the lines into the document.
+        # @param lines [Array<String>]
+        # @return [String]
+        def finish_instructions(lines) = lines.join("\n")
 
         # @return [String] security bullet, with notes for detected gems from {GEM_SECURITY_NOTES}
         def security_consideration_line
