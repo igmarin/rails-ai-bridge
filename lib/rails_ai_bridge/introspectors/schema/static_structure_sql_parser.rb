@@ -372,6 +372,9 @@ module RailsAiBridge
         #
         # @param line [String]
         # @return [Boolean] +true+ if the line matched
+        # :reek:FeatureEnvy -- reads the captures of its own regex match
+        # :reek:NilCheck -- an absent UNIQUE capture is nil; a missing table is skipped
+        # :reek:TooManyStatements -- match, build and append one index entry
         def parse_index_line?(line)
           match = INDEX_LINE.match(line)
           return false unless match
