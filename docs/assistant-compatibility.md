@@ -58,12 +58,16 @@ both layouts below instead of becoming an `@AGENTS.md` pointer.
 below. `config.context_layout` chooses between two layouts; see
 [GUIDE — Options reference](GUIDE.md#options-reference) for the setting.
 
+Under `:agents_md`, `rails ai:bridge:claude` writes `AGENTS.md` as well as `CLAUDE.md`. With the
+default settings that replaces an existing `AGENTS.md` in full, hand-written text included; set
+`config.output.managed_region = true` to keep text outside the generated block.
+
 | Assistant | Format | `:per_assistant` (default) | `:agents_md` (opt-in) |
 |---|---|---|---|
 | Claude Code | `claude` | `CLAUDE.md` (full summary), `.claude/rules/rails-context.md`, `rails-schema.md`, `rails-models.md`, `rails-mcp-tools.md` | `CLAUDE.md` whose generated block is `@AGENTS.md` (text outside the block is kept); `rails-schema.md` and `rails-models.md` get `paths:` frontmatter |
 | Codex, Cursor / Grok Build, and any `AGENTS.md` reader (shared) | `codex` | `AGENTS.md` (full summary) | `AGENTS.md` is the one full summary, always written when `CLAUDE.md` is |
-| Cursor | `cursor` | `.cursor/rules/rails-engineering.mdc`, `rails-project.mdc`, `rails-models.mdc`, `rails-controllers.mdc`, `rails-mcp-tools.mdc` | Same minus `rails-project.mdc` (Cursor reads the summary from `AGENTS.md`) |
-| Devin | `devin` | `.devin/rules/rails-context.md`, `rails-mcp-tools.md` (the `:devin` format is deprecated, removed in 6.0) | Same minus `rails-context.md` (Devin reads `AGENTS.md`) |
+| Cursor | `cursor` | `.cursor/rules/rails-engineering.mdc`, `rails-project.mdc`, `rails-models.mdc`, `rails-controllers.mdc`, `rails-mcp-tools.mdc` | Same minus `rails-project.mdc` (Cursor reads the summary from `AGENTS.md`, which this task does not write: run `rails ai:bridge:codex` too) |
+| Devin | `devin` | `.devin/rules/rails-context.md`, `rails-mcp-tools.md` (the `:devin` format is deprecated, removed in 6.0) | Same minus `rails-context.md` (Devin reads `AGENTS.md`, which this task does not write: run `rails ai:bridge:codex` too) |
 | GitHub Copilot | `copilot` | `.github/copilot-instructions.md`, `.github/instructions/rails-models.instructions.md`, `rails-controllers.instructions.md`, `rails-mcp-tools.instructions.md` | Same, full bodies |
 | Gemini | `gemini` | `GEMINI.md` (full summary) | Same, full body |
 | Programmatic | `json` | `.ai-context.json` | Same |
