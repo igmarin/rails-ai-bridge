@@ -45,5 +45,6 @@ module RailsAiBridge
         0
       end
     end
+    private_constant :CodebaseStats
   end
 end

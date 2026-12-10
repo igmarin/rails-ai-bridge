@@ -37,6 +37,7 @@ module RailsAiBridge
           end
         end
       end
+      private_constant :TemplateEngineDetector
     end
   end
 end

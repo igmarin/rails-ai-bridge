@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::RubydexAdapter::CodebaseStats do
+RSpec.describe RailsAiBridge::RubydexAdapter.const_get(:CodebaseStats) do
   subject(:stats) { described_class.new(graph, serializer: serializer, method_counter: method_counter) }
 
   let(:declarations) { [double('class_decl'), double('module_decl'), double('other_decl')] }

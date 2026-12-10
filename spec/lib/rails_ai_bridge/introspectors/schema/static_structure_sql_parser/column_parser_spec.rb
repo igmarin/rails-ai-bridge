@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::ColumnParser do
+RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser.const_get(:ColumnParser) do
   it 'returns the column name and bare SQL type' do
     expect(described_class.parse("    email character varying DEFAULT ''::character varying NOT NULL,\n"))
       .to eq(name: 'email', type: 'character varying')

@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::ForeignKeyParser do
+RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser.const_get(:ForeignKeyParser) do
   subject(:parser) { described_class.new(tables) }
 
   let(:tables) { { 'posts' => { columns: [], indexes: [], foreign_keys: [] } } }

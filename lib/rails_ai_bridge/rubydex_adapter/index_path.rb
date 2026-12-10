@@ -45,5 +45,6 @@ module RailsAiBridge
       end
       private_class_method :nearest_existing_realpath
     end
+    private_constant :IndexPath
   end
 end

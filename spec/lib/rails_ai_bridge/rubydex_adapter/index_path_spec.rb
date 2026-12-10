@@ -3,7 +3,7 @@
 require 'spec_helper'
 require 'tmpdir'
 
-RSpec.describe RailsAiBridge::RubydexAdapter::IndexPath do
+RSpec.describe RailsAiBridge::RubydexAdapter.const_get(:IndexPath) do
   let(:temp) { File.realpath(Dir.mktmpdir) }
   let(:root) { File.join(temp, 'root') }
 

@@ -99,6 +99,7 @@ module RailsAiBridge
             match && match[1].strip.squeeze(' ').upcase
           end
         end
+        private_constant :ForeignKeyParser
       end
     end
   end
