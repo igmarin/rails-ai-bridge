@@ -155,6 +155,28 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
       expect(paths.size).to eq(3)
       expect(paths).to eq(expected)
     end
+
+    it 'logs one warning naming the logical path, pattern, match count and cap when glob_for drops matches' do
+      allow(Rails.logger).to receive(:warn)
+
+      paths = resolver.glob_for('app/models', '**/*.rb')
+
+      expect(paths).to eq([
+                            models_dir.join('alpha.rb').to_s,
+                            models_dir.join('billing/account.rb').to_s,
+                            models_dir.join('mid.rb').to_s
+                          ])
+      expect(Rails.logger).to have_received(:warn).once.with(%r{"app/models" "\*\*/\*\.rb": 4 matches.*first 3})
+    end
+
+    it 'does not warn when glob_for matches exactly the cap' do
+      allow(Rails.logger).to receive(:warn)
+
+      paths = resolver.glob_for('app/models', '*.rb')
+
+      expect(paths.size).to eq(3)
+      expect(Rails.logger).not_to have_received(:warn)
+    end
   end
 
   it 'rejects traversal in relative file lookups' do
