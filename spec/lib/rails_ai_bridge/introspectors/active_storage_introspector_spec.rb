@@ -49,7 +49,8 @@ RSpec.describe RailsAiBridge::Introspectors::ActiveStorageIntrospector do
       expect(result[:direct_upload]).to be false
     end
 
-    it 'treats direct upload scan path errors as no direct uploads' do
+    it 'treats direct upload scan path errors as no direct uploads and logs them' do
+      allow(Rails.logger).to receive(:warn)
       resolver = instance_double(
         RailsAiBridge::Introspectors::PathResolver,
         files_for: [],
@@ -59,6 +60,8 @@ RSpec.describe RailsAiBridge::Introspectors::ActiveStorageIntrospector do
       allow(RailsAiBridge::Introspectors::PathResolver).to receive(:new).and_return(resolver)
 
       expect(described_class.new(Rails.application).call[:direct_upload]).to be false
+      expect(Rails.logger).to have_received(:warn)
+        .with(/active_storage\.direct_upload_glob_failed: StandardError: path failure/)
     end
 
     it 'returns installed flag as boolean' do
@@ -136,8 +139,10 @@ RSpec.describe RailsAiBridge::Introspectors::ActiveStorageIntrospector do
         FileUtils.rm_f(bad_model)
       end
 
-      it 'returns empty attachments array' do
+      it 'returns empty attachments array and logs the failure' do
+        allow(Rails.logger).to receive(:warn)
         expect(result[:attachments]).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/active_storage\.attachments_failed: StandardError: read error/)
       end
     end
 
@@ -171,8 +176,10 @@ RSpec.describe RailsAiBridge::Introspectors::ActiveStorageIntrospector do
         end
       end
 
-      it 'returns empty storage_services on error' do
+      it 'returns empty storage_services on error and logs it' do
+        allow(Rails.logger).to receive(:warn)
         expect(result[:storage_services]).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/active_storage\.storage_yml_failed: StandardError: yaml error/)
       end
     end
 

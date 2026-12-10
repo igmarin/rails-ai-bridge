@@ -142,6 +142,7 @@ module RailsAiBridge
       def with_timeout(label, &)
         Timeout.timeout(@timeout, &)
       rescue Timeout::Error
+        # Re-raised with context; not swallowed.
         raise "#{label} timed out after #{@timeout}s"
       end
 
@@ -296,6 +297,7 @@ module RailsAiBridge
       def current_commit(path)
         @git_runner.current_commit(path)
       rescue StandardError => error
+        # Re-raised with context; not swallowed.
         raise ResolutionError, "failed to read current commit for pack at #{path}: #{error.message}"
       end
 
@@ -350,6 +352,7 @@ module RailsAiBridge
         end
         record_pull(cache_path)
       rescue StandardError => error
+        # Re-raised with context; not swallowed.
         raise ResolutionError, "git pull failed for pack: #{source}: #{error.message}"
       end
 
@@ -361,6 +364,7 @@ module RailsAiBridge
         end
         record_pull(cache_path)
       rescue StandardError => error
+        # Re-raised with context; not swallowed.
         FileUtils.rm_rf(cache_path)
         raise ResolutionError, "git clone failed for pack: #{source}: #{error.message}"
       end
@@ -370,6 +374,7 @@ module RailsAiBridge
           @git_runner.checkout_ref(cache_path, ref)
         end
       rescue StandardError => error
+        # Re-raised with context; not swallowed.
         raise ResolutionError, "git checkout #{ref} failed for pack: #{source}: #{error.message}"
       end
 

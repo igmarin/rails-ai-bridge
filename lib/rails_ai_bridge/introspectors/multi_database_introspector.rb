@@ -44,10 +44,12 @@ module RailsAiBridge
         else
           parse_database_yml
         end
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('multi_database.configurations_failed', error)
         parse_database_yml
       end
 
+      # :reek:FeatureEnvy -- reads replica flags off each database config
       def discover_replicas
         if defined?(ActiveRecord::Base)
           configs = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env)
@@ -57,17 +59,20 @@ module RailsAiBridge
         else
           []
         end
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('multi_database.replicas_failed', error)
         []
       end
 
+      # :reek:TooManyStatements -- exist guard, read, match and logged rescue
       def detect_sharding
         database_yml = File.join(root, 'config/database.yml')
         return nil unless File.exist?(database_yml)
 
         content = File.read(database_yml)
         { detected: true, note: 'Sharding configuration found in database.yml' } if content.match?(/shard/i)
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('multi_database.sharding_failed', error)
         nil
       end
 
@@ -90,7 +95,8 @@ module RailsAiBridge
           end
             connections << { model: model_name, uses_connected_to: true }
           end
-        rescue StandardError
+        rescue StandardError => error
+          log_warning('multi_database.model_read_failed', error)
           next
         end
 
@@ -124,7 +130,8 @@ module RailsAiBridge
         end
 
         databases
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('multi_database.database_yml_failed', error)
         []
       end
 
@@ -137,7 +144,19 @@ module RailsAiBridge
           name
         end
       rescue StandardError
+        # Unparseable URL: 'external' is the intended placeholder, nothing to report.
         'external'
+      end
+
+      # Sanitized one-line warning, same shape as +RubydexAdapter::MethodCounter.log_warning+.
+      #
+      # @param event [String] event name
+      # @param error [StandardError] the rescued error
+      # @return [void]
+      # :reek:UtilityFunction -- formats the rescued error; no instance state needed
+      def log_warning(event, error)
+        message = Registry::MessageSanitizer.sanitize(error.message)
+        SafeLogger.warn("[rails-ai-bridge] #{event}: #{error.class}: #{message}")
       end
     end
   end
