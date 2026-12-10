@@ -7,6 +7,51 @@ module RailsAiBridge
       # In +:compact+ mode (default), output includes MCP tool reference and Copilot-specific header.
       # In +:full+ mode, delegates to {MarkdownSerializer} with Copilot header and footer formatters.
       class CopilotSerializer < BaseProviderSerializer
+        # Static Copilot MCP tool reference returned by {#tool_reference_lines}.
+        TOOL_REFERENCE_LINES = [
+          '## MCP Tool Reference',
+          '',
+          'This project has MCP tools for live introspection.',
+          'Start with `detail:"summary"`, then drill into specifics — full output is large.',
+          '',
+          '### Detail levels (schema, routes, models, controllers)',
+          '- `summary` — names + counts (default limit: 50)',
+          '- `standard` — names + key details (default limit: 15, this is the default)',
+          '- `full` — everything including indexes, FKs (default limit: 5)',
+          '',
+          '### rails_get_schema',
+          'Params: `table`, `detail`, `limit`, `offset`, `format`',
+          '- `rails_get_schema(detail:"summary")` — all tables with column counts',
+          '- `rails_get_schema(table:"users")` — full detail for one table',
+          '- `rails_get_schema(detail:"summary", limit:20, offset:40)` — paginate',
+          '',
+          '### rails_get_model_details',
+          'Params: `model`, `detail`',
+          '- `rails_get_model_details(detail:"summary")` — list all model names',
+          '- `rails_get_model_details(model:"User")` — associations, validations, scopes, enums',
+          '',
+          '### rails_get_routes',
+          'Params: `controller`, `detail`, `limit`, `offset`',
+          '- `rails_get_routes(detail:"summary")` — route counts per controller',
+          '- `rails_get_routes(controller:"users")` — routes for one controller',
+          '',
+          '### rails_get_controllers',
+          'Params: `controller`, `detail`',
+          '- `rails_get_controllers(detail:"summary")` — names + action counts',
+          '- `rails_get_controllers(controller:"UsersController")` — actions, filters, params',
+          '',
+          '### Other tools',
+          '- `rails_get_config` — cache store, session, timezone, middleware',
+          '- `rails_get_test_info` — test framework, factories/fixtures, CI config',
+          '- `rails_get_gems` — notable gems categorized by function',
+          '- `rails_get_conventions` — architecture patterns, directory structure',
+          '- `rails_search_code(pattern:"regex", file_type:"rb", max_results:20)` — codebase search',
+          '',
+          '_The same MCP reference also appears under `.github/instructions/rails-mcp-tools.instructions.md` ' \
+          'and `.cursor/rules/rails-mcp-tools.mdc` for path-scoped clients._',
+          ''
+        ].freeze
+
         # @param context [Hash] The introspection context.
         # @param config [RailsAiBridge::Configuration] The configuration object.
         def initialize(context, config: RailsAiBridge.configuration)
@@ -48,52 +93,7 @@ module RailsAiBridge
 
         # Renders Copilot-specific MCP tool reference.
         # @return [Array<String>] Lines for the MCP tool reference.
-        def tool_reference_lines
-          lines = [
-            '## MCP Tool Reference',
-            '',
-            'This project has MCP tools for live introspection.',
-            'Start with `detail:"summary"`, then drill into specifics — full output is large.',
-            '',
-            '### Detail levels (schema, routes, models, controllers)',
-            '- `summary` — names + counts (default limit: 50)',
-            '- `standard` — names + key details (default limit: 15, this is the default)',
-            '- `full` — everything including indexes, FKs (default limit: 5)',
-            '',
-            '### rails_get_schema',
-            'Params: `table`, `detail`, `limit`, `offset`, `format`',
-            '- `rails_get_schema(detail:"summary")` — all tables with column counts',
-            '- `rails_get_schema(table:"users")` — full detail for one table',
-            '- `rails_get_schema(detail:"summary", limit:20, offset:40)` — paginate',
-            '',
-            '### rails_get_model_details',
-            'Params: `model`, `detail`',
-            '- `rails_get_model_details(detail:"summary")` — list all model names',
-            '- `rails_get_model_details(model:"User")` — associations, validations, scopes, enums'
-          ]
-          lines << ''
-          lines << '### rails_get_routes'
-          lines << 'Params: `controller`, `detail`, `limit`, `offset`'
-          lines << '- `rails_get_routes(detail:"summary")` — route counts per controller'
-          lines << '- `rails_get_routes(controller:"users")` — routes for one controller'
-          lines << ''
-          lines << '### rails_get_controllers'
-          lines << 'Params: `controller`, `detail`'
-          lines << '- `rails_get_controllers(detail:"summary")` — names + action counts'
-          lines << '- `rails_get_controllers(controller:"UsersController")` — actions, filters, params'
-          lines << ''
-          lines << '### Other tools'
-          lines << '- `rails_get_config` — cache store, session, timezone, middleware'
-          lines << '- `rails_get_test_info` — test framework, factories/fixtures, CI config'
-          lines << '- `rails_get_gems` — notable gems categorized by function'
-          lines << '- `rails_get_conventions` — architecture patterns, directory structure'
-          lines << '- `rails_search_code(pattern:"regex", file_type:"rb", max_results:20)` — codebase search'
-          lines << ''
-          lines << '_The same MCP reference also appears under `.github/instructions/rails-mcp-tools.instructions.md` ' \
-                   'and `.cursor/rules/rails-mcp-tools.mdc` for path-scoped clients._'
-          lines << ''
-          lines
-        end
+        def tool_reference_lines = TOOL_REFERENCE_LINES
 
         # Appends a compact list of key models specific to Copilot.
         # @param lines [Array<String>] The array of lines to append to.

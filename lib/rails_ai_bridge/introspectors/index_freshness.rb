@@ -25,15 +25,29 @@ module RailsAiBridge
 
       # @param root [String, Pathname] application root
       # @return [Integer, nil] HEAD commit time in epoch seconds, or +nil+ outside a
-      #   git repository or when +git+ is missing or fails
+      #   git repository or when +git+ is missing or fails (those failures are logged)
+      # :reek:TooManyStatements -- run git with a timeout, parse or log, logged rescue
       def self.head_commit_epoch(root)
-        stdout, _stderr, status = Timeout.timeout(GIT_TIMEOUT_SECONDS) do
+        stdout, stderr, status = Timeout.timeout(GIT_TIMEOUT_SECONDS) do
           Open3.capture3('git', 'log', '-1', '--format=%ct', chdir: root.to_s)
         end
-        Integer(stdout.strip, 10) if status.success?
-      rescue StandardError
+        status.success? ? Integer(stdout.strip, 10) : log_git_failure(stderr)
+      rescue StandardError => error
+        log_git_failure("#{error.class}: #{error.message}")
+      end
+
+      # Logs a git failure; "not a git repository" is expected and stays silent.
+      #
+      # @param detail [String] git stderr or the rescued error
+      # @return [nil]
+      def self.log_git_failure(detail)
+        return if detail.match?(/not a git repository/i)
+
+        sanitized = Registry::MessageSanitizer.sanitize(detail.strip)
+        SafeLogger.warn("[rails-ai-bridge] index_freshness: git log failed: #{sanitized}")
         nil
       end
+      private_class_method :log_git_failure
 
       # @param name [Symbol] +:codegraph+ or +:graphify+
       # @return [String] the shell command that rebuilds the index

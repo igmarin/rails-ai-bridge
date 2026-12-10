@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
 - `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
 - A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
+- Errors that were swallowed are now visible, with fallbacks unchanged: the 7 `RubydexAdapter` lookup methods, `MethodCounter` and `IndexFreshness` (git failures other than "not a git repository") log a `Rails.logger.warn`; the `migrations` section adds a `warnings:` entry when `MigrationContext` fails and still detects pending migrations from files; `FreshnessHeader` rescues only JSON parse and type errors (#384).
 - Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
 
 ### Deprecated
@@ -39,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Supported assistants are now Claude Code, ChatGPT/Codex, Gemini, GitHub Copilot and Cursor / Grok Build (the gem writes and tests a file for each). OpenCode and Devin still work through `AGENTS.md` but are no longer supported; `docs/devin-setup.md` is marked deprecated. No generated file changes (#381).
 - Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin`. See UPGRADING.md (#371).
 - YARD `@deprecated` only (no runtime warning): `AssistantFormatsPreference`, `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`, `Registry::ResponseTooLargeError` (#371).
+
+### Removed
+
+- The ocr (open-code-review) integration: the `ocr-review.yml` PR review workflow, its `.github/review-prompt.md` prompt and the `.githooks/pre-commit` hook. Repository tooling only; gem users are unaffected.
 
 ### Performance
 

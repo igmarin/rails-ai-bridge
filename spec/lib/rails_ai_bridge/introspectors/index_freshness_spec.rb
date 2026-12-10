@@ -19,13 +19,25 @@ RSpec.describe RailsAiBridge::Introspectors::IndexFreshness do
   end
 
   describe '.head_commit_epoch' do
-    it 'returns nil outside a git repository' do
+    it 'returns nil without logging outside a git repository' do
+      allow(Rails.logger).to receive(:warn)
       expect(described_class.head_commit_epoch(root)).to be_nil
+      expect(Rails.logger).not_to have_received(:warn)
     end
 
-    it 'returns nil when git is not installed' do
+    it 'returns nil and logs stderr when git fails inside a repository' do
+      allow(Rails.logger).to receive(:warn)
+      status = instance_double(Process::Status, success?: false)
+      allow(Open3).to receive(:capture3).and_return(['', "fatal: bad object HEAD\n", status])
+      expect(described_class.head_commit_epoch(root)).to be_nil
+      expect(Rails.logger).to have_received(:warn).with(/git log failed: fatal: bad object HEAD/)
+    end
+
+    it 'returns nil and logs when git is not installed' do
+      allow(Rails.logger).to receive(:warn)
       allow(Open3).to receive(:capture3).and_raise(Errno::ENOENT)
       expect(described_class.head_commit_epoch(root)).to be_nil
+      expect(Rails.logger).to have_received(:warn).with(/Errno::ENOENT/)
     end
 
     it 'parses the commit time from git log' do

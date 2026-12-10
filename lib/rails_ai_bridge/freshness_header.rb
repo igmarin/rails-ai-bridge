@@ -123,8 +123,11 @@ module RailsAiBridge
       # @return [String, nil] fingerprint if found, nil otherwise
       def extract_json_fingerprint(content)
         parsed = JSON.parse(content)
+        return nil unless parsed.is_a?(Hash)
+
         parsed.dig('_meta', 'source_fingerprint')
-      rescue StandardError
+      # TypeError: nil content. EncodingError: malformed bytes, e.g. odd-length UTF-16LE.
+      rescue JSON::ParserError, TypeError, EncodingError
         nil
       end
 

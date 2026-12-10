@@ -11,15 +11,19 @@ module RailsAiBridge
         @app = app
       end
 
-      # @return [Hash] migration info including recent, pending, and stats
+      # @return [Hash] migration info including recent, pending, and stats;
+      #   +:warnings+ is present only when MigrationContext failed
+      # :reek:TooManyStatements -- build the hash, then attach warnings only when present
       def call
-        {
+        warnings = []
+        result = {
           total: all_migrations.size,
           recent: recent_migrations(10),
-          pending: pending_migrations,
+          pending: pending_migrations(warnings),
           schema_version: current_schema_version,
           migration_stats: migration_stats
         }
+        warnings.any? ? result.merge(warnings: warnings) : result
       rescue StandardError => error
         { error: error.message }
       end
@@ -64,7 +68,8 @@ module RailsAiBridge
       end
 
       # Detect pending migrations by comparing against schema version
-      def pending_migrations
+      # @param warnings [Array<String>] collects the MigrationContext failure, if any
+      def pending_migrations(warnings)
         if defined?(ActiveRecord::Base) && ActiveRecord::Base.connection_pool.connected?
           begin
             context = ActiveRecord::MigrationContext.new(migrate_dir)
@@ -73,8 +78,9 @@ module RailsAiBridge
                 { version: m.version.to_s, name: m.name }
               end
             end
-          rescue StandardError => _error
-            # Fall through to file-based detection
+          rescue StandardError => error
+            # Record it, then fall through to file-based detection
+            warnings << migration_context_warning(error)
           end
         end
 
@@ -84,6 +90,15 @@ module RailsAiBridge
         all_migrations.select { |m| m[:version].to_i > schema_ver.to_i }.map do |m|
           { version: m[:version], name: m[:name] }
         end
+      end
+
+      # Same convention as {EagerLoadFallback}: sanitized one-line warning, also logged.
+      # :reek:UtilityFunction -- formats the rescued error; no instance state needed
+      def migration_context_warning(error)
+        detail = Registry::MessageSanitizer.sanitize(error.message.lines.first&.chomp)
+        warning = "MigrationContext failed: #{error.class}: #{detail}"
+        SafeLogger.warn("[rails-ai-bridge] migrations: #{warning}")
+        warning
       end
 
       def current_schema_version

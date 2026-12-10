@@ -78,10 +78,6 @@ it asserts wall-clock budgets.
 4. Update CHANGELOG.md under an `## [Unreleased]` section
 5. Open a PR with a clear title and description
 
-The ocr review workflow skips `dependabot[bot]` PRs and PRs from forks. Those PRs
-do not receive `OPENAI_API_KEY`, so the review would fail. They are reviewed by
-CI (RSpec, RuboCop, bundle-audit) only, and a maintainer reviews them by hand.
-
 ## Reporting Bugs
 
 Open an issue at https://github.com/igmarin/rails-ai-bridge/issues with:

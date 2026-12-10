@@ -13,7 +13,7 @@ module RailsAiBridge
         # @param suffix [String, nil] appended only when the body was cut
         # @return [String, nil] +content+ unchanged when nil or within {MAX_CHARS}, otherwise the cut body plus +suffix+
         def self.truncate(content, suffix: nil)
-          return content if content.nil? || content.length <= MAX_CHARS
+          return content if content.to_s.length <= MAX_CHARS
 
           "#{content[0...MAX_CHARS]}#{suffix}"
         end

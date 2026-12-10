@@ -136,6 +136,7 @@ module RailsAiBridge
     # @param name [String] fully qualified name (e.g. "Foo::Bar")
     # @return [Hash, nil] declaration details or nil if not found
     # @raise [StandardError] rescued internally, returns nil
+    # :reek:TooManyStatements -- guards, lookup and logged rescue
     def get_declaration(name)
       return nil unless indexed?
 
@@ -143,7 +144,8 @@ module RailsAiBridge
       return nil unless decl
 
       @serializer.detailed_declaration_to_hash(decl)
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.get_declaration_failed', error.message, error.backtrace)
       nil
     end
 
@@ -151,11 +153,13 @@ module RailsAiBridge
     #
     # @return [Array<Hash>] array of declaration summaries
     # @raise [StandardError] rescued internally, returns empty array
+    # :reek:TooManyStatements -- guard, map and logged rescue
     def all_declarations
       return [] unless indexed?
 
       @graph.declarations.map { |decl| @serializer.declaration_to_hash(decl) }
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.all_declarations_failed', error.message, error.backtrace)
       []
     end
 
@@ -171,7 +175,8 @@ module RailsAiBridge
       return [] unless doc
 
       doc.definitions.map { |defn| @serializer.definition_to_hash(defn) }
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.file_declarations_failed', error.message, error.backtrace)
       []
     end
 
@@ -180,6 +185,7 @@ module RailsAiBridge
     # @param name [String] fully qualified name
     # @return [Array<String>] descendant names
     # @raise [StandardError] rescued internally, returns empty array
+    # :reek:TooManyStatements -- guards, lookup and logged rescue
     def descendants(name)
       return [] unless indexed?
 
@@ -187,7 +193,8 @@ module RailsAiBridge
       return [] unless decl.respond_to?(:descendants)
 
       decl.descendants.map(&:name)
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.descendants_failed', error.message, error.backtrace)
       []
     end
 
@@ -196,6 +203,7 @@ module RailsAiBridge
     # @param name [String] fully qualified name
     # @return [Array<String>] ancestor names
     # @raise [StandardError] rescued internally, returns empty array
+    # :reek:TooManyStatements -- guards, lookup and logged rescue
     def ancestors(name)
       return [] unless indexed?
 
@@ -203,7 +211,8 @@ module RailsAiBridge
       return [] unless decl.respond_to?(:ancestors)
 
       decl.ancestors.map(&:name)
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.ancestors_failed', error.message, error.backtrace)
       []
     end
 
@@ -218,7 +227,8 @@ module RailsAiBridge
         { name: ref.respond_to?(:name) ? ref.name : ref.to_s,
           location: ref.respond_to?(:location) ? @serializer.format_location(ref.location) : nil }.compact
       end
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.constant_references_failed', error.message, error.backtrace)
       []
     end
 
@@ -244,7 +254,8 @@ module RailsAiBridge
         total_constant_references: safe_count(@graph, :constant_references),
         total_method_references: safe_count(@graph, :method_references)
       }
-    rescue StandardError
+    rescue StandardError => error
+      log_warning('rubydex.codebase_stats_failed', error.message, error.backtrace)
       {}
     end
 
@@ -328,12 +339,14 @@ module RailsAiBridge
       @indexed = false
     end
 
+    # Message is sanitized. Backtrace lines inside the app root are logged
+    # relative to it; frames outside the root (system gems, Ruby itself) keep
+    # their full path, so traces stay readable.
     def log_warning(event, message, backtrace)
-      logger = defined?(Rails) ? Rails.logger : nil
-      return unless logger
-
-      trace = Array(backtrace).first(5).join("\n")
-      logger.warn("[#{@root}] #{event}: #{message}\n#{trace}")
+      sanitized = Registry::MessageSanitizer.sanitize(message)
+      root_prefix = "#{@root.to_s.chomp('/')}/"
+      trace = Array(backtrace).first(5).map { |line| line.delete_prefix(root_prefix) }.join("\n")
+      SafeLogger.warn("[rails-ai-bridge] #{event}: #{sanitized}\n#{trace}")
     end
 
     def class_declaration?(decl)
