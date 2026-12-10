@@ -95,10 +95,6 @@ RSpec.describe RailsAiBridge::Introspectors::TimezoneIntrospector do
       it 'returns an error hash' do
         expect(result).to eq(error: 'tz boom')
       end
-
-      it 'never raises' do
-        expect { result }.not_to raise_error
-      end
     end
   end
 end

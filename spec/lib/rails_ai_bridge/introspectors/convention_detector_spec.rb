@@ -153,9 +153,22 @@ RSpec.describe RailsAiBridge::Introspectors::ConventionDetector do
   end
 
   describe '.log_error' do
-    it 'logs warning and handles missing Rails.logger' do
-      error = StandardError.new('test error')
-      expect { described_class.log_error(error) }.not_to raise_error
+    let(:error) { StandardError.new('test error') }
+
+    it 'logs a warning through Rails.logger' do
+      logger = instance_double(ActiveSupport::Logger, warn: nil)
+      allow(Rails).to receive(:logger).and_return(logger)
+
+      described_class.log_error(error)
+
+      expect(logger).to have_received(:warn)
+        .with('[rails-ai-bridge] ConventionDetector failed: StandardError [test error]')
+    end
+
+    it 'returns nil when Rails.logger is missing' do
+      allow(Rails).to receive(:logger).and_return(nil)
+
+      expect(described_class.log_error(error)).to be_nil
     end
   end
 
