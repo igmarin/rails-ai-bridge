@@ -474,4 +474,65 @@ RSpec.describe RailsAiBridge::Introspectors::ConfigIntrospector do
       end
     end
   end
+
+  describe 'logged fallbacks (#394)' do
+    let(:app) { Rails.application }
+
+    before do
+      allow(Rails.logger).to receive(:warn)
+      allow(app.config).to receive(:respond_to?).and_call_original
+    end
+
+    it 'logs and returns unknown when cache_store raises' do
+      allow(app.config).to receive(:cache_store).and_raise(StandardError, 'boom')
+      expect(introspector.send(:detect_cache_store)).to eq('unknown')
+      expect(Rails.logger).to have_received(:warn).with(/config\.cache_store_failed: StandardError: boom/)
+    end
+
+    it 'logs and returns unknown when session_store raises' do
+      allow(app.config).to receive(:session_store).and_raise(StandardError, 'boom')
+      expect(introspector.send(:detect_session_store)).to eq('unknown')
+      expect(Rails.logger).to have_received(:warn).with(/config\.session_store_failed: StandardError: boom/)
+    end
+
+    it 'logs and returns unknown when the queue adapter lookup raises' do
+      config = double('ApplicationConfig', respond_to?: true)
+      allow(config).to receive(:active_job).and_raise(StandardError, 'boom')
+      custom = described_class.new(double('Rails::Application', root: Pathname.new('/tmp'), config: config))
+      expect(custom.send(:detect_queue_adapter)).to eq('unknown')
+      expect(Rails.logger).to have_received(:warn).with(/config\.queue_adapter_failed: StandardError: boom/)
+    end
+
+    it 'logs and returns unknown when the cable adapter lookup raises' do
+      config = double('ApplicationConfig', respond_to?: true)
+      allow(config).to receive(:action_cable).and_raise(StandardError, 'boom')
+      custom = described_class.new(double('Rails::Application', root: Pathname.new('/tmp'), config: config))
+      expect(custom.send(:detect_cable_adapter)).to eq('unknown')
+      expect(Rails.logger).to have_received(:warn).with(/config\.cable_adapter_failed: StandardError: boom/)
+    end
+
+    it 'logs and returns [] when the middleware stack raises' do
+      allow(app).to receive(:middleware).and_raise(StandardError, 'boom')
+      expect(introspector.send(:extract_middleware)).to eq([])
+      expect(Rails.logger).to have_received(:warn).with(/config\.middleware_failed: StandardError: boom/)
+    end
+
+    it 'logs a sanitized line and returns [] when credentials raise' do
+      allow(app).to receive(:credentials).and_raise(StandardError, 'boom at https://user:secret@host/creds')
+      expect(introspector.send(:extract_credentials_keys)).to eq([])
+      expect(Rails.logger).to have_received(:warn).with(/config\.credentials_keys_failed: StandardError: boom/)
+      expect(Rails.logger).not_to have_received(:warn).with(/secret/)
+    end
+
+    it 'logs and skips a model file that cannot be read' do
+      bad = File.join(Dir.mktmpdir, 'current.rb')
+      allow(introspector.path_resolver).to receive(:files_for).and_return([bad])
+      allow(File).to receive(:read).and_call_original
+      allow(File).to receive(:read).with(bad).and_raise(StandardError, 'boom')
+      expect(introspector.send(:detect_current_attributes)).to eq([])
+      expect(Rails.logger).to have_received(:warn).with(/config\.current_attributes_read_failed: StandardError: boom/)
+    ensure
+      FileUtils.rm_rf(File.dirname(bad)) if bad
+    end
+  end
 end

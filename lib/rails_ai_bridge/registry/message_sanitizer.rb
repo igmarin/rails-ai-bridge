@@ -10,7 +10,8 @@ module RailsAiBridge
       # @param message [String] raw error message
       # @return [String] sanitized message with URLs, paths, and credentials redacted
       def self.sanitize(message)
-        message.to_s
+        # scrub: an invalid byte (e.g. a Latin-1 file name in an Errno message) would make gsub raise.
+        message.to_s.scrub
                .gsub(%r{[a-z][a-z0-9+.-]+://[^\s]+}i, '[redacted]')
                .gsub(/git@[^\s]+/, '[redacted]')
                .gsub(%r{(?<=\s|^|\(|'|"|`)/[A-Za-z0-9_.-]+(?:/[^\s]*)?}, '[redacted]')

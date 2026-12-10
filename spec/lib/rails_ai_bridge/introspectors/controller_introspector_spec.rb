@@ -398,7 +398,8 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
         expect(introspector.send(:read_source, ctrl)).to be_nil
       end
 
-      it 'returns nil on file read error' do
+      it 'returns nil and logs on file read error' do
+        allow(Rails.logger).to receive(:warn)
         ctrl = double('Ctrl', name: 'Bad')
         path = '/tmp/test_ctrl_read.rb'
         File.write(path, 'class Bad; end')
@@ -406,6 +407,7 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
         allow(File).to receive(:read).and_call_original
         allow(File).to receive(:read).with(path).and_raise(StandardError, 'read error')
         expect(introspector.send(:read_source, ctrl)).to be_nil
+        expect(Rails.logger).to have_received(:warn).with(/controllers\.source_read_failed: StandardError: read error/)
       ensure
         allow(File).to receive(:read).and_call_original
         FileUtils.rm_f(path)
@@ -413,18 +415,22 @@ RSpec.describe RailsAiBridge::Introspectors::ControllerIntrospector do
     end
 
     describe '#extract_actions error handling' do
-      it 'returns empty array on error' do
+      it 'returns empty array and logs on error' do
+        allow(Rails.logger).to receive(:warn)
         ctrl = double('Ctrl')
         allow(ctrl).to receive(:action_methods).and_raise(StandardError, 'actions error')
         expect(introspector.send(:extract_actions, ctrl)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/controllers\.actions_failed: StandardError: actions error/)
       end
     end
 
     describe '#extract_concerns error handling' do
-      it 'returns empty array on error' do
+      it 'returns empty array and logs on error' do
+        allow(Rails.logger).to receive(:warn)
         ctrl = double('Ctrl')
         allow(ctrl).to receive(:ancestors).and_raise(StandardError, 'concerns error')
         expect(introspector.send(:extract_concerns, ctrl)).to eq([])
+        expect(Rails.logger).to have_received(:warn).with(/controllers\.concerns_failed: StandardError: concerns error/)
       end
     end
 

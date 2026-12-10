@@ -45,14 +45,27 @@ module RailsAiBridge
 
       def active_record_connected?
         defined?(ActiveRecord::Base) && ActiveRecord::Base.connected?
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('schema.connection_check_failed', error)
         false
       end
 
       def adapter_name
         ActiveRecord::Base.connection.adapter_name
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('schema.adapter_name_failed', error)
         'unknown'
+      end
+
+      # Sanitized one-line warning, same shape as +RubydexAdapter::MethodCounter.log_warning+.
+      #
+      # @param event [String] event name
+      # @param error [StandardError] the rescued error
+      # @return [void]
+      # :reek:UtilityFunction -- formats the rescued error; no instance state needed
+      def log_warning(event, error)
+        message = Registry::MessageSanitizer.sanitize(error.message)
+        SafeLogger.warn("[rails-ai-bridge] #{event}: #{error.class}: #{message}")
       end
 
       def connection

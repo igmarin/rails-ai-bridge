@@ -1162,6 +1162,7 @@ detectors:
     - RailsAiBridge::Watcher#start
   UtilityFunction:
     exclude:
+    - RailsAiBridge::Introspectors::PathResolver#warn_truncated
     - RailsAiBridge::Registry::ContextProviderClient#clamp_cleanup_deadline
     - RailsAiBridge::Config::Registry#legacy_lockfile_path
     - RailsAiBridge::Registry::ContextAggregator#elapsed_ms
