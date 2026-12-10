@@ -185,6 +185,124 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
   end
 
   # ---------------------------------------------------------------------------
+  # Inline index parsing (t.index inside create_table, Rails 5+ dumps)
+  # ---------------------------------------------------------------------------
+  describe 'inline index parsing' do
+    let(:content) do
+      <<~RUBY
+        ActiveRecord::Schema[8.0].define(version: 2026_04_30_120000) do
+          create_table "users", force: :cascade do |t|
+            t.integer "account_id", null: false
+            t.string "email", null: false
+            t.datetime "created_at", null: false
+            t.index ["account_id", "created_at"], name: "index_users_on_account_id_and_created_at"
+            t.index ["email"], name: "index_users_on_email", unique: true
+            t.index ["email"], name: "index_users_on_active_email", unique: true, where: "((\\"state\\")::text = 'activé'::text)"
+            t.index "lower((email)::text)", name: "index_users_on_lower_email"
+          end
+          create_table "posts", force: :cascade do |t|
+            t.string "title"
+          end
+        end
+      RUBY
+    end
+
+    let(:indexes) { parse(content)[:tables]['users'][:indexes] }
+
+    after { config.excluded_tables.clear }
+
+    it 'adds each t.index to the enclosing table' do
+      expect(indexes.pluck(:name)).to eq(
+        %w[index_users_on_account_id_and_created_at index_users_on_email index_users_on_active_email
+           index_users_on_lower_email]
+      )
+    end
+
+    it 'records every column of a multi-column index' do
+      expect(indexes.first[:columns]).to eq(%w[account_id created_at])
+    end
+
+    it 'records an expression index with its expression as a String' do
+      expect(indexes.last).to eq(name: 'index_users_on_lower_email', columns: 'lower((email)::text)', unique: false)
+    end
+
+    it 'records uniqueness' do
+      expect(indexes.pluck(:unique)).to eq([false, true, true, false])
+    end
+
+    it 'keeps the predicate of a partial index and omits it elsewhere' do
+      expect(indexes.pluck(:where)).to eq([nil, nil, %q[(("state")::text = 'activé'::text)], nil])
+      expect(indexes.first).not_to have_key(:where)
+    end
+
+    it 'reads options after a hash-valued option' do
+      content = <<~RUBY
+        create_table "items", force: :cascade do |t|
+          t.index ["category_id", "name"], name: "idx_cat_name", order: { category_id: :asc, name: :desc }
+          t.index ["title", "body"], name: "idx_u", unique: true, opclass: { title: :gin_trgm_ops, unique: :text_pattern_ops }
+        end
+      RUBY
+      expect(parse(content)[:tables]['items'][:indexes]).to eq(
+        [{ name: 'idx_cat_name', columns: %w[category_id name], unique: false },
+         { name: 'idx_u', columns: %w[title body], unique: true }]
+      )
+    end
+
+    it 'reads quoted column text with escaped quotes, backslashes and brackets' do
+      content = <<~'RUBY'
+        create_table "users", force: :cascade do |t|
+          t.index "lower((\"Email\")::text)", name: "idx_quoted"
+          t.index "replace(email, '\\', '')", name: "idx_backslash"
+          t.index ["a]b"], name: "idx_bracket"
+        end
+        add_index "users", "lower((\"Email\")::text)", name: "idx_add_quoted"
+      RUBY
+      expect(parse(content)[:tables]['users'][:indexes]).to eq(
+        [{ name: 'idx_quoted', columns: 'lower(("Email")::text)', unique: false },
+         { name: 'idx_backslash', columns: "replace(email, '\\', '')", unique: false },
+         { name: 'idx_bracket', columns: ['a]b'], unique: false },
+         { name: 'idx_add_quoted', columns: 'lower(("Email")::text)', unique: false }]
+      )
+    end
+
+    it 'decodes escapes in a where predicate' do
+      content = <<~'RUBY'
+        create_table "users", force: :cascade do |t|
+          t.string "email"
+          t.index ["email"], name: "index_users_on_email_set", where: "email\tIS NOT NULL AND email <> 'a\\b'"
+        end
+      RUBY
+      index = parse(content)[:tables]['users'][:indexes].first
+      expect(index[:where]).to eq("email\tIS NOT NULL AND email <> 'a\\b'")
+    end
+
+    it 'does not read option text inside a quoted where predicate' do
+      content = <<~'RUBY'
+        create_table "users", force: :cascade do |t|
+          t.string "note"
+          t.index ["note"], name: "index_users_on_note", where: "note = 'unique: true, name: \"x\"'"
+        end
+      RUBY
+      index = parse(content)[:tables]['users'][:indexes].first
+      expect(index).to include(name: 'index_users_on_note', unique: false, where: %q(note = 'unique: true, name: "x"'))
+    end
+
+    it 'does not treat t.index lines as columns' do
+      columns = parse(content)[:tables]['users'][:columns]
+      expect(columns.pluck(:name)).to eq(%w[account_id email created_at])
+    end
+
+    it 'leaves other tables without indexes' do
+      expect(parse(content)[:tables]['posts'][:indexes]).to eq([])
+    end
+
+    it 'ignores t.index lines of an excluded table' do
+      config.excluded_tables << 'users'
+      expect(parse(content)[:tables].keys).to eq(['posts'])
+    end
+  end
+
+  # ---------------------------------------------------------------------------
   # Internal table filtering
   # ---------------------------------------------------------------------------
   describe 'internal table filtering' do

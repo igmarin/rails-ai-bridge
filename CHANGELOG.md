@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Static schema parse (no database connection, `STATIC=1`): indexes declared inside `create_table` blocks (`t.index [...]` and expression `t.index "lower(...)"`, the form `db/schema.rb` uses since Rails 5) are now read, in the same shape as `add_index` entries. Before, only top-level `add_index` lines were parsed, so tables reported `0 indexes` and `rails_get_schema` listed no indexes. Index options are now read as `key: value` pairs for both forms. Quoted values (column names, expressions, `name:` and `where:`) have their escapes decoded, so `\"`, `\\` and a `]` inside a quoted name no longer cut them short, and text inside a `where:` predicate or a hash option such as `order: { a: :asc, b: :desc }` is no longer read as `name:` or `unique:`.
 - Static schema parsing: `add_index` and `structure.sql` index entries now have the live introspector's shape (`name`, `columns` Array or expression String, `unique`, `where`), expression indexes in `add_index` are recorded, an invalid byte in `db/schema.rb` no longer fails the whole parse, and the per-controller error in `ControllerIntrospector` is redacted through `MessageSanitizer` (#401).
 - `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
 - The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
