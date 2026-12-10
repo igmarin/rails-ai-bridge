@@ -144,7 +144,7 @@ module RailsAiBridge
           name
         end
       rescue StandardError
-        # Unparseable URL: 'external' is the placeholder; logging would echo the URL and its credentials.
+        # Unparseable URL: 'external' is the intended placeholder, nothing to report.
         'external'
       end
 
