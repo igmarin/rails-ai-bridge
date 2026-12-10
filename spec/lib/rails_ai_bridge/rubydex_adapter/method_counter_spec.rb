@@ -60,6 +60,43 @@ RSpec.describe RailsAiBridge::RubydexAdapter::MethodCounter do
       expect(Rails.logger).to have_received(:warn).with(/rubydex\.method_like_failed: StandardError: boom/)
     end
 
+    it 'logs one summary line when every definition raises' do
+      allow(Rails.logger).to receive(:warn)
+      defns = Array.new(3) do
+        double('defn').tap { |defn| allow(defn).to receive(:name).and_raise(StandardError, 'boom') }
+      end
+      decl = double('decl', respond_to?: false)
+      allow(decl).to receive(:respond_to?).with(:definitions).and_return(true)
+      allow(decl).to receive(:definitions).and_return(defns)
+
+      expect(counter.count([decl, decl])).to eq(0)
+      expect(Rails.logger).to have_received(:warn).once
+      expect(Rails.logger).to have_received(:warn).with(/method_like_failed: StandardError: boom \(6 failure\(s\)/)
+    end
+
+    it 'redacts file paths in the logged message' do
+      allow(Rails.logger).to receive(:warn)
+      defn = double('defn')
+      allow(defn).to receive(:name).and_raise(StandardError, 'cannot read /home/deploy/app/x.rb')
+      decl = double('decl', respond_to?: false)
+      allow(decl).to receive(:respond_to?).with(:definitions).and_return(true)
+      allow(decl).to receive(:definitions).and_return([defn])
+
+      counter.count([decl])
+      expect(Rails.logger).to have_received(:warn).with(/cannot read \[redacted\]/)
+    end
+
+    it 'still returns 0 without raising when Rails is not loaded' do
+      defn = double('defn')
+      allow(defn).to receive(:name).and_raise(StandardError, 'boom')
+      decl = double('decl', respond_to?: false)
+      allow(decl).to receive(:respond_to?).with(:definitions).and_return(true)
+      allow(decl).to receive(:definitions).and_return([defn])
+      hide_const('Rails')
+
+      expect(counter.count([decl])).to eq(0)
+    end
+
     it 'returns 0 when definition count raises' do
       decl = double('decl', respond_to?: false)
       allow(decl).to receive(:respond_to?).with(:definitions).and_return(true)

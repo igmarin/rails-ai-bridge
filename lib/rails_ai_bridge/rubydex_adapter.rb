@@ -340,11 +340,9 @@ module RailsAiBridge
     end
 
     def log_warning(event, message, backtrace)
-      logger = defined?(Rails) ? Rails.logger : nil
-      return unless logger
-
+      sanitized = Registry::MessageSanitizer.sanitize(message)
       trace = Array(backtrace).first(5).join("\n")
-      logger.warn("[#{@root}] #{event}: #{message}\n#{trace}")
+      SafeLogger.warn("[#{@root}] #{event}: #{sanitized}\n#{trace}")
     end
 
     def class_declaration?(decl)

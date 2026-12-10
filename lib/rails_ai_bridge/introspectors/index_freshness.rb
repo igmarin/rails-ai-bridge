@@ -44,7 +44,7 @@ module RailsAiBridge
         return if detail.match?(/not a git repository/i)
 
         sanitized = Registry::MessageSanitizer.sanitize(detail.strip)
-        Rails.logger&.warn("[rails-ai-bridge] index_freshness: git log failed: #{sanitized}")
+        SafeLogger.warn("[rails-ai-bridge] index_freshness: git log failed: #{sanitized}")
         nil
       end
       private_class_method :log_git_failure

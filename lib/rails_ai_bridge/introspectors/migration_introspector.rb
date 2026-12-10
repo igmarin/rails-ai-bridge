@@ -97,7 +97,7 @@ module RailsAiBridge
       def migration_context_warning(error)
         detail = Registry::MessageSanitizer.sanitize(error.message.lines.first&.chomp)
         warning = "MigrationContext failed: #{error.class}: #{detail}"
-        Rails.logger&.warn("[rails-ai-bridge] migrations: #{warning}")
+        SafeLogger.warn("[rails-ai-bridge] migrations: #{warning}")
         warning
       end
 

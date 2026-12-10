@@ -298,6 +298,13 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
         expect(adapter.file_declarations('user.rb')).to eq([])
         expect(Rails.logger).to have_received(:warn).with(/rubydex\.file_declarations_failed: boom/)
       end
+
+      it 'redacts file paths in the logged message' do
+        allow(Rails.logger).to receive(:warn)
+        allow(mock_graph).to receive(:documents).and_raise(StandardError, 'no such file /home/deploy/app/x.rb')
+        adapter.file_declarations('user.rb')
+        expect(Rails.logger).to have_received(:warn).with(/file_declarations_failed: no such file \[redacted\]/)
+      end
     end
 
     describe '#descendants' do
