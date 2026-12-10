@@ -12,6 +12,14 @@ RSpec.describe 'documentation parity with source constants' do
   let(:server_json) { JSON.parse(File.read(File.expand_path('../../../server.json', __dir__))) }
   let(:contributing_content) { File.read(File.expand_path('../../../CONTRIBUTING.md', __dir__)) }
 
+  def guide_content
+    File.read(File.expand_path('../../../docs/GUIDE.md', __dir__))
+  end
+
+  def best_practices_content
+    File.read(File.expand_path('../../../docs/BEST_PRACTICES.md', __dir__))
+  end
+
   describe 'MCP tool count' do
     it 'matches the number of tools in README.md' do
       actual_count = RailsAiBridge::Server::TOOLS.size
@@ -131,6 +139,48 @@ RSpec.describe 'documentation parity with source constants' do
       expect(agents_content).not_to match(/rubocop[- ]rails[- ]omakase/),
                                     'AGENTS.md must not claim the rubocop-rails-omakase style; ' \
                                     '.rubocop.yml uses its own custom limits.'
+    end
+  end
+
+  describe 'doctor check count' do
+    it 'matches Doctor::CHECKS in README, GUIDE and BEST_PRACTICES' do
+      actual_count = RailsAiBridge::Doctor::CHECKS.size
+      sources = {
+        'README.md' => [readme_content, /from (\d+) checks/],
+        'docs/GUIDE.md' => [guide_content, /[Rr]uns? (\d+) (?:diagnostic )?checks/],
+        'docs/BEST_PRACTICES.md' => [best_practices_content, /runs (\d+) checks/]
+      }
+
+      sources.each do |file, (content, pattern)|
+        counts = content.scan(pattern).flatten.map(&:to_i)
+        expect(counts).not_to be_empty, "#{file} must state the doctor check count (#{pattern.inspect})"
+        expect(counts).to all(eq(actual_count)),
+                          "#{file} mentions doctor check counts #{counts.inspect} but " \
+                          "RailsAiBridge::Doctor::CHECKS has #{actual_count}. Update #{file} to match."
+      end
+    end
+  end
+
+  describe ':full preset size in GUIDE and BEST_PRACTICES' do
+    def full_preset
+      RailsAiBridge::Configuration::PRESETS[:full]
+    end
+
+    it 'matches the counts documented in both files' do
+      counts = guide_content.scan(/Full preset \((\d+) introspectors\)|:full \(all (\d+)\)/).flatten.compact.map(&:to_i)
+      counts += best_practices_content.scan(/\| `:full` \| (\d+) \|/).flatten.map(&:to_i)
+
+      expect(counts.size).to eq(3), "expected 2 :full counts in GUIDE.md and 1 in BEST_PRACTICES.md, found #{counts.inspect}"
+      expect(counts).to all(eq(full_preset.size)),
+                        "docs state :full preset counts #{counts.inspect} but " \
+                        "PRESETS[:full] has #{full_preset.size}. Update GUIDE.md and BEST_PRACTICES.md."
+    end
+
+    it 'lists every :full introspector in the GUIDE preset tables' do
+      section = guide_content[/^### Standard preset.*?(?=^### Enabling the full preset)/m]
+      missing = full_preset.reject { |name| section.include?("| `#{name}` |") }
+
+      expect(missing).to be_empty, "GUIDE.md preset tables are missing :full introspectors: #{missing.inspect}"
     end
   end
 

@@ -78,7 +78,7 @@ The generator prompts you to pick a profile (or pass `--profile` to skip the pro
 | Profile | What it generates | Split rule dirs |
 |---------|-------------------|-----------------|
 | `custom` *(default)* | Per-format prompts — pick exactly what you need | Yes |
-| `minimal` | Claude, Cursor, Devin, Copilot, Gemini shims | No |
+| `minimal` | AGENTS.md plus Claude, Cursor, Devin, Copilot, Gemini shims | No |
 | `full` | Every format | Yes |
 | `mcp` | Only `.mcp.json` — generate files later with `rails ai:bridge` | — |
 
@@ -260,6 +260,7 @@ Disable with `config.output.anti_hallucination_rules = false` (default: `true`).
 | `rails ai:bridge:cursor` | compact | Cursor | .cursor/rules/ |
 | `rails ai:bridge:devin` | compact | Devin | .devin/rules/ (deprecated, removed in 6.0) |
 | `rails ai:bridge:copilot` | compact | Copilot | copilot-instructions.md + .github/instructions/ |
+| `rails ai:bridge:gemini` | compact | Gemini | GEMINI.md |
 | `rails ai:bridge:json` | — | JSON | .ai-context.json |
 | `CONTEXT_MODE=full rails ai:bridge:claude` | full | Claude | Full dump for Claude only |
 | `CONTEXT_MODE=full rails ai:bridge:cursor` | full | Cursor | Full dump for Cursor only |
@@ -280,8 +281,20 @@ Disable with `config.output.anti_hallucination_rules = false` (default: `true`).
 |---------|-------------|
 | `rails ai:doctor` | Run 21 diagnostic checks. Reports pass/warn/fail with fix suggestions. AI readiness score (0-100). |
 | `rails ai:bridge:check` | Regenerate into a temp dir and compare with the committed context files (timestamps ignored). Exits 1 and lists stale or missing paths; writes nothing. Honors `CONTEXT_MODE` and `MERGE`. For CI and pre-commit hooks. |
+| `rails ai:check` | Run the same checks as `ai:doctor` and exit 1 if any check fails (warnings do not fail). For CI. |
+| `rails 'ai:query[section]'` | Print one section of app context from the shell, without MCP. `FORMAT=json\|text`, `DETAIL=summary\|standard\|full`, filters such as `TABLE=`, `MODEL=`, `CONTROLLER=`. `STATIC=1` skips the boot (schema, gems, conventions, tests only). Quote the brackets in zsh. |
 | `rails ai:watch` | Watch for file changes and auto-regenerate context files. Requires `listen` gem. |
 | `rails ai:inspect` | Print introspection summary to stdout. Useful for debugging. |
+
+### Skill packs
+
+| Command | Description |
+|---------|-------------|
+| `rails ai:skills:list` | Print the skill catalog from loaded packs. `FORMAT=json` or `rails "ai:skills:list[json]"` for JSON. |
+| `rails "ai:skills:resolve[pack,name]"` | Resolve and print a skill's full content. |
+| `rails ai:skills:clear_cache` | Remove the local skill pack git cache. |
+| `rails ai:registry:validate` | Validate the registry manifest structure. For CI or pre-commit. |
+| `rails ai:registry:lockfile` | Write or update the lockfile (`config/rails_ai_bridge/registry.lock`). |
 
 ### Bracket syntax
 
@@ -370,19 +383,19 @@ Returns database schema: tables, columns, indexes, foreign keys.
 | Param | Type | Description |
 |-------|------|-------------|
 | `table` | string | Specific table name for full detail. Omit for listing. |
-| `detail` | string | `summary` / `standard` (default) / `full` |
+| `detail` | string | `summary` (default) / `standard` / `full` |
 | `limit` | integer | Max tables to return. Default: 50 (summary), 15 (standard), 5 (full). |
 | `offset` | integer | Skip tables for pagination. Default: 0. |
-| `format` | string | `markdown` (default) / `json` |
+| `format` | string | `markdown` (default) / `json`. `json` also returns the payload as MCP `structuredContent`. |
 
 **Examples:**
 
 ```
 rails_get_schema()
-  → Standard detail, first 15 tables with column names and types
+  → Summary: table names with column counts (up to 50)
 
-rails_get_schema(detail: "summary")
-  → All tables with column and index counts (up to 50)
+rails_get_schema(detail: "standard")
+  → First 15 tables with column names and types
 
 rails_get_schema(table: "users")
   → Full detail for users table: columns, types, nullable, defaults, indexes, FKs
@@ -403,16 +416,17 @@ Returns model details: associations, validations, scopes, enums, callbacks, conc
 | Param | Type | Description |
 |-------|------|-------------|
 | `model` | string | Model class name (e.g. `User`). Case-insensitive. Omit for listing. |
-| `detail` | string | `summary` / `standard` (default) / `full`. Ignored when model is specified. |
+| `detail` | string | `summary` (default) / `standard` / `full`. Ignored when model is specified. |
+| `format` | string | `markdown` (default) / `json`. `json` also returns the payload as MCP `structuredContent`. |
 
 **Examples:**
 
 ```
 rails_get_model_details()
-  → Standard: all model names with association and validation counts
+  → Summary: model names, one per line
 
-rails_get_model_details(detail: "summary")
-  → Just model names, one per line
+rails_get_model_details(detail: "standard")
+  → All model names with association and validation counts
 
 rails_get_model_details(model: "User")
   → Full detail: table, associations, validations, enums, scopes, callbacks, concerns, methods
@@ -436,6 +450,7 @@ Returns all routes: HTTP verbs, paths, controller actions, route names.
 | `detail` | string | `summary` / `standard` (default) / `full` |
 | `limit` | integer | Max routes to return. Default: 100 (standard), 200 (full). |
 | `offset` | integer | Skip routes for pagination. Default: 0. |
+| `format` | string | `markdown` (default) / `json`. `json` also returns the payload as MCP `structuredContent`. |
 
 **Examples:**
 
@@ -488,7 +503,13 @@ rails_get_controllers(detail: "full")
 
 ### rails_get_config
 
-Returns application configuration. No parameters.
+Returns application configuration.
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `format` | string | `markdown` (default) / `json`. `json` also returns the payload as MCP `structuredContent`. |
 
 **Returns:** cache store, session store, timezone, middleware stack, initializers, credentials keys, current attributes.
 
@@ -528,13 +549,22 @@ rails_get_test_info()
 
 ### rails_get_gems
 
-Returns notable gems categorized by function. No parameters.
+Returns notable gems categorized by function.
 
-**Returns:** 70+ recognized gems grouped by category (auth, background_jobs, admin, monitoring, search, pagination, etc.) with versions and descriptions.
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `category` | string | `auth` / `jobs` / `frontend` / `api` / `database` / `files` / `testing` / `deploy` / `all` (default) |
+
+**Returns:** 70+ recognized gems grouped by category (auth, jobs, admin, monitoring, search, pagination, etc.) with versions and descriptions. The `category` filter covers the categories listed in the table above.
 
 ```
 rails_get_gems()
-  → auth: devise (4.9.3), background_jobs: sidekiq (7.2.1), ...
+  → auth: devise (4.9.3), jobs: sidekiq (7.2.1), ...
+
+rails_get_gems(category: "auth")
+  → Only the auth gems
 ```
 
 ### rails_get_conventions
@@ -702,6 +732,76 @@ Stimulus controller metadata: targets, values, actions, outlets, classes. Requir
 
 **Parameters:** optional `controller` name and `detail` (`summary` / `standard` / `full`).
 
+### rails_get_context
+
+Context for one model, controller, or feature in a single call: table, model, matching routes, controller actions and filters, and related tests. It reads local introspector snapshots only and makes no outbound calls. Give at least one of `model`, `controller`, or `feature`.
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `model` | string | ActiveRecord model class name (e.g. `User`). |
+| `controller` | string | Controller name (e.g. `PostsController` or `posts`). |
+| `feature` | string | Loose feature name used to find a related model and controller when those are omitted (e.g. `posts`). |
+| `detail` | string | `summary` (default) / `standard` / `full` |
+
+### rails_list_registry
+
+Lists the skill pack registry catalog. Requires `config/rails_ai_bridge/registry.json`; see [Skill Packs](#skill-packs).
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `type` | string | **Required.** `skills` / `agents` / `packs` |
+| `pack` | string | Limit skills or agents to one pack (e.g. `rails`). Ignored when `type` is `packs`. |
+
+### rails_resolve_skill
+
+Returns the full content of a named skill or agent from the registry. Follows pack priority and deprecation redirects.
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `name` | string | **Required.** Skill or agent name (e.g. `code-review`). |
+| `pack` | string | Pin resolution to one pack. Default: the highest-priority match across loaded packs. |
+| `type` | string | `skill` (default) / `agent` |
+
+### rails_use_skill
+
+Loads a named skill so the assistant applies it to the current task. Use `rails_resolve_skill` to read a skill without applying it.
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `name` | string | **Required.** Skill name (e.g. `code-review`). |
+
+### rails_use_agent
+
+Loads a named agent or workflow so the assistant follows it for the current task. Use `rails_resolve_skill` with `type: "agent"` to read it without adopting it.
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `name` | string | **Required.** Agent or workflow name (e.g. `tdd-workflow`). |
+
+### rails_list_context_providers
+
+Lists the context providers declared in the registry manifest, with type, endpoint, optional flag, and requested tool specs. No parameters.
+
+### rails_get_provider_context
+
+Fetches context from external MCP providers declared in the registry manifest. Requires `context_providers.enabled = true` and the provider host in `context_providers.allowed_hosts`; see [mcp-security.md](mcp-security.md). Separate from `rails_get_context`, which stays local.
+
+**Parameters:**
+
+| Param | Type | Description |
+|-------|------|-------------|
+| `provider` | string | Provider name from the registry manifest. Omit to fetch every declared provider. |
+
 ### Detail Level Summary
 
 | Level | What it returns | Default limit | Best for |
@@ -777,6 +877,7 @@ The install generator creates `.mcp.json` in your project root with this configu
 {
   "mcpServers": {
     "rails-ai-bridge": {
+      "type": "stdio",
       "command": "bundle",
       "args": ["exec", "rails", "ai:serve"]
     }
@@ -996,6 +1097,7 @@ The settings `confidence_tags_enabled`, `prism_enabled`, and `prism_max_files` w
 | `excluded_paths` | Array | `node_modules tmp log vendor .git` | Paths excluded from code search |
 | `output_dir` | String | `nil` (Rails.root) | Where to write context files |
 | `auto_mount` | Boolean | `false` | Auto-mount HTTP MCP endpoint |
+| `allow_auto_mount_in_production` | Boolean | `false` | Must be `true` for `auto_mount` in production; otherwise boot raises `ConfigurationError`. Production also needs an auth strategy. |
 | `enable_data_tools` | Boolean | `false` | Register `rails_query` + `rails_read_logs` (live DB/log access) |
 | `http_path` | String | `"/mcp"` | HTTP endpoint path |
 | `http_bind` | String | `"127.0.0.1"` | HTTP bind address |
@@ -1098,7 +1200,14 @@ Includes all standard introspectors plus:
 | `middleware` | Custom Rack middleware in app/middleware/ with detected patterns (auth, rate limiting, tenant isolation, logging). Full middleware stack. |
 | `engines` | Mounted Rails engines from routes.rb with paths and descriptions for 23+ known engines (Sidekiq::Web, Flipper::UI, PgHero, ActiveAdmin, etc.). |
 | `multi_database` | Multiple databases, replicas, sharding config, model-specific `connects_to` declarations. database.yml parsing fallback. |
-| `database_stats` | PostgreSQL approximate row counts via `pg_stat_user_tables`, bucketed as `small`, `medium`, `large`, or `hot`. Opt-in only, requires PostgreSQL. |
+| `code_intelligence` | Local code-intelligence index state (`.codegraph/`, `graphify-out/`); see [Code intelligence indexes](#code-intelligence-indexes). |
+
+**Opt-in extras (in no preset):** add these with `config.introspectors += %i[...]`.
+
+| Introspector | What it discovers |
+|-------------|-------------------|
+| `database_stats` | PostgreSQL approximate row counts via `pg_stat_user_tables`, bucketed as `small`, `medium`, `large`, or `hot`. Requires PostgreSQL. |
+| `semantic` | Rubydex semantic analysis; see [Rubydex Integration](#rubydex-integration-semantic-code-analysis). |
 
 ### Enabling the full preset
 
@@ -1226,7 +1335,7 @@ To customize it in your initializer (`config/initializers/rails_ai_bridge.rb`):
 | Context file enrichment | Semantic insights automatically included in generated AI context files |
 | Incremental re-indexing | Only changed files are re-parsed on subsequent calls; unchanged files are skipped |
 
-**Internal architecture:** The `RubydexAdapter` wraps the rubydex API as a thin coordinator delegating to five single-responsibility collaborators: `Serializer` (hash conversion), `Indexer` (graph construction + source file scanning), `MethodCounter` (flat method-counting pipeline), `IndexPath` (index-path containment check), and `CodebaseStats` (codebase statistics). Incremental re-indexing is handled by the `IncrementalIndexer` service, which tracks file mtimes and triggers a full rebuild when the changed-file ratio exceeds `rubydex_incremental_threshold`. See [CONTRIBUTING.md](CONTRIBUTING.md#project-structure) for the full project layout.
+**Internal architecture:** The `RubydexAdapter` wraps the rubydex API as a thin coordinator delegating to five single-responsibility collaborators: `Serializer` (hash conversion), `Indexer` (graph construction + source file scanning), `MethodCounter` (flat method-counting pipeline), `IndexPath` (index-path containment check), and `CodebaseStats` (codebase statistics). Incremental re-indexing is handled by the `IncrementalIndexer` service, which tracks file mtimes and triggers a full rebuild when the changed-file ratio exceeds `rubydex_incremental_threshold`. See [CONTRIBUTING.md](../CONTRIBUTING.md#project-structure) for the full project layout.
 
 **Configuration options:**
 
@@ -1268,7 +1377,7 @@ Pack sources accept local paths, HTTPS URLs (`https://`), SSH URLs (`git@`), or 
 
 To prevent network timeouts from blocking your server, set `config.registry.git_timeout` (default: 30 s). To control how often cached packs are refreshed, set `config.registry.git_pull_ttl` (default: 24 h; `0` to always pull).
 
-See [docs/skill-registry-guide.md](docs/skill-registry-guide.md) for the full setup guide.
+See [skill-registry-guide.md](skill-registry-guide.md) for the full setup guide.
 
 ---
 
@@ -1501,7 +1610,7 @@ config.introspectors += %i[auth api]
 rails ai:doctor
 ```
 
-Runs 12 checks and reports an AI readiness score (0-100):
+Runs 21 checks and reports an AI readiness score (0-100):
 
 | Check | What it verifies |
 |-------|------------------|
@@ -1515,8 +1624,17 @@ Runs 12 checks and reports an AI readiness score (0-100):
 | Tests | Test framework detected |
 | Migrations | Migration files exist |
 | Context files | Generated context files exist |
+| Bridge file freshness | Generated bridge files match the current app |
 | MCP Server | MCP server can be built |
 | Ripgrep | `rg` binary installed (optional, falls back to Ruby) |
+| View MCP tool | `rails_get_view` is available when the app has views |
+| Stimulus MCP tool | `rails_get_stimulus` is available when the app has Stimulus controllers |
+| Bridge metadata | The `rails://bridge/meta` resource is registered |
+| Registry | The skill registry manifest exists, is valid, and resolves |
+| HTTP structured logs | `http_log_json` is on when HTTP MCP is auto-mounted |
+| Security scanners | `brakeman` and `bundler-audit` are in Gemfile.lock |
+| Code intelligence index | A `.codegraph/` or `graphify-out/` index, if present, is not stale |
+| Introspection warnings | Introspection finished without warnings |
 
 Each check reports **pass**, **warn**, or **fail** with fix suggestions.
 
@@ -1561,7 +1679,7 @@ Works in:
 - File paths are validated against **path traversal** attacks
 - Credentials and secret values are **never exposed** — only key names are introspected (unless you opt in with `expose_credentials_key_names`)
 - Generated config-file listings and the `rails://conventions` MCP resource omit secret-bearing paths such as `.env*`, Rails credentials files, secret/private directories, `master.key`, and private key material
-- The gem makes **no outbound network requests**
+- The gem makes **no outbound network requests** unless you opt in: context providers (`context_providers.enabled`) call allowlisted MCP hosts, and skill packs with remote git sources are cloned and pulled
 - File type validation prevents arbitrary file access in code search
 - `max_results` is capped at 100 to prevent resource exhaustion; `pattern` length is capped (`search_code_pattern_max_bytes`); optional per-invocation timeout (`search_code_timeout_seconds`)
 - Invalid regex input in the Ruby fallback path returns a controlled error response

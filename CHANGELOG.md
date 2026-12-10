@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
+- **Requirement change:** Ruby 3.3 or newer is required (`required_ruby_version >= 3.3.0`); Ruby 3.2 is end of life. CI drops Ruby 3.2, and the Ruby 4.0 × Rails 8.1 job is now blocking instead of a canary. See UPGRADING.md (#372).
 - The `mcp` dependency floor is raised from `>= 1.3` to `>= 1.12` (still `< 2.0`); the suite is verified on 1.12 and later (#372).
 - Generated guidance (CLAUDE.md, AGENTS.md, GEMINI.md, Copilot, Cursor, Devin) is written in plain register: no Always/Never/Strictly emphasis, and each rule states its reason. The `ransack` / `pg_search` security notes now appear only when those gems are detected. Same sections are emitted (#364).
 - `similar_models` no longer lists the model's own ancestors (e.g. `ApplicationRecord`), core classes (`Object`, `Kernel`, `BasicObject`, `Class`, `Module`) or self-nested names; only sibling app models remain (#373, #376).
@@ -61,7 +61,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Static schema parse (no database connection, `STATIC=1`): indexes declared inside `create_table` blocks (`t.index [...]` and expression `t.index "lower(...)"`, the form `db/schema.rb` uses since Rails 5) are now read, in the same shape as `add_index` entries. Before, only top-level `add_index` lines were parsed, so tables reported `0 indexes` and `rails_get_schema` listed no indexes. Index options are now read as `key: value` pairs for both forms. Quoted values (column names, expressions, `name:` and `where:`) have their escapes decoded, so `\"`, `\\` and a `]` inside a quoted name no longer cut them short, and text inside a `where:` predicate or a hash option such as `order: { a: :asc, b: :desc }` is no longer read as `name:` or `unique:`.
 - Static schema parsing: `add_index` and `structure.sql` index entries now have the live introspector's shape (`name`, `columns` Array or expression String, `unique`, `where`), expression indexes in `add_index` are recorded, an invalid byte in `db/schema.rb` no longer fails the whole parse, and the per-controller error in `ControllerIntrospector` is redacted through `MessageSanitizer` (#401).
 - `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
-- The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
 - SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.
 - `PathResolver#glob_for` logs a warning naming the logical path, the match count and the cap when it drops files past `max_files_per_path`; before, files past the cap were dropped silently. The cap applies per call (#391).
 
