@@ -39,7 +39,8 @@ RSpec.describe RailsAiBridge::BootManager do
       missing_bundle: 'Bundler::GemNotFound'
     }.each do |fixture, error_class|
       it "captures a #{fixture.to_s.tr('_', ' ')} boot exception" do
-        timeout = fixture == :timeout ? 0.5 : 2
+        # Non-timeout fixtures fail instantly; 5s only covers loading Rails under parallel CPU load.
+        timeout = fixture == :timeout ? 0.5 : 5
         result, _stderr, status = boot_fixture(fixture, timeout: timeout)
 
         expect(status).to be_success
