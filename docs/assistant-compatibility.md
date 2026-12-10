@@ -54,18 +54,23 @@ both layouts below instead of becoming an `@AGENTS.md` pointer.
 
 ## What rails-ai-bridge writes for each
 
-`rails ai:bridge` writes every format. `config.context_layout` chooses between two layouts; see
+`rails ai:bridge` writes every format; `rails ai:bridge:<format>` writes one, using the format names
+below. `config.context_layout` chooses between two layouts; see
 [GUIDE — Options reference](GUIDE.md#options-reference) for the setting.
 
-| Assistant | `:per_assistant` (default) | `:agents_md` (opt-in) |
-|---|---|---|
-| Claude Code | `CLAUDE.md` (full summary), `.claude/rules/rails-context.md`, `rails-schema.md`, `rails-models.md`, `rails-mcp-tools.md` | `CLAUDE.md` whose generated block is `@AGENTS.md` (text outside the block is kept); `rails-schema.md` and `rails-models.md` get `paths:` frontmatter |
-| Codex, Cursor / Grok Build, and any `AGENTS.md` reader (shared) | `AGENTS.md` (full summary) | `AGENTS.md` is the one full summary, always written when `CLAUDE.md` is |
-| Cursor | `.cursor/rules/rails-engineering.mdc`, `rails-project.mdc`, `rails-models.mdc`, `rails-controllers.mdc`, `rails-mcp-tools.mdc` | Same minus `rails-project.mdc` (Cursor reads the summary from `AGENTS.md`) |
-| Devin | `.devin/rules/rails-context.md`, `rails-mcp-tools.md` (the `:devin` format is deprecated, removed in 6.0) | Same minus `rails-context.md` (Devin reads `AGENTS.md`) |
-| GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/rails-models.instructions.md`, `rails-controllers.instructions.md`, `rails-mcp-tools.instructions.md` | Same, full bodies |
-| Gemini | `GEMINI.md` (full summary) | Same, full body |
-| Programmatic | `.ai-context.json` | Same |
+| Assistant | Format | `:per_assistant` (default) | `:agents_md` (opt-in) |
+|---|---|---|---|
+| Claude Code | `claude` | `CLAUDE.md` (full summary), `.claude/rules/rails-context.md`, `rails-schema.md`, `rails-models.md`, `rails-mcp-tools.md` | `CLAUDE.md` whose generated block is `@AGENTS.md` (text outside the block is kept); `rails-schema.md` and `rails-models.md` get `paths:` frontmatter |
+| Codex, Cursor / Grok Build, and any `AGENTS.md` reader (shared) | `codex` | `AGENTS.md` (full summary) | `AGENTS.md` is the one full summary, always written when `CLAUDE.md` is |
+| Cursor | `cursor` | `.cursor/rules/rails-engineering.mdc`, `rails-project.mdc`, `rails-models.mdc`, `rails-controllers.mdc`, `rails-mcp-tools.mdc` | Same minus `rails-project.mdc` (Cursor reads the summary from `AGENTS.md`) |
+| Devin | `devin` | `.devin/rules/rails-context.md`, `rails-mcp-tools.md` (the `:devin` format is deprecated, removed in 6.0) | Same minus `rails-context.md` (Devin reads `AGENTS.md`) |
+| GitHub Copilot | `copilot` | `.github/copilot-instructions.md`, `.github/instructions/rails-models.instructions.md`, `rails-controllers.instructions.md`, `rails-mcp-tools.instructions.md` | Same, full bodies |
+| Gemini | `gemini` | `GEMINI.md` (full summary) | Same, full body |
+| Programmatic | `json` | `.ai-context.json` | Same |
+
+[`spec/fixtures/golden/`](../spec/fixtures/golden/) holds both layouts' output for a fixed sample
+app. [`context_layout_golden_spec.rb`](../spec/lib/rails_ai_bridge/serializers/context_layout_golden_spec.rb)
+renders it again on each run and fails on any difference.
 
 Under `:agents_md` with `omit_tool_table_with_mcp = true` and a `.mcp.json` in the output directory,
 the MCP tool table becomes a short pointer and the `rails-mcp-tools` rule files (Claude, Cursor,
@@ -93,7 +98,7 @@ and VS Code `type: "http"`, Gemini `httpUrl` (its `url` key means SSE), Codex `u
 
 ## Sources
 
-All fetched 2026-12-09.
+Fetched 2026-12-09 unless noted.
 
 1. Claude Code memory — https://code.claude.com/docs/en/memory
 2. Claude Code MCP — https://code.claude.com/docs/en/mcp
@@ -102,7 +107,7 @@ All fetched 2026-12-09.
 5. Codex AGENTS.md — https://learn.chatgpt.com/docs/agent-configuration/agents-md (redirected from developers.openai.com/codex)
 6. Codex config basics — https://learn.chatgpt.com/docs/config-file/config-basic
 7. Codex MCP — https://learn.chatgpt.com/docs/extend/mcp?surface=cli
-8. VS Code custom instructions — https://code.visualstudio.com/docs/copilot/customization/custom-instructions
+8. VS Code custom instructions — https://code.visualstudio.com/docs/agent-customization/custom-instructions (re-checked 2026-12-10)
 9. VS Code MCP configuration — https://code.visualstudio.com/docs/agents/reference/mcp-configuration and https://code.visualstudio.com/docs/copilot/customization/mcp-servers
 10. GitHub custom instructions support — https://docs.github.com/en/copilot/reference/custom-instructions-support and https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions
 11. Copilot cloud agent MCP — https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/extend-coding-agent-with-mcp
@@ -114,5 +119,5 @@ All fetched 2026-12-09.
 17. Devin MCP — https://docs.devin.ai/work-with-devin/mcp
 18. Devin CLI rules — https://docs.devin.ai/cli/extensibility/rules
 19. Devin CLI MCP configuration — https://docs.devin.ai/cli/extensibility/mcp/configuration.md
-20. OpenCode rules — https://opencode.ai/docs/rules/
+20. OpenCode rules — https://opencode.ai/docs/rules/ (re-checked 2026-12-10)
 21. OpenCode MCP servers — https://opencode.ai/docs/mcp-servers/

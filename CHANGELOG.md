@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A broken file in the autoload paths no longer turns the `controllers` section into `{ error: }`: controllers, like models, fall back to loading their own directory and report the failure in `context[:warnings]`; `non_ar_models` reports it too instead of staying silent (#373, #376).
 - Errors that were swallowed are now visible, with fallbacks unchanged: the 7 `RubydexAdapter` lookup methods, `MethodCounter` and `IndexFreshness` (git failures other than "not a git repository") log a `Rails.logger.warn`; the `migrations` section adds a `warnings:` entry when `MigrationContext` fails and still detects pending migrations from files; `FreshnessHeader` rescues only JSON parse and type errors (#384).
 - Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
+- `docs/assistant-compatibility.md` names the format that writes each file, for use with `rails ai:bridge:<format>`, and links the golden-file spec that checks those paths. The OpenCode and VS Code sources were re-checked on 2026-12-10 (#340).
 
 ### Deprecated
 
