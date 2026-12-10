@@ -149,10 +149,11 @@ JSON-RPC (`tools/call`) — the same path an AI client uses.
 
 The static parser reads both inline `t.index` declarations inside a table
 block (the form `db/schema.rb` uses) and bare `add_index` statements,
-expression indexes included. In this
-schema only `users` declares one (the unique index on `email`); the
-`t.references` columns of `posts` and `comments` carry no `t.index` line, so
-those tables show `0 indexes`.
+expression indexes included. The demo schema is hand-written, and only
+`users` declares an index (the unique index on `email`). Its `t.references`
+columns in `posts` and `comments` have no `t.index` line, so those tables show
+`0 indexes`. A schema that Rails dumps writes a `t.index` line for each
+`t.references` column, so a real app would show those indexes too.
 
 ### `rails_get_routes` (detail: standard)
 

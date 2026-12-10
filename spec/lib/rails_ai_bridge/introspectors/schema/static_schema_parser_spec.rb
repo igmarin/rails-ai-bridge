@@ -248,6 +248,23 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
       )
     end
 
+    it 'reads quoted column text with escaped quotes, backslashes and brackets' do
+      content = <<~'RUBY'
+        create_table "users", force: :cascade do |t|
+          t.index "lower((\"Email\")::text)", name: "idx_quoted"
+          t.index "replace(email, '\\', '')", name: "idx_backslash"
+          t.index ["a]b"], name: "idx_bracket"
+        end
+        add_index "users", "lower((\"Email\")::text)", name: "idx_add_quoted"
+      RUBY
+      expect(parse(content)[:tables]['users'][:indexes]).to eq(
+        [{ name: 'idx_quoted', columns: 'lower(("Email")::text)', unique: false },
+         { name: 'idx_backslash', columns: "replace(email, '\\', '')", unique: false },
+         { name: 'idx_bracket', columns: ['a]b'], unique: false },
+         { name: 'idx_add_quoted', columns: 'lower(("Email")::text)', unique: false }]
+      )
+    end
+
     it 'decodes escapes in a where predicate' do
       content = <<~'RUBY'
         create_table "users", force: :cascade do |t|

@@ -49,14 +49,24 @@ module RailsAiBridge
         # Regex matching a column definition inside a table block (+t.<type> "name"+).
         COLUMN_LINE  = /t\.(\w+)\s+"(\w+)"/
 
+        # A double-quoted literal as +String#inspect+ writes it (escapes included).
+        QUOTED = /"(?:\\.|[^"\\])*"/
+
+        # The column part of an index: an array of quoted names or one quoted
+        # column/expression. A +]+ or +"+ inside a quoted name does not end it.
+        INDEX_COLUMNS = /(\[(?:#{QUOTED}|[^\]"])*\]|#{QUOTED})/
+
         # Regex matching an +add_index+ statement. Captures the table, the column
-        # part (an array or a quoted string) and the rest of the line (options).
-        INDEX_LINE   = /add_index\s+"(\w+)",\s+(\[[^\]]*\]|"[^"]*")(.*)/
+        # part and the rest of the line (options).
+        INDEX_LINE = /add_index\s+"(\w+)",\s+#{INDEX_COLUMNS}(.*)/
+
+        # One +key: value+ index option; a quoted, hash or array value is taken whole.
+        INDEX_OPTION = /(\w+):\s*(#{QUOTED}|\{[^}]*\}|\[[^\]]*\]|[^,]+)/
 
         # Regex matching an index declared inside a table block
         # (+t.index [...]+ or +t.index "expr"+), the form +schema.rb+ uses since
         # Rails 5. Captures the column part and the rest of the line (options).
-        INLINE_INDEX_LINE = /\A\s*t\.index\s+(\[[^\]]*\]|"[^"]*")(.*)/
+        INLINE_INDEX_LINE = /\A\s*t\.index\s+#{INDEX_COLUMNS}(.*)/
 
         # Rails-managed tables that must never appear in introspection output.
         INTERNAL_TABLES = %w[ar_internal_metadata schema_migrations].freeze
@@ -179,12 +189,12 @@ module RailsAiBridge
         # :reek:TooManyStatements -- one statement per field of the entry
         def build_index(columns_part, options)
           columns = if columns_part.start_with?('[')
-                      columns_part.scan(/"([^"]*)"/).flatten
+                      columns_part.scan(QUOTED).map { |literal| string_value(literal) }
                     else
-                      value = columns_part[1..-2]
+                      value = string_value(columns_part)
                       value.match?(/\A\w+\z/) ? [value] : value
                     end
-          options = options.scan(/(\w+):\s*("(?:\\.|[^"\\])*"|\{[^}]*\}|\[[^\]]*\]|[^,]+)/).to_h
+          options = options.scan(INDEX_OPTION).to_h
           {
             name: string_value(options['name']),
             columns: columns,
