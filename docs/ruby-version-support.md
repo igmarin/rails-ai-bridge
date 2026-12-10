@@ -40,7 +40,8 @@ or `mise` to install the pinned Ruby before running Bundler.
    non-blocking canary for versions still under evaluation.
 3. Promote a version to blocking only after its intended matrix passes.
 4. Update this page, README Requirements, and CHANGELOG together. A minimum
-   Ruby increase drops support and must be documented as a breaking change.
+   Ruby increase drops support. Label it **Requirement change** in the
+   CHANGELOG and explain it in UPGRADING.md.
 
 ## Gemspec boundary
 

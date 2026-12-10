@@ -8,7 +8,7 @@ A valid Bearer token (or JWT accepted by your decoder) grants access to read-onl
 
 ## Prefer authentication on any network-exposed HTTP endpoint
 
-By default, HTTP MCP allows anonymous access when no auth strategy is configured (backward compatible for local development). For servers reachable beyond localhost, set `config.mcp.require_http_auth = true` so unconfigured deployments return `401`, or configure `http_mcp_token`, `mcp_token_resolver`, or `mcp_jwt_decoder`. In production, also use `validate_http_mcp_server_in_production!` / `require_auth_in_production` as documented in the main README.
+By default, HTTP MCP allows anonymous access when no auth strategy is configured (backward compatible for local development). For servers reachable beyond localhost, set `config.mcp.require_http_auth = true` so unconfigured deployments return `401`, or configure `http_mcp_token`, `mcp_token_resolver`, or `mcp_jwt_decoder`. In production, the gem refuses to start HTTP MCP without one of those auth mechanisms: `rails ai:serve_http` and `auto_mount` both raise `ConfigurationError`. `auto_mount` in production also needs `config.allow_auto_mount_in_production = true`. Set `config.mcp.require_auth_in_production = true` to apply the same checks in every environment, such as a staging app that does not run as `production`.
 
 In non-production environments, the standalone HTTP MCP server prints a one-time stderr warning when it starts without authentication to make the default behavior visible.
 

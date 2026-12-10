@@ -111,8 +111,8 @@ Large apps can produce models lists that are too long for compact rules. Tune th
 
 ```ruby
 RailsAiBridge.configure do |config|
-  config.copilot_compact_model_list_limit = 10   # default: 15
-  config.codex_compact_model_list_limit   = 10
+  config.copilot_compact_model_list_limit = 3   # default: 5
+  config.codex_compact_model_list_limit   = 2   # default: 3
 end
 ```
 
@@ -155,7 +155,7 @@ Watches for file changes and regenerates relevant context files automatically. U
 rails ai:doctor
 ```
 
-The doctor command prints a 0–100 AI readiness score and flags common issues — missing `.mcp.json`, stale context indicators, missing MCP token for production HTTP endpoints, and more.
+The doctor command runs 21 checks and prints a 0–100 AI readiness score. It flags missing or stale generated context files, an MCP server that fails to build, missing security scanners, and more. The full list is in [GUIDE.md — Diagnostics](GUIDE.md#diagnostics).
 
 ---
 
@@ -192,7 +192,7 @@ For Claude Code and Cursor, your overrides appear in a dedicated section of the 
 
 ### Warning about the stub
 
-If `overrides.md` still has the omit-merge guard after initial setup, the gem injects **no team-specific guidance** into any client. Run `rails ai:doctor` — it will flag this as a warning if the override file is still a stub.
+If `overrides.md` still has the omit-merge guard after initial setup, the gem injects **no team-specific guidance** into any client. `rails ai:doctor` does not check for this, so look at the file yourself.
 
 ### overrides.md vs client-specific customization
 
@@ -288,10 +288,10 @@ When `rails_search_code` isn't structural enough, `rails_search_semantic` uses r
 
 If the MCP server isn't running (CI, Docker build stages, locked environments), the generated static files still provide a useful baseline. The gem parses `db/schema.rb` as text when no database is connected. The assistant won't have live data but will have the latest committed snapshot.
 
-To verify MCP is operational:
+To verify the MCP server can start:
 
 ```bash
-rails ai:doctor   # flags "MCP server: not running" if it can't reach it
+rails ai:doctor   # reports "MCP server failed to build" if it can't
 ```
 
 ---
@@ -301,7 +301,7 @@ rails ai:doctor   # flags "MCP server: not running" if it can't reach it
 | Preset | Introspectors | Best for |
 |--------|--------------|---------|
 | `:standard` (default) | 9 core | Most apps — schema, models, routes, jobs, gems, conventions |
-| `:full` | 27 | Full-stack apps where frontend, auth, API, and DevOps context matter |
+| `:full` | 28 | Full-stack apps where frontend, auth, API, and DevOps context matter |
 
 Add targeted introspectors on top of `:standard` when you only need a few extras:
 

@@ -179,8 +179,8 @@ module RailsAiBridge
 
             # Model list size caps for compact output (0 = show no names, only MCP pointer):
             # Reduce these for apps with large model counts to keep files within size limits.
-            # config.copilot_compact_model_list_limit = 15   # default
-            # config.codex_compact_model_list_limit   = 15   # default
+            # config.copilot_compact_model_list_limit = 5   # default
+            # config.codex_compact_model_list_limit   = 3   # default
 
             # ==========================================================================
             # HTTP MCP / auto_mount — SECURITY CRITICAL

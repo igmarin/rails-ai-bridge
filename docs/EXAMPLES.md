@@ -45,7 +45,7 @@ Bridge commands:
 
 MCP: Claude Code reads .mcp.json. For Cursor, Codex or Gemini, rerun with --mcp-clients=cursor,codex,gemini.
 
-Profile: minimal — Thin Cursor/Devin/Claude/Copilot/Gemini shims, no split rule directories.
+Profile: minimal — AGENTS.md plus thin Claude/Cursor/Devin/Copilot/Gemini files, no split rule directories.
 
 Custom rules: edit config/rails_ai_bridge/overrides.md (remove omit-merge line to enable)
 
@@ -58,6 +58,7 @@ The generator creates `.mcp.json` and the initializer:
 {
   "mcpServers": {
     "rails-ai-bridge": {
+      "type": "stdio",
       "command": "bundle",
       "args": ["exec", "rails", "ai:serve"]
     }
