@@ -696,6 +696,7 @@ detectors:
     - RailsAiBridge::Tools::SearchSemantic
   TooManyConstants:
     exclude:
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser
     - RailsAiBridge::Registry::PackResolver
     - RailsAiBridge::Resources
     - RailsAiBridge::Server

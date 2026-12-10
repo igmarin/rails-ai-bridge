@@ -76,6 +76,18 @@ module RailsAiBridge
         # Rails-managed tables that must never appear in introspection output.
         INTERNAL_TABLES = %w[ar_internal_metadata schema_migrations].freeze
 
+        # Public here before the collaborators were split out (#406); kept as aliases.
+        COLUMN_LINE = ColumnParser::COLUMN_LINE
+        CONSTRAINT_KEYWORDS = ColumnParser::CONSTRAINT_KEYWORDS
+        INDEX_LINE = IndexParser::INDEX_LINE
+        ALTER_TABLE_LINE = ForeignKeyParser::ALTER_TABLE_LINE
+        FOREIGN_KEY_LINE = ForeignKeyParser::FOREIGN_KEY_LINE
+        ON_DELETE = ForeignKeyParser::ON_DELETE
+        ON_UPDATE = ForeignKeyParser::ON_UPDATE
+        PARTITION_OF_LINE = PartitionTracker::PARTITION_OF_LINE
+        PARTITION_OF_CLAUSE = PartitionTracker::PARTITION_OF_CLAUSE
+        PARTITION_BY_CLAUSE = PartitionTracker::PARTITION_BY_CLAUSE
+
         # @param content [String] full text of +db/structure.sql+
         # @param config  [RailsAiBridge::Config::Introspection, RailsAiBridge::Configuration]
         #   any object that responds to +#excluded_table?+
