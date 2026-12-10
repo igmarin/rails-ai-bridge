@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    rails-ai-bridge (5.5.0)
+    rails-ai-bridge (5.6.0)
       event_stream_parser (>= 1.0, < 2.0)
       faraday (>= 2.0, < 3.0)
       mcp (>= 1.12, < 2.0)
@@ -517,7 +517,7 @@ CHECKSUMS
   rack-test (2.2.0) sha256=005a36692c306ac0b4a9350355ee080fd09ddef1148a5f8b2ac636c720f5c463
   rackup (2.3.1) sha256=6c79c26753778e90983761d677a48937ee3192b3ffef6bc963c0950f94688868
   rails (8.1.4.1) sha256=365c3a0ad2713bd6e60628e5e826622d4ca8dee60b5a7e560e9b20844e9650bc
-  rails-ai-bridge (5.5.0)
+  rails-ai-bridge (5.6.0)
   rails-dom-testing (2.3.0) sha256=8acc7953a7b911ca44588bf08737bc16719f431a1cc3091a292bca7317925c1d
   rails-html-sanitizer (1.7.2) sha256=a21ef45b7a6639fc8e2282473c547514cb86ae271616162a946bf89148fa2424
   railties (8.1.4.1) sha256=ff2ef4b5a62cbc89811f88be11c776e2ed71b14dd012eae6a494d37994aa9782
