@@ -17,6 +17,15 @@ module RailsAiBridge
     # (traversal guards, safe joins) across multiple files and weaken the
     # single responsibility it currently holds.
     #
+    # == Fixed-location readers use Dir.glob on purpose
+    #
+    # Introspectors that read fixed locations (locales, migrations, rake tasks,
+    # seeds, middleware, mailboxes, initializers, test trees) call +Dir.glob+
+    # directly rather than this resolver. +app.paths+ cannot relocate those
+    # directories, so resolving them through it adds nothing. Readers that can
+    # return large lists still apply +max_files_per_path+ themselves (see
+    # TestIntrospector).
+    #
     # The three private helper classes — SafeRelativePath, SafeJoin, and
     # ConfiguredPathsError — are kept nested and private_constant so they
     # cannot leak into the public API or be referenced by callers. This
