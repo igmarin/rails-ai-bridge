@@ -30,7 +30,11 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
   # an earlier spec in the same worker, which changes the source fingerprint in every file.
   # Reset first: a context another spec left in ContextProvider (e.g. a stubbed `introspect`)
   # would build the fixture, while the check below introspects fresh.
+  # Collect garbage first: a class an earlier spec made with stub_const stays in `descendants`
+  # under its name until GC frees it. A GC between the two generations would then drop it from
+  # the second one only, and every file listing controllers, models or jobs would read as stale.
   def write_fresh_fixture
+    GC.start
     RailsAiBridge::ContextProvider.reset!
     RailsAiBridge.generate_context(Rails.application, format: :all, split_rules: true)
     fixture_files.each do |rel|
