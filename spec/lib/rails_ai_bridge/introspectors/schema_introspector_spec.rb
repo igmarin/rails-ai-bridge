@@ -170,9 +170,11 @@ RSpec.describe RailsAiBridge::Introspectors::SchemaIntrospector do
 
   describe 'private methods' do
     describe '#adapter_name' do
-      it 'returns unknown on error' do
-        allow(ActiveRecord::Base).to receive(:connection).and_raise(StandardError)
+      it 'returns unknown and logs on error' do
+        allow(Rails.logger).to receive(:warn)
+        allow(ActiveRecord::Base).to receive(:connection).and_raise(StandardError, 'boom')
         expect(introspector.send(:adapter_name)).to eq('unknown')
+        expect(Rails.logger).to have_received(:warn).with(/schema\.adapter_name_failed: StandardError: boom/)
       end
     end
 
@@ -202,9 +204,11 @@ RSpec.describe RailsAiBridge::Introspectors::SchemaIntrospector do
     end
 
     describe '#active_record_connected?' do
-      it 'returns false on StandardError' do
-        allow(ActiveRecord::Base).to receive(:connected?).and_raise(StandardError)
+      it 'returns false and logs on StandardError' do
+        allow(Rails.logger).to receive(:warn)
+        allow(ActiveRecord::Base).to receive(:connected?).and_raise(StandardError, 'boom')
         expect(introspector.send(:active_record_connected?)).to be false
+        expect(Rails.logger).to have_received(:warn).with(/schema\.connection_check_failed: StandardError: boom/)
       end
     end
   end

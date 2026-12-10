@@ -4,6 +4,7 @@ module RailsAiBridge
   module Introspectors
     # Discovers controllers and extracts filters, strong params,
     # respond_to formats, concerns, actions, and API detection.
+    # :reek:TooManyMethods -- one small private helper per extracted controller fact
     class ControllerIntrospector
       attr_reader :app, :config
 
@@ -88,10 +89,13 @@ module RailsAiBridge
 
       def extract_actions(ctrl)
         ctrl.action_methods.to_a.sort
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('controllers.actions_failed', error)
         []
       end
 
+      # :reek:FeatureEnvy -- filters the controller's ancestor modules by name
+      # :reek:TooManyStatements -- select, reject, name map and logged rescue
       def extract_concerns(ctrl)
         ctrl.ancestors
             .select { |mod| mod.is_a?(Module) && !mod.is_a?(Class) }
@@ -100,7 +104,8 @@ module RailsAiBridge
                                 'AbstractController')
         end
           .filter_map(&:name)
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('controllers.concerns_failed', error)
         []
       end
 
@@ -137,12 +142,14 @@ module RailsAiBridge
         @prism_scanner ||= StaticPrismScanner.new(max_files: config.prism_max_files)
       end
 
+      # :reek:TooManyStatements -- path guard, read and logged rescue
       def read_source(ctrl)
         path = source_path(ctrl)
         return nil unless path && File.exist?(path)
 
         File.read(path)
-      rescue StandardError
+      rescue StandardError => error
+        log_warning('controllers.source_read_failed', error)
         nil
       end
 
@@ -153,6 +160,17 @@ module RailsAiBridge
       def source_path(ctrl)
         underscored = ctrl.name.underscore
         @path_resolver.existing_file_for('app/controllers', "#{underscored}.rb")
+      end
+
+      # Sanitized one-line warning, same shape as +RubydexAdapter::MethodCounter.log_warning+.
+      #
+      # @param event [String] event name
+      # @param error [StandardError] the rescued error
+      # @return [void]
+      # :reek:UtilityFunction -- formats the rescued error; no instance state needed
+      def log_warning(event, error)
+        message = Registry::MessageSanitizer.sanitize(error.message)
+        SafeLogger.warn("[rails-ai-bridge] #{event}: #{error.class}: #{message}")
       end
     end
   end
