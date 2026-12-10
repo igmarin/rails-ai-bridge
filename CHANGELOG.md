@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin`. See UPGRADING.md (#371).
 - YARD `@deprecated` only (no runtime warning): `AssistantFormatsPreference`, `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`, `Registry::ResponseTooLargeError` (#371).
 
+### Removed
+
+- The ocr (open-code-review) integration: the `ocr-review.yml` PR review workflow, its `.github/review-prompt.md` prompt and the `.githooks/pre-commit` hook. Repository tooling only; gem users are unaffected.
+
 ### Performance
 
 - Rubydex model enrichment is linear in model count: 200 models 5.27 s → 0.68 s, identical output (#370).
