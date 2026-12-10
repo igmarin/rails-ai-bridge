@@ -645,6 +645,7 @@ detectors:
     - RailsAiBridge::Mcp::Authenticator#call
     - RailsAiBridge::Mcp::HttpStructuredLog#emit
     - RailsAiBridge::Introspectors::PathResolver#max_files_per_path
+    - RailsAiBridge::Introspectors::TestIntrospector#max_files_per_path
     - RailsAiBridge::Registry::Lockfile#load
     - RailsAiBridge::Registry::RakePresenter#initialize
     - RailsAiBridge::Registry::SkillSourceResolver#pull_stale?
