@@ -71,6 +71,7 @@ module RailsAiBridge
           path.match?(%r{\Aconfig/credentials/.+\.yml\.enc\z})
         end
       end
+      private_constant :ConfigFileFilter
     end
   end
 end

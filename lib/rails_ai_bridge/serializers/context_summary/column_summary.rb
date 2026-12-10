@@ -77,6 +77,7 @@ module RailsAiBridge
           ].any? { |pattern| stem.match?(pattern) }
         end
       end
+      private_constant :ColumnSummary
     end
   end
 end

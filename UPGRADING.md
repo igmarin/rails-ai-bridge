@@ -24,6 +24,8 @@ These warn through `RailsAiBridge.deprecator` only when you set or ask for them:
 | `semantic_introspector_enabled`, `semantic_context_depth` | Remove them; they never had an effect. To run the semantic introspector, add `:semantic` to `config.introspectors`. |
 | `config.output.legacy_agent_files = true` | Stop relying on `.cursorrules`, `.devinrules` and `.codex/README.md`; their assistants do not read them. |
 | `:devin` format: `:devin` in `watcher_formats`, `generate_context(format: :devin)`, `rails ai:bridge:devin` | Devin also reads `AGENTS.md`, which the `:codex` format (and plain `rails ai:bridge`) writes. |
+| Pre-4.2.0 registry paths `config/rails_ai_bridge_registry.json` and `config/rails_ai_bridge/directory.lock` (warns when the fallback picks one) | Move them to `config/rails_ai_bridge/registry.json` and `config/rails_ai_bridge/registry.lock`. |
+| `Serializers::LegacyAgentFiles::WARNING`, `WARN_MUTEX`, `.warn_once`, `.reset_warning!`; `ConventionsFormatter::ARCH_LABELS` / `PATTERN_LABELS`; `SharedAssistantGuidance.anti_hallucination_rules_enabled?` (warn when used) | Use `ConventionLabels::ARCHITECTURE` / `PATTERNS` and `configuration.anti_hallucination_rules`; drop the rest (the methods are no-ops). |
 
 **Supported assistants (#381).** Supported means the gem writes a file for the assistant and tests it:
 Claude Code, ChatGPT/Codex, Gemini, GitHub Copilot and Cursor / Grok Build. OpenCode, Devin and other

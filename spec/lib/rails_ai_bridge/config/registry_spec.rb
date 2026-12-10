@@ -42,11 +42,14 @@ RSpec.describe RailsAiBridge::Config::Registry do
         expect(config.registry_manifest_path).to eq(described_class::DEFAULT_REGISTRY_MANIFEST_PATH)
       end
 
-      it 'falls back to the legacy path when only the legacy path exists' do
+      it 'falls back to the legacy path when only the legacy path exists, with a deprecation warning' do
+        allow(RailsAiBridge.deprecator).to receive(:warn)
         allow(File).to receive(:exist?).with(described_class::DEFAULT_REGISTRY_MANIFEST_PATH).and_return(false)
         allow(File).to receive(:exist?).with(described_class::LEGACY_REGISTRY_MANIFEST_PATH).and_return(true)
 
         expect(config.registry_manifest_path).to eq(described_class::LEGACY_REGISTRY_MANIFEST_PATH)
+        expect(RailsAiBridge.deprecator).to have_received(:warn)
+          .with(%r{\Aconfig/rails_ai_bridge_registry\.json is a pre-4\.2\.0 path.*config/rails_ai_bridge/registry\.json})
       end
 
       it 'uses the new default when it exists' do
@@ -88,11 +91,14 @@ RSpec.describe RailsAiBridge::Config::Registry do
         expect(config.lockfile_path).to eq(described_class::DEFAULT_LOCKFILE_PATH)
       end
 
-      it 'falls back to the legacy path when only the legacy path exists' do
+      it 'falls back to the legacy path when only the legacy path exists, with a deprecation warning' do
+        allow(RailsAiBridge.deprecator).to receive(:warn)
         allow(File).to receive(:exist?).with(described_class::DEFAULT_LOCKFILE_PATH).and_return(false)
         allow(File).to receive(:exist?).with(described_class::LEGACY_LOCKFILE_PATH).and_return(true)
 
         expect(config.lockfile_path).to eq(described_class::LEGACY_LOCKFILE_PATH)
+        expect(RailsAiBridge.deprecator).to have_received(:warn)
+          .with(%r{\Aconfig/rails_ai_bridge/directory\.lock is a pre-4\.2\.0 path.*config/rails_ai_bridge/registry\.lock})
       end
 
       it 'uses the new default when it exists' do

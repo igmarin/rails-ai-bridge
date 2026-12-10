@@ -46,6 +46,7 @@ module RailsAiBridge
           { shared: @shared.sort, per_controller: @per_controller.transform_values(&:sort) }
         end
       end
+      private_constant :PartialIndex
     end
   end
 end

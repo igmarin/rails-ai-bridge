@@ -24,6 +24,7 @@ module RailsAiBridge
           DatabaseSize.bucket_for_table(context, table_name)
         end
       end
+      private_constant :DatabaseSizeLookup
     end
   end
 end

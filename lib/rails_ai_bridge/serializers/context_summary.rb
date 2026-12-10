@@ -6,7 +6,7 @@ module RailsAiBridge
     # (e.g. +# Controllers (N)+ uses {ControllerIntrospector}, not +routes[:by_controller]+ alone).
     #
     # A facade composed of focused modules under +context_summary/+. Callers keep
-    # using +ContextSummary.<method>+; each module can also be called directly.
+    # using +ContextSummary.<method>+; the modules themselves are private constants.
     module ContextSummary
       extend RouteSummary
       extend ModelRanking

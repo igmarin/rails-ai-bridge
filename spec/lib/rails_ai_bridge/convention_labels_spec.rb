@@ -24,6 +24,16 @@ RSpec.describe RailsAiBridge::ConventionLabels do
     output = formatter.new({ conventions: { architecture: %w[hotwire event_sourcing], patterns: %w[sti] } }).call
 
     expect(output).to include('- Hotwire (Turbo + Stimulus)', '- Event sourcing', '- Single Table Inheritance (STI)')
-    expect(formatter.const_defined?(:ARCH_LABELS, false)).to be(false)
+  end
+
+  { ARCH_LABELS: :ARCHITECTURE, PATTERN_LABELS: :PATTERNS }.each do |old_name, table|
+    it "keeps the 5.5.0 ConventionsFormatter::#{old_name}, deprecated" do
+      allow(RailsAiBridge.deprecator).to receive(:warn)
+      formatter = RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter
+
+      expect(formatter.const_get(old_name)).to be(described_class.const_get(table))
+      expect(RailsAiBridge.deprecator).to have_received(:warn)
+        .with(/ConventionsFormatter::#{old_name} is deprecated! Use RailsAiBridge::ConventionLabels::#{table}/, anything)
+    end
   end
 end

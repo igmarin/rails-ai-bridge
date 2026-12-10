@@ -3,6 +3,16 @@
 require 'spec_helper'
 
 RSpec.describe RailsAiBridge::Serializers::SharedAssistantGuidance do
+  describe '.anti_hallucination_rules_enabled? (deprecated)' do
+    it 'returns the config flag and warns' do
+      allow(RailsAiBridge.deprecator).to receive(:warn)
+
+      expect(described_class.anti_hallucination_rules_enabled?)
+        .to eq(RailsAiBridge.configuration.anti_hallucination_rules)
+      expect(RailsAiBridge.deprecator).to have_received(:warn).with(/anti_hallucination_rules_enabled\? is deprecated/)
+    end
+  end
+
   describe '.read_assistant_overrides' do
     it 'returns nil when overrides file does not exist' do
       Dir.mktmpdir do |dir|
