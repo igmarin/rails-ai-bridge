@@ -27,6 +27,16 @@ RSpec.describe RailsAiBridge::Resources do
     stub_const('RailsAiBridge::ViewFileAnalyzer', view_analyzer)
   end
 
+  describe 'constants moved to Templates' do
+    # Public on Resources before the split; hosts may reference them, so they stay reachable.
+    %i[MODEL_URI_PATTERN VIEW_URI_PATTERN STIMULUS_URI_PATTERN CONTEXT_PROVIDER_URI_PATTERN
+       MODEL_NOT_FOUND_ERROR VIEW_NOT_FOUND_ERROR STIMULUS_NOT_FOUND_ERROR].each do |name|
+      it "keeps Resources::#{name} as an alias" do
+        expect(described_class.const_get(name, false)).to equal(described_class::Templates.const_get(name))
+      end
+    end
+  end
+
   describe '.resource_definitions' do
     it 'returns STATIC_RESOURCES merged with additional_resources' do
       additional = { 'custom://test' => { name: 'Test' } }
