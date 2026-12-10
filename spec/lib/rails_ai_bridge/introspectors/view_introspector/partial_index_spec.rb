@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::ViewIntrospector::PartialIndex do
+RSpec.describe RailsAiBridge::Introspectors::ViewIntrospector.const_get(:PartialIndex) do
   subject(:index) { described_class.new }
 
   it 'treats shared and application partials (including nested ones) as shared' do

@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Supported assistants are now Claude Code, ChatGPT/Codex, Gemini, GitHub Copilot and Cursor / Grok Build (the gem writes and tests a file for each). OpenCode and Devin still work through `AGENTS.md` but are no longer supported; `docs/devin-setup.md` is marked deprecated. No generated file changes (#381).
 - Removal in 6.0, warned through `RailsAiBridge.deprecator` only when you set them: `semantic_introspector_enabled` and `semantic_context_depth` (they never had an effect), `legacy_agent_files = true`, `:devin` in `watcher_formats`, and `generate_context(format: :devin)` / `rails ai:bridge:devin`. See UPGRADING.md (#371).
+- 5.5.0 names removed during 5.6 work are back and warn through `RailsAiBridge.deprecator` (removal in 6.0): `Serializers::LegacyAgentFiles::WARNING`, `WARN_MUTEX`, `.warn_once` and `.reset_warning!` (now no-ops), `ConventionsFormatter::ARCH_LABELS` / `PATTERN_LABELS`, and the uncalled `SharedAssistantGuidance.anti_hallucination_rules_enabled?`. The pre-4.2.0 registry path fallback now warns too (#420).
 - YARD `@deprecated` only (no runtime warning): `AssistantFormatsPreference`, `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`, `Registry::ResponseTooLargeError` (#371).
 
 ### Removed

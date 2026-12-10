@@ -9,6 +9,15 @@ module RailsAiBridge
       class ConventionsFormatter < SectionFormatter
         section :conventions
 
+        include ActiveSupport::Deprecation::DeprecatedConstantAccessor
+
+        # @deprecated Use {ConventionLabels::ARCHITECTURE}. Removed in 6.0.
+        deprecate_constant :ARCH_LABELS, 'RailsAiBridge::ConventionLabels::ARCHITECTURE',
+                           deprecator: RailsAiBridge.deprecator
+        # @deprecated Use {ConventionLabels::PATTERNS}. Removed in 6.0.
+        deprecate_constant :PATTERN_LABELS, 'RailsAiBridge::ConventionLabels::PATTERNS',
+                           deprecator: RailsAiBridge.deprecator
+
         private
 
         def render(data)

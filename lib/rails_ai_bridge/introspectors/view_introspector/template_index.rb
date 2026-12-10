@@ -38,6 +38,7 @@ module RailsAiBridge
           @templates.transform_values(&:sort)
         end
       end
+      private_constant :TemplateIndex
     end
   end
 end

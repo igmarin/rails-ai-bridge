@@ -20,6 +20,7 @@ module RailsAiBridge
           ]
         end
       end
+      private_constant :PerformanceSecurity
     end
   end
 end

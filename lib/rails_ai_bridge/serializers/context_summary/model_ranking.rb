@@ -127,6 +127,7 @@ module RailsAiBridge
         end
         private_constant :ModelRelevance
       end
+      private_constant :ModelRanking
     end
   end
 end

@@ -105,6 +105,7 @@ module RailsAiBridge
         end
         private_constant :RouteFocus
       end
+      private_constant :RouteSummary
     end
   end
 end

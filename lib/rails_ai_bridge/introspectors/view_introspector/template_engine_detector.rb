@@ -15,6 +15,7 @@ module RailsAiBridge
         #
         # @return [Array<String>]
         ENGINES = %w[erb haml slim jbuilder].freeze
+        private_constant :ENGINES
 
         # @param path_resolver [PathResolver] resolver for the host app's configured paths
         def initialize(path_resolver)

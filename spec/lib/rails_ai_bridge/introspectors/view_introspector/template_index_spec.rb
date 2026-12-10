@@ -2,7 +2,7 @@
 
 require 'spec_helper'
 
-RSpec.describe RailsAiBridge::Introspectors::ViewIntrospector::TemplateIndex do
+RSpec.describe RailsAiBridge::Introspectors::ViewIntrospector.const_get(:TemplateIndex) do
   subject(:index) { described_class.new }
 
   it 'groups templates by directory and sorts them' do

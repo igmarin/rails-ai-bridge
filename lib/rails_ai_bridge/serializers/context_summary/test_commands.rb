@@ -46,6 +46,7 @@ module RailsAiBridge
           command ? "- `#{command}` — run tests" : "- Tests: #{unknown_test_command_hint}"
         end
       end
+      private_constant :TestCommands
     end
   end
 end

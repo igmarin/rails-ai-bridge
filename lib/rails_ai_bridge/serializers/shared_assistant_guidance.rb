@@ -224,8 +224,12 @@ module RailsAiBridge
         ContextSummary.compact_performance_security_section + rails_performance_examples_lines
       end
 
+      # @deprecated Nothing calls it; read +RailsAiBridge.configuration.anti_hallucination_rules+. Removed in 6.0.
       # @return [Boolean] +true+ when compact output should include the shared anti-hallucination block
       def anti_hallucination_rules_enabled?
+        RailsAiBridge.deprecator.warn('SharedAssistantGuidance.anti_hallucination_rules_enabled? is deprecated; ' \
+                                      'read RailsAiBridge.configuration.anti_hallucination_rules instead. ' \
+                                      'It will be removed in rails-ai-bridge 6.0.')
         RailsAiBridge.configuration.anti_hallucination_rules
       end
     end

@@ -73,12 +73,12 @@ module RailsAiBridge
 
       # @api private
       def legacy_manifest_path
-        File.exist?(LEGACY_REGISTRY_MANIFEST_PATH) ? LEGACY_REGISTRY_MANIFEST_PATH : DEFAULT_REGISTRY_MANIFEST_PATH
+        legacy_fallback(LEGACY_REGISTRY_MANIFEST_PATH, DEFAULT_REGISTRY_MANIFEST_PATH)
       end
 
       # @api private
       def legacy_lockfile_path
-        File.exist?(LEGACY_LOCKFILE_PATH) ? LEGACY_LOCKFILE_PATH : DEFAULT_LOCKFILE_PATH
+        legacy_fallback(LEGACY_LOCKFILE_PATH, DEFAULT_LOCKFILE_PATH)
       end
 
       # @return [Symbol] how to behave when the lockfile differs from the resolved pack:
@@ -147,6 +147,24 @@ module RailsAiBridge
       end
 
       private
+
+      # Returns +legacy+ when only the pre-4.2.0 file exists, with a deprecation warning the first
+      # time: MCP resources and tools read these paths on every request, so a warning per read
+      # would repeat on every call.
+      #
+      # @param legacy [String] pre-4.2.0 path
+      # @param default [String] current default path
+      # @return [String]
+      def legacy_fallback(legacy, default)
+        return default unless File.exist?(legacy)
+
+        (@warned_legacy_paths ||= {})[legacy] ||= begin
+          RailsAiBridge.deprecator.warn("#{legacy} is a pre-4.2.0 path and is deprecated; move it to #{default}. " \
+                                        'The fallback will be removed in rails-ai-bridge 6.0.')
+          true
+        end
+        legacy
+      end
 
       # Coerces +value+ to an Integer via +Integer()+, raising a consistent
       # +ArgumentError+ when the value cannot be coerced.
