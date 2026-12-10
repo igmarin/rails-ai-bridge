@@ -20,11 +20,13 @@ The test suite uses [Combustion](https://github.com/pat/combustion) to boot a mi
 lib/rails_ai_bridge/
 ├── introspectors/          # Built-in introspectors (schema, models, non_ar_models, routes, …)
 ├── tools/                  # 22 built-in MCP tools (detail levels, pagination, extensible)
-├── rubydex_adapter.rb       # Rubydex API wrapper (singleton + query interface + stats)
+├── rubydex_adapter.rb       # Rubydex API wrapper (singleton + query interface)
 ├── rubydex_adapter/         # Extracted collaborators (one concern each)
 │   ├── serializer.rb        # Hash serialization (declaration_to_hash, definition_to_hash, …)
 │   ├── indexer.rb           # Graph building + source file scanning
-│   └── method_counter.rb    # Flat method counting pipeline (no nested conditionals)
+│   ├── method_counter.rb    # Flat method counting pipeline (no nested conditionals)
+│   ├── index_path.rb        # IndexPath: keeps rubydex_index_path inside the project root
+│   └── codebase_stats.rb    # CodebaseStats: file/declaration/method/reference counts
 ├── serializers/            # Per-assistant formatters (claude, codex, cursor, devin, copilot, gemini, JSON)
 ├── server.rb               # MCP server setup (stdio + HTTP)
 ├── engine.rb               # Rails Engine for auto-integration

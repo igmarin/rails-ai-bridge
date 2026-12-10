@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'pathname'
-
 module RailsAiBridge
   # Wrapper class for Shopify's rubydex semantic analysis API.
   #
@@ -239,21 +237,7 @@ module RailsAiBridge
     def codebase_stats
       return {} unless indexed?
 
-      declarations = @graph.declarations.to_a
-      documents = @graph.documents.to_a
-
-      classes = declarations.select { |d| class_declaration?(d) }
-      modules = declarations.select { |d| module_declaration?(d) }
-
-      {
-        total_files: documents.size,
-        total_declarations: declarations.size,
-        total_classes: classes.size,
-        total_modules: modules.size,
-        total_methods: @method_counter.count(declarations),
-        total_constant_references: safe_count(@graph, :constant_references),
-        total_method_references: safe_count(@graph, :method_references)
-      }
+      CodebaseStats.new(@graph, serializer: @serializer, method_counter: @method_counter).to_h
     rescue StandardError => error
       log_warning('rubydex.codebase_stats_failed', error.message, error.backtrace)
       {}
@@ -278,32 +262,11 @@ module RailsAiBridge
       }
     end
 
-    # Resolves and validates a configured index path against +@root+.
-    #
-    # Accepts the path only when it is +root+ itself or a strict descendant
-    # (separated by +File::SEPARATOR+), preventing sibling-path bypasses such
-    # as +/tmp/root-evil+ matching a prefix check against +/tmp/root+.
-    #
     # @param configured [String, nil] raw configured path (relative or absolute)
     # @return [String, nil] cleaned absolute path, or +nil+ if unsafe/absent
+    # @see IndexPath.sanitize
     def sanitize_index_path(configured)
-      return nil unless configured
-
-      root_pn     = Pathname(@root).realpath
-      resolved_pn = root_pn.join(configured).expand_path
-
-      begin
-        existing_pn = resolved_pn
-        existing_pn = existing_pn.parent until existing_pn.exist? || existing_pn.root?
-        target_pn = existing_pn.realpath
-      rescue Errno::ENOENT
-        return nil
-      end
-
-      inside_root = target_pn == root_pn ||
-                    target_pn.to_s.start_with?(root_pn.to_s + File::SEPARATOR)
-
-      inside_root ? resolved_pn.to_s : nil
+      IndexPath.sanitize(@root, configured)
     end
 
     # Applies a {Service::Result} from {IncrementalIndexer} to instance state.
@@ -347,22 +310,6 @@ module RailsAiBridge
       root_prefix = "#{@root.to_s.chomp('/')}/"
       trace = Array(backtrace).first(5).map { |line| line.delete_prefix(root_prefix) }.join("\n")
       SafeLogger.warn("[rails-ai-bridge] #{event}: #{sanitized}\n#{trace}")
-    end
-
-    def class_declaration?(decl)
-      @serializer.declaration_type(decl) == 'class'
-    end
-
-    def module_declaration?(decl)
-      @serializer.declaration_type(decl) == 'module'
-    end
-
-    def safe_count(graph, method)
-      return 0 unless graph.respond_to?(method)
-
-      graph.send(method).count
-    rescue StandardError
-      0
     end
   end
 end
