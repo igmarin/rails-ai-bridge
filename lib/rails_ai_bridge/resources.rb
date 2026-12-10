@@ -36,6 +36,15 @@ module RailsAiBridge
     # Static resource definitions for built-in MCP resources (see {StaticResources}).
     STATIC_RESOURCES = StaticResources::STATIC_RESOURCES
 
+    # Public on Resources before the split; +extend+ shares methods, not constants.
+    MODEL_URI_PATTERN = Templates::MODEL_URI_PATTERN
+    VIEW_URI_PATTERN = Templates::VIEW_URI_PATTERN
+    STIMULUS_URI_PATTERN = Templates::STIMULUS_URI_PATTERN
+    CONTEXT_PROVIDER_URI_PATTERN = Templates::CONTEXT_PROVIDER_URI_PATTERN
+    MODEL_NOT_FOUND_ERROR = Templates::MODEL_NOT_FOUND_ERROR
+    VIEW_NOT_FOUND_ERROR = Templates::VIEW_NOT_FOUND_ERROR
+    STIMULUS_NOT_FOUND_ERROR = Templates::STIMULUS_NOT_FOUND_ERROR
+
     class << self
       # Registers the +resources/read+ handler on an already-constructed MCP server.
       # Resources and templates must be passed to +MCP::Server.new+ before calling this —
