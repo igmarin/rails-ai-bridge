@@ -4,6 +4,15 @@ module RailsAiBridge
   module Introspectors
     # Scans view layer: layouts, templates, partials, helpers,
     # view components, and template engine detection.
+    #
+    # Module boundaries (collaborators live in +view_introspector/+ and reopen this class):
+    # - {TemplateIndex} groups renderable templates by controller directory.
+    # - {PartialIndex} splits partials into shared and per-controller lists.
+    # - {HelperExtractor} regex-scans +app/helpers+ for method names.
+    # - {TemplateEngineDetector} infers engines from view file extensions.
+    #
+    # This class keeps path globbing for layouts, templates, partials and view components,
+    # assembles the result hash, wraps any error as +{ error: msg }+, and owns {PROVENANCE}.
     class ViewIntrospector
       # Evidence origin of each listing. Files found on disk are observed live, helper methods are
       # scanned with a regex, and template engines are inferred from file extensions.
@@ -17,77 +26,6 @@ module RailsAiBridge
       }.freeze
 
       attr_reader :app
-
-      # Accumulates renderable templates grouped by controller directory.
-      class TemplateIndex
-        # Initializes an empty template index.
-        #
-        # @return [void]
-        def initialize
-          @templates = {}
-        end
-
-        # Adds one relative view path when it represents a renderable template.
-        #
-        # @param relative [String] path relative to the logical +app/views+ directory
-        # @return [void]
-        def add(relative)
-          basename = File.basename(relative)
-          return if relative.start_with?('layouts/')
-          return if basename.start_with?('_')
-
-          @templates.fetch(File.dirname(relative)) do |controller|
-            @templates[controller] = []
-          end << basename
-        end
-
-        # Returns sorted templates grouped by controller directory.
-        #
-        # @return [Hash{String=>Array<String>}] template filenames keyed by controller path
-        def to_h
-          @templates.transform_values(&:sort)
-        end
-      end
-      private_constant :TemplateIndex
-
-      # Accumulates shared and controller-specific partial templates.
-      class PartialIndex
-        # Top-level view directories whose nested partials are considered shared.
-        #
-        # @return [Array<String>]
-        SHARED_PARTIAL_DIRECTORIES = %w[shared application].freeze
-
-        # Initializes empty shared and per-controller partial collections.
-        #
-        # @return [void]
-        def initialize
-          @shared = []
-          @per_controller = {}
-        end
-
-        # Adds one relative view path when it represents a partial.
-        #
-        # @param relative [String] path relative to the logical +app/views+ directory
-        # @return [void]
-        def add(relative)
-          dir = File.dirname(relative)
-          name = File.basename(relative)
-
-          if SHARED_PARTIAL_DIRECTORIES.include?(dir.split('/').first)
-            @shared << name
-          else
-            @per_controller.fetch(dir) { |key| @per_controller[key] = [] } << name
-          end
-        end
-
-        # Returns sorted shared and per-controller partial lists.
-        #
-        # @return [Hash] partial metadata with +:shared+ and +:per_controller+ keys
-        def to_h
-          { shared: @shared.sort, per_controller: @per_controller.transform_values(&:sort) }
-        end
-      end
-      private_constant :PartialIndex
 
       # Initializes the view introspector and path resolver.
       #
@@ -118,17 +56,6 @@ module RailsAiBridge
 
       private
 
-      def root
-        app.root.to_s
-      end
-
-      # Returns the first configured logical +app/views+ directory.
-      #
-      # @return [String, nil] absolute view directory path
-      def views_dir
-        @path_resolver.directories_for('app/views').first
-      end
-
       def extract_layouts
         @path_resolver.glob_for('app/views', 'layouts/*').filter_map do |path|
           File.basename(path) if File.file?(path)
@@ -157,19 +84,7 @@ module RailsAiBridge
       end
 
       def extract_helpers
-        helpers = @path_resolver.files_for('app/helpers', extension: 'rb').filter_map do |path|
-          relative = logical_relative_path(path, logical_path: 'app/helpers')
-          content = File.read(path)
-          methods = content.scan(/^\s*def\s+(\w+)/).flatten
-          {
-            file: relative,
-            methods: methods
-          }
-        rescue StandardError
-          nil
-        end
-
-        helpers.sort_by { |helper| helper[:file] }
+        HelperExtractor.new(@path_resolver).call
       end
 
       def extract_view_components
@@ -179,19 +94,7 @@ module RailsAiBridge
       end
 
       def detect_template_engines
-        extensions = @path_resolver.glob_for('app/views', '**/*').filter_map do |path|
-          next if File.directory?(path)
-
-          ext = File.extname(path).delete('.')
-          ext unless ext.empty?
-        end
-
-        engines = []
-        engines << 'erb' if extensions.include?('erb')
-        engines << 'haml' if extensions.include?('haml')
-        engines << 'slim' if extensions.include?('slim')
-        engines << 'jbuilder' if extensions.include?('jbuilder')
-        engines
+        TemplateEngineDetector.new(@path_resolver).call
       end
 
       def view_relative_path(path)
