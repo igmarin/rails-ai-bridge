@@ -185,6 +185,28 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticSchemaParser do
       expect(indexes.first).not_to have_key(:where)
     end
 
+    it 'decodes escapes in a where predicate' do
+      content = <<~'RUBY'
+        create_table "users", force: :cascade do |t|
+          t.string "email"
+          t.index ["email"], name: "index_users_on_email_set", where: "email\tIS NOT NULL AND email <> 'a\\b'"
+        end
+      RUBY
+      index = parse(content)[:tables]['users'][:indexes].first
+      expect(index[:where]).to eq("email\tIS NOT NULL AND email <> 'a\\b'")
+    end
+
+    it 'does not read option text inside a quoted where predicate' do
+      content = <<~'RUBY'
+        create_table "users", force: :cascade do |t|
+          t.string "note"
+          t.index ["note"], name: "index_users_on_note", where: "note = 'unique: true, name: \"x\"'"
+        end
+      RUBY
+      index = parse(content)[:tables]['users'][:indexes].first
+      expect(index).to include(name: 'index_users_on_note', unique: false, where: %q(note = 'unique: true, name: "x"'))
+    end
+
     it 'does not treat t.index lines as columns' do
       columns = parse(content)[:tables]['users'][:columns]
       expect(columns.pluck(:name)).to eq(%w[account_id email created_at])

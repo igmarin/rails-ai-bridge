@@ -127,19 +127,38 @@ module RailsAiBridge
 
         # Appends an index entry shaped like the live introspector's
         # (+:name+, +:columns+, +:unique+, +:where+; +:name+ and +:where+
-        # omitted when absent).
+        # omitted when absent). Options are read as +key: value+ pairs, a
+        # quoted value taken whole, so text inside a +where:+ predicate is
+        # never read as an option.
         #
         # @param match [MatchData] a {INLINE_INDEX_LINE} match
         # @return [void]
-        # :reek:FeatureEnvy -- reads each option out of one t.index line's option text
         def add_inline_index(match)
-          options = match[:options]
+          options = match[:options].scan(/(\w+):\s*("(?:\\.|[^"\\])*"|[^,]+)/).to_h
           @tables[@current_table][:indexes] << {
-            name: options[/\bname:\s*"([^"]+)"/, 1],
+            name: string_value(options['name']),
             columns: match[:columns].scan(/"([^"]+)"/).flatten,
-            unique: options.match?(/\bunique:\s*true\b/),
-            where: options[/\bwhere:\s*"((?:\\.|[^"\\])*)"/, 1]&.gsub(/\\(["\\])/, '\\1')
+            unique: options['unique'].to_s.strip == 'true',
+            where: string_value(options['where'])
           }.compact
+        end
+
+        # Decodes a double-quoted value as the schema dumper wrote it with
+        # +String#inspect+ (+\t+, +\"+, +\u{...}+, ...), without evaluating
+        # it. +String#undump+ rejects the non-ASCII characters +inspect+ leaves
+        # as is, so those are escaped first.
+        #
+        # @param literal [String, nil] the quoted value, or +nil+ when the option is absent
+        # @return [String, nil] the decoded string, or +nil+ when +literal+ is not a quoted string
+        # :reek:FeatureEnvy -- a pure decoder of its argument, kept next to its only caller
+        # :reek:UtilityFunction -- same reason
+        def string_value(literal)
+          literal = literal&.strip
+          return unless literal&.start_with?('"')
+
+          literal.gsub(/[^[:ascii:]]/) { |char| format('\\u{%x}', char.ord) }.undump
+        rescue RuntimeError
+          literal[1...-1]
         end
 
         # Detects an +add_index+ statement and appends an index entry to the
