@@ -134,6 +134,7 @@ module RailsAiBridge
         # @param columns_part [String] +["a", "b"]+ or a quoted column/expression
         # @param options [String] the rest of the line after the column part
         # @return [Hash] +{ name:, columns:, unique:, where: }+ without +nil+ values
+        # :reek:UtilityFunction -- a pure builder from two regex captures, kept next to its callers
         def build_index(columns_part, options)
           columns = if columns_part.start_with?('[')
                       columns_part.scan(/"([^"]*)"/).flatten
