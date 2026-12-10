@@ -196,11 +196,11 @@ detectors:
     - RailsAiBridge::Introspectors::RouteIntrospector#detect_mounted_engines
     - RailsAiBridge::Introspectors::RouteIntrospector#excluded_route?
     - RailsAiBridge::Introspectors::RouteIntrospector::RouteParser#required_part_names
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#apply_inline_partition_clause
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#apply_partition_bound
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_alter_table_line?
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_column_line
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_partition_followup?
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::ColumnParser#parse
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::ForeignKeyParser#parse_alter_table_line?
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#apply_inline_partition_clause
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#apply_partition_bound
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#followup?
     - RailsAiBridge::Introspectors::SemanticIntrospector#detect_code_patterns
     - RailsAiBridge::Mcp::Authenticator#call
     - RailsAiBridge::Mcp::Authenticator#resolve_strategy
@@ -387,9 +387,8 @@ detectors:
     - RailsAiBridge::Introspectors::RouteIntrospector#excluded_route?
     - RailsAiBridge::Introspectors::RouteIntrospector#extract_routes
     - RailsAiBridge::Introspectors::Schema::StaticSchemaParser#parse_index_line?
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#apply_inline_partition_clause
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#apply_partition_by
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_partition_of_line?
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#apply_inline_partition_clause
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#apply_partition_by
     - RailsAiBridge::Introspectors::SchemaIntrospector#extract_columns
     - RailsAiBridge::Introspectors::SchemaIntrospector#extract_foreign_keys
     - RailsAiBridge::Introspectors::SchemaIntrospector#extract_indexes
@@ -644,7 +643,7 @@ detectors:
     - RailsAiBridge::Introspectors::JobIntrospector#extract_mailers
     - RailsAiBridge::Introspectors::ModelIntrospector#discover_models
     - RailsAiBridge::Introspectors::ModelIntrospector#model_table_excluded?
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#first_index_column
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::IndexParser#first_index_column
     - RailsAiBridge::Mcp::Auth::Strategies::BearerToken#authenticate_via_resolver
     - RailsAiBridge::Mcp::Auth::Strategies::Jwt#authenticate
     - RailsAiBridge::Mcp::Auth::Strategies::Jwt#initialize
@@ -684,7 +683,6 @@ detectors:
     - RailsAiBridge::Introspectors::AssetPipelineIntrospector
     - RailsAiBridge::Introspectors::ModelIntrospector::SourceMacroExtractor
     - RailsAiBridge::Introspectors::Schema::StaticSchemaParser
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser
     - RailsAiBridge::Introspectors::SemanticIntrospector
     - RailsAiBridge::Introspectors::StimulusIntrospector
     - RailsAiBridge::Introspectors::TestIntrospector
@@ -734,7 +732,6 @@ detectors:
     - RailsAiBridge::Introspectors::ControllerIntrospector::FilterExtractor
     - RailsAiBridge::Introspectors::ModelIntrospector::SourceMacroExtractor
     - RailsAiBridge::Introspectors::ModelIntrospector
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser
     - RailsAiBridge::Introspectors::PathResolver
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer
     - RailsAiBridge::RubydexAdapter
@@ -846,10 +843,9 @@ detectors:
     - RailsAiBridge::Introspectors::RouteIntrospector#detect_mounted_engines
     - RailsAiBridge::Introspectors::RouteIntrospector#extract_routes
     - RailsAiBridge::Introspectors::Schema::StaticSchemaParser#parse_table_line?
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#close_table_body
     - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_line
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_partition_followup?
     - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#parse_table_line?
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#followup?
     - RailsAiBridge::Introspectors::SeedsIntrospector#analyze_seeds_file
     - RailsAiBridge::Introspectors::SeedsIntrospector#detect_seeded_models
     - RailsAiBridge::Introspectors::SemanticIntrospector#analyze_relationships
@@ -1223,12 +1219,10 @@ detectors:
     - RailsAiBridge::Introspectors::NonArModelsIntrospector#sanitize_error_message
     - RailsAiBridge::Introspectors::RakeTaskIntrospector#parse_rake_file
     - RailsAiBridge::Introspectors::RouteIntrospector#route_path_tokens
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#constraint_keyword?
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#extract_partition_bound
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#first_identifier
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#first_index_column
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#fk_action
-    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser#normalize_type
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::ForeignKeyParser#first_identifier
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::ForeignKeyParser#fk_action
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::IndexParser#first_index_column
+    - RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser::PartitionTracker#extract_partition_bound
     - RailsAiBridge::Introspectors::SchemaIntrospector#active_record_connected?
     - RailsAiBridge::Introspectors::SchemaIntrospector#adapter_name
     - RailsAiBridge::Introspectors::SchemaIntrospector#connection

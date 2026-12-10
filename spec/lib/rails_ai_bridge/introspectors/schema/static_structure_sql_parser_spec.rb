@@ -9,6 +9,22 @@ RSpec.describe RailsAiBridge::Introspectors::Schema::StaticStructureSqlParser do
     described_class.new(content: content, config: config).call
   end
 
+  describe 'constants moved to collaborators' do
+    # Public on the parser before the #406 split; hosts may reference them, so they stay reachable.
+    {
+      ColumnParser: %i[COLUMN_LINE CONSTRAINT_KEYWORDS],
+      IndexParser: %i[INDEX_LINE],
+      ForeignKeyParser: %i[ALTER_TABLE_LINE FOREIGN_KEY_LINE ON_DELETE ON_UPDATE],
+      PartitionTracker: %i[PARTITION_OF_LINE PARTITION_OF_CLAUSE PARTITION_BY_CLAUSE]
+    }.each do |owner, names|
+      names.each do |name|
+        it "keeps #{name} as an alias of #{owner}::#{name}" do
+          expect(described_class.const_get(name, false)).to equal(described_class.const_get(owner).const_get(name))
+        end
+      end
+    end
+  end
+
   # ---------------------------------------------------------------------------
   # Shape of the result
   # ---------------------------------------------------------------------------
