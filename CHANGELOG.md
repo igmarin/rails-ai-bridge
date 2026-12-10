@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `examples/demo_app` lockfile: rack 3.2.9, websocket-driver 0.9.2 and websocket-extensions 0.3.0 clear the open Dependabot alerts (demo app only; gem users are unaffected) (#372).
 - The OCR review workflow file parses again (a mis-indented `with:` made it invalid YAML) (#372).
 - SimpleCov test setup: the per-worker dummy app copies under `tmp/parallel-internal-*` are now skipped like the shared `spec/internal` app, so they no longer accumulate in `coverage/.resultset.json` and runs that merge stale parallel-worker entries no longer warn about dropped source files. Parallel and serial runs now also report over the same gem-only file universe.
+- `PathResolver#glob_for` logs a warning naming the logical path, the match count and the cap when it drops files past `max_files_per_path`; before, files past the cap were dropped silently. The cap applies per call (#391).
 
 ## [5.5.0] - 2026-11-20
 

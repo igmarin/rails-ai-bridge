@@ -189,6 +189,9 @@ module RailsAiBridge
       # only when +File.realpath+ stays inside the resolved directory or app root.
       # Matches are then de-duplicated (configured roots may overlap), sorted and truncated to
       # {Config::Introspection#max_files_per_path} (default +2000+).
+      # The cap applies per call, not per logical path: separate calls under the
+      # same logical path can each return up to the cap. When matches are
+      # dropped, one warning is logged through {RailsAiBridge::SafeLogger}.
       #
       # @param logical_path [String] Rails path key, such as +"app/views"+
       # @param pattern [String] glob pattern relative to each resolved directory
@@ -202,7 +205,11 @@ module RailsAiBridge
 
           Dir.glob(File.join(path, safe_pattern)).select { |file| contained_existing_path?(file, path) }
         end
-        matches.uniq.sort.take(max_files_per_path)
+        unique = matches.uniq.sort
+        count = unique.size
+        cap = max_files_per_path
+        warn_truncated(logical_path, count, cap) if count > cap
+        unique.take(cap)
       end
 
       # Finds the first existing file under a logical Rails path.
@@ -246,6 +253,20 @@ module RailsAiBridge
       def max_files_per_path
         configured = RailsAiBridge.configuration&.max_files_per_path
         configured.nil? ? 2000 : Integer(configured)
+      end
+
+      # Logs that {#glob_for} dropped matches past the cap. Only the logical
+      # path is logged, never absolute paths, so the app root stays out of logs.
+      #
+      # @param logical_path [String] Rails path key that was globbed
+      # @param count [Integer] de-duplicated matches before truncation
+      # @param cap [Integer] max_files_per_path in effect
+      # @return [nil]
+      def warn_truncated(logical_path, count, cap)
+        SafeLogger.warn(
+          "[rails-ai-bridge] PathResolver#glob_for #{logical_path.inspect}: " \
+          "#{count} matches, kept the first #{cap} (max_files_per_path)"
+        )
       end
 
       # Accepts an existing candidate only when its realpath stays inside the
