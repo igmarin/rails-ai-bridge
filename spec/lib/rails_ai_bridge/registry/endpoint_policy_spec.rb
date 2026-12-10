@@ -23,6 +23,20 @@ RSpec.describe RailsAiBridge::Registry::EndpointPolicy do
   end
 
   describe '#call' do
+    it 'falls back to Timeout.timeout when the resolver does not accept timeouts=' do
+      plain_resolver = Class.new { def getaddresses(_host) = ['192.0.2.1'] }.new
+      policy = described_class.new(
+        resolver: plain_resolver,
+        allowed_hosts: ['example.com'],
+        allowed_loopback_ports: [],
+        allow_private_networks: false,
+        timeout_seconds: 1
+      )
+
+      expect(plain_resolver).not_to respond_to(:timeouts=)
+      expect(policy.call('https://example.com/mcp')).to be_success
+    end
+
     it 'rejects an arbitrary public host not on the allowlist' do
       allow(resolver).to receive(:getaddresses).with('example.com').and_return(['192.0.2.1'])
 

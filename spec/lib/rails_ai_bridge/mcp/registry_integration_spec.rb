@@ -2,8 +2,11 @@
 
 require 'spec_helper'
 require 'rails_ai_bridge/registry/tile_manifest'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe 'Registry tools integration in MCP server' do
+  include ResolvedSkillHelpers
+
   let(:app) { Rails.application }
   let(:server) { RailsAiBridge::Server.new(app).build }
 
@@ -34,10 +37,6 @@ RSpec.describe 'Registry tools integration in MCP server' do
       agents: {},
       deprecated_skills: {}
     )
-  end
-
-  def build_resolved(name:, pack:, path:, content:)
-    RailsAiBridge::Registry::ResolvedSkill.new(name: name, pack: pack, path: path, content: content)
   end
 
   def build_resolver(**stubs)

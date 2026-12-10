@@ -1,13 +1,10 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe RailsAiBridge::Mcp::Authenticator do
-  # :reek:UtilityFunction
-  def build_request(token: nil)
-    headers = token ? { 'HTTP_AUTHORIZATION' => "Bearer #{token}" } : {}
-    Rack::Request.new(Rack::MockRequest.env_for('/mcp', headers))
-  end
+  include RackRequestHelpers
 
   around do |example|
     saved_token    = RailsAiBridge.configuration.http_mcp_token

@@ -6,8 +6,11 @@ require 'faraday'
 require 'rails_ai_bridge/registry/context_provider_definition'
 require 'rails_ai_bridge/registry/context_tool_spec'
 require 'rails_ai_bridge/registry/provider_request_scope'
+require_relative '../../../support/spec_builders'
 
 RSpec.describe RailsAiBridge::Tools::GetProviderContext do
+  include ContextToolSpecHelpers
+
   let(:response) { described_class.call(**params) }
   let(:content)  { response.content.first[:text] }
   let(:params)   { {} }
@@ -28,16 +31,6 @@ RSpec.describe RailsAiBridge::Tools::GetProviderContext do
     allow(RailsAiBridge).to receive(:configuration).and_return(
       instance_double(RailsAiBridge::Configuration, context_providers: config, registry: double(registry_manifest_path: 'config/rails_ai_bridge/registry.json'),
                                                     max_tool_response_chars: nil, next_call_hints: false)
-    )
-  end
-
-  def simple_tool
-    RailsAiBridge::Registry::ContextToolSpec.new(name: 'get_status', field: nil, arguments: nil)
-  end
-
-  def mapped_tool
-    RailsAiBridge::Registry::ContextToolSpec.new(
-      name: 'get_invoice', field: 'invoices', arguments: { 'limit' => 5 }
     )
   end
 

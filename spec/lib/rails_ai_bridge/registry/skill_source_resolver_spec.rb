@@ -661,14 +661,19 @@ RSpec.describe RailsAiBridge::Registry::SkillSourceResolver do
     end
 
     context 'when no logger is given' do
-      it 'uses the default logger without raising' do
+      it 'uses Rails.logger by default' do
         allow(mock_runner).to receive(:clone_repo) do |_url, dest|
           FileUtils.mkdir_p(dest)
           true
         end
+        rails_logger = instance_double(ActiveSupport::Logger, debug: nil, info: nil, error: nil)
+        allow(Rails).to receive(:logger).and_return(rails_logger)
 
         default_resolver = described_class.new(cache_dir, mock_runner)
-        expect { default_resolver.resolve('igmarin/test-pack') }.not_to raise_error
+
+        expect(default_resolver.resolve('igmarin/test-pack'))
+          .to eq(File.join(cache_dir, described_class.compute_cache_key('igmarin/test-pack', nil)))
+        expect(rails_logger).to have_received(:info)
       end
     end
   end
