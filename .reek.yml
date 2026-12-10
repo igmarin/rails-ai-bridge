@@ -225,7 +225,6 @@ detectors:
     - RailsAiBridge::Resources#read_static_resource
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#log_error
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#reindex
-    - RailsAiBridge::RubydexAdapter#codebase_stats
     - RailsAiBridge::RubydexAdapter#file_declarations
     - RailsAiBridge::Serializers::ContextFileSerializer#call
     - RailsAiBridge::Serializers::Formatters::Sections::ActionMailboxFormatter#render
@@ -407,7 +406,6 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#update_mtimes
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#indexer_options
-    - RailsAiBridge::RubydexAdapter#sanitize_index_path
     - RailsAiBridge::Serializers::ContextFileSerializer#generate_split_rules
     - RailsAiBridge::Serializers::Formatters::Sections::ConventionsFormatter#render
     - RailsAiBridge::Serializers::Formatters::Sections::SemanticFormatter#render
@@ -560,7 +558,6 @@ detectors:
     - RailsAiBridge::RubydexAdapter#ancestors
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#descendants
-    - RailsAiBridge::RubydexAdapter#safe_count
   MissingSafeMethod:
     exclude:
     - RailsAiBridge::AssistantFormatsPreference
@@ -897,12 +894,10 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#log_error
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#reindex
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#update_mtimes
-    - RailsAiBridge::RubydexAdapter#codebase_stats
     - RailsAiBridge::RubydexAdapter#constant_references
     - RailsAiBridge::RubydexAdapter#file_declarations
     - RailsAiBridge::RubydexAdapter#handle_index_result
     - RailsAiBridge::RubydexAdapter#index!
-    - RailsAiBridge::RubydexAdapter#sanitize_index_path
     - RailsAiBridge::RubydexAdapter#search
     - RailsAiBridge::Serializers::ContextFileSerializer#call
     - RailsAiBridge::Serializers::ContextFileSerializer#process_format
@@ -1094,7 +1089,6 @@ detectors:
     - RailsAiBridge::Introspectors::ModelSemanticClassifier#metadata_column_names
     - RailsAiBridge::Registry::PackResolver#gather_active_packs
     - RailsAiBridge::Registry::PackResolver#warn_missing_dependencies
-    - RailsAiBridge::RubydexAdapter#codebase_stats
     - RailsAiBridge::RubydexAdapter#file_declarations
     - RailsAiBridge::Serializers::ContextSummary#recently_migrated?
     - RailsAiBridge::Serializers::Formatters::Sections::ActionMailboxFormatter#render
@@ -1259,7 +1253,6 @@ detectors:
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#remove_file
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#serialize_mtimes
     - RailsAiBridge::RubydexAdapter::IncrementalIndexer#threshold_exceeded?
-    - RailsAiBridge::RubydexAdapter#safe_count
     - RailsAiBridge::Serializers::ContextFileSerializer::FreshnessWriter#read_existing
     - RailsAiBridge::Serializers::ContextFileSerializer::FreshnessWriter#skip?
     - RailsAiBridge::Serializers::Formatters::Providers::CodexFooterFormatter#call

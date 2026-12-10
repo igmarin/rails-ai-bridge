@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Errors that were swallowed are now visible, with fallbacks unchanged: the 7 `RubydexAdapter` lookup methods, `MethodCounter` and `IndexFreshness` (git failures other than "not a git repository") log a `Rails.logger.warn`; the `migrations` section adds a `warnings:` entry when `MigrationContext` fails and still detects pending migrations from files; `FreshnessHeader` rescues only JSON parse and type errors (#384).
 - More swallowed errors are now logged, with fallbacks unchanged: the config, multi_database, active_storage, controllers and schema introspectors log a sanitized `Rails.logger.warn` when a lookup fails; the remaining rescues in those files, `ContextProviderClient` and `SkillSourceResolver` already mark or log the error or carry a comment saying why silence is correct (#394).
 - Mutation testing in CI no longer passes `--fail-fast`, so the advisory score covers the full run configured in `.mutant.yml` (#372).
+- Internal: `RubydexAdapter` index-path sanitizing and codebase statistics are extracted into `RubydexAdapter::IndexPath` and `RubydexAdapter::CodebaseStats`; the adapter's public API and behavior are unchanged (#403).
 - `docs/assistant-compatibility.md` names the format that writes each file, for use with `rails ai:bridge:<format>`, and links the golden-file spec that checks those paths. The OpenCode and VS Code sources were re-checked on 2026-12-10 (#340).
 
 ### Deprecated
