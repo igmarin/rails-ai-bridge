@@ -41,6 +41,13 @@ module RailsAiBridge
           new_check(**final_options)
         end
 
+        # :reek:UtilityFunction -- reads the server's tool list and global config, not checker state
+        # @param tool_name [String] MCP tool name
+        # @return [Boolean] whether the MCP server registers it (honors +excluded_tools+ and +enable_data_tools+)
+        def tool_registered?(tool_name)
+          (RailsAiBridge::Server.builtin_tools + RailsAiBridge.configuration.additional_tools).any? { |tool| tool.tool_name == tool_name }
+        end
+
         # @param name [String]
         # @param status [Symbol]
         # @param message [String]

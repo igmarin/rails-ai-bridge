@@ -31,10 +31,6 @@ module RailsAiBridge
 
         private
 
-        def tool_registered?(tool_name)
-          (RailsAiBridge::Server::TOOLS + RailsAiBridge.configuration.additional_tools).any? { |tool| tool.tool_name == tool_name }
-        end
-
         def view_files_present?
           dir = File.join(app.root, 'app/views')
           Dir.exist?(dir) && Dir.glob(File.join(dir, '**/*')).reject { |path| File.directory?(path) }.any?

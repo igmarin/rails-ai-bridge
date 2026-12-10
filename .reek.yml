@@ -1185,8 +1185,6 @@ detectors:
     - RailsAiBridge::Doctor::Checkers::BaseChecker#new_check
     - RailsAiBridge::Doctor::Checkers::RegistryChecker#registry_config
     - RailsAiBridge::Doctor::Checkers::RegistryChecker#resolver_reason
-    - RailsAiBridge::Doctor::Checkers::StimulusMcpToolChecker#tool_registered?
-    - RailsAiBridge::Doctor::Checkers::ViewMcpToolChecker#tool_registered?
     - RailsAiBridge::Doctor#compute_score
     - RailsAiBridge::Instrumentation::InstrumentedTool#detect_server_context_param
     - RailsAiBridge::Introspectors::ControllerIntrospector::FilterExtractor#callback_key

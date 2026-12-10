@@ -45,7 +45,7 @@ RSpec.describe 'extras/claude-code-plugin' do
     after { FileUtils.rm_rf(app) }
 
     # Fake bin/rails: logs its args; ai:bridge:check prints CHECK_OUTPUT and exits
-    # CHECK_STATUS; ai:bridge exits BRIDGE_STATUS.
+    # CHECK_STATUS; ai:bridge:refresh exits BRIDGE_STATUS.
     def write_fake_rails
       FileUtils.mkdir_p(File.join(app, 'bin'))
       path = File.join(app, 'bin', 'rails')
@@ -54,7 +54,7 @@ RSpec.describe 'extras/claude-code-plugin' do
         echo "$*" >> "#{log}"
         case "$1" in
           ai:bridge:check) printf '%b' "$CHECK_OUTPUT"; exit "${CHECK_STATUS:-0}" ;;
-          ai:bridge) echo "CONFIRM=$CONFIRM stdin=$(cat)" > "#{log}.bridge"; exit "${BRIDGE_STATUS:-0}" ;;
+          ai:bridge:refresh) echo "CONFIRM=$CONFIRM stdin=$(cat)" > "#{log}.bridge"; exit "${BRIDGE_STATUS:-0}" ;;
         esac
       SH
       File.chmod(0o755, path)
@@ -90,7 +90,8 @@ RSpec.describe 'extras/claude-code-plugin' do
         stdout, _stderr, status = run_hook('CHECK_STATUS' => '1', 'CHECK_OUTPUT' => '  x CLAUDE.md (stale)\n  x AGENTS.md (missing)\n')
 
         expect(status.exitstatus).to eq(0)
-        expect(rails_calls).to eq(%w[ai:bridge:check ai:bridge])
+        # Not `ai:bridge`, which writes every format, installed or not (#418).
+        expect(rails_calls).to eq(%w[ai:bridge:check ai:bridge:refresh])
         expect(stdout.lines.size).to eq(1)
         expect(stdout).to include('regenerated 2 stale or missing file(s)')
       end

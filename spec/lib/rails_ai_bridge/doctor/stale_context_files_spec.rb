@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'tmpdir'
+require 'generators/rails_ai_bridge/install/profile_resolver'
 
 RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
   subject(:result) { described_class.new(Rails.application).call }
@@ -33,10 +34,10 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
   # Collect garbage first: a class an earlier spec made with stub_const stays in `descendants`
   # under its name until GC frees it. A GC between the two generations would then drop it from
   # the second one only, and every file listing controllers, models or jobs would read as stale.
-  def write_fresh_fixture
+  def write_fresh_fixture(format: :all, split_rules: true)
     GC.start
     RailsAiBridge::ContextProvider.reset!
-    RailsAiBridge.generate_context(Rails.application, format: :all, split_rules: true)
+    RailsAiBridge.generate_context(Rails.application, format: format, split_rules: split_rules) unless format == []
     fixture_files.each do |rel|
       path = File.join(fixture_dir, rel)
       File.write(path, File.read(path).gsub(described_class::TIMESTAMP, '2001-01-01T00:00:00Z'))
@@ -61,12 +62,13 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
     before do
       write_fresh_fixture
       File.write(File.join(fixture_dir, 'CLAUDE.md'), "hand edit\n", mode: 'a')
-      File.delete(File.join(fixture_dir, 'AGENTS.md'))
+      File.delete(File.join(fixture_dir, 'GEMINI.md'))
+      File.delete(File.join(fixture_dir, '.claude/rules/rails-models.md'))
     end
 
     it 'lists stale and missing paths relative to the output dir' do
       expect(result.stale).to eq(['CLAUDE.md'])
-      expect(result.missing).to eq(['AGENTS.md'])
+      expect(result.missing).to eq(['.claude/rules/rails-models.md'])
       expect(result).not_to be_clean
     end
 
@@ -74,6 +76,49 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
       before = snapshot
       result
       expect(snapshot).to eq(before)
+    end
+  end
+
+  describe 'formats that were never installed (#418)' do
+    resolver = RailsAiBridge::Generators::ProfileResolver
+
+    # The generator writes .mcp.json, then calls generate_context with each profile's
+    # formats and split_rules. `custom` is interactive; a two-format pick stands in for it.
+    {
+      'minimal' => [resolver.formats_for('minimal'), resolver.split_rules_for('minimal')],
+      'full' => [resolver.formats_for('full'), resolver.split_rules_for('full')],
+      'mcp' => [resolver.formats_for('mcp'), resolver.split_rules_for('mcp')],
+      'custom (claude + cursor)' => [%i[claude cursor], resolver.split_rules_for('custom')]
+    }.each do |profile, (formats, split_rules)|
+      it "is clean right after a fresh #{profile} install" do
+        File.write(File.join(fixture_dir, '.mcp.json'), "{}\n")
+        write_fresh_fixture(format: formats, split_rules: split_rules)
+
+        expect(result).to have_attributes(stale: [], missing: [])
+      end
+    end
+
+    it "reports an installed format's deleted main file while its split rules are on disk" do
+      write_fresh_fixture
+      File.delete(File.join(fixture_dir, 'CLAUDE.md'))
+
+      expect(result.missing).to eq(['CLAUDE.md'])
+    end
+
+    it 'does not expect split rules for a format installed without them' do
+      write_fresh_fixture(format: %i[claude], split_rules: false)
+
+      expect(result).to have_attributes(missing: [], installed: { claude: false })
+    end
+
+    it 'does not take a file two formats share as proof that either is installed' do
+      original = config.context_layout
+      config.context_layout = :agents_md
+      write_fresh_fixture(format: %i[codex], split_rules: false)
+
+      expect(result.missing).to be_empty
+    ensure
+      config.context_layout = original
     end
   end
 

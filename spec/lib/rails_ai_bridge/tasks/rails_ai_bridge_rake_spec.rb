@@ -222,10 +222,33 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
 
       before { allow(RailsAiBridge).to receive(:generate_context).and_call_original }
 
-      it 'exits 1 on a stale (empty) fixture' do
+      it 'exits 1 when an installed format lost a file' do
+        RailsAiBridge.generate_context(format: :claude, split_rules: true)
+        RailsAiBridge::ContextProvider.reset!
+        File.delete(File.join(RailsAiBridge.configuration.output_dir, 'CLAUDE.md'))
+
         expect do
           expect { rake['ai:bridge:check'].invoke }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
-        end.to output(/CLAUDE\.md \(missing\)/).to_stdout
+        end.to output(/CLAUDE\.md \(missing\).*ai:bridge:refresh/m).to_stdout
+      end
+
+      it 'exits 0 on an empty output dir (no format installed)' do
+        expect { rake['ai:bridge:check'].invoke }.to output(/up to date/).to_stdout
+      end
+
+      it 'ai:bridge:refresh rewrites installed formats only, with their own split_rules setting' do
+        dir = RailsAiBridge.configuration.output_dir
+        RailsAiBridge.generate_context(format: :gemini, split_rules: false)
+        RailsAiBridge.generate_context(format: :claude, split_rules: true)
+        File.delete(File.join(dir, 'CLAUDE.md'))
+        RailsAiBridge::ContextProvider.reset!
+
+        expect { rake['ai:bridge:refresh'].invoke }.to output.to_stdout
+        expect(File).to exist(File.join(dir, 'CLAUDE.md'))
+        expect(RailsAiBridge::Doctor::StaleContextFiles.files_under(dir))
+          .to all(match(%r{\A(CLAUDE\.md|GEMINI\.md|\.claude/rules/)}))
+      ensure
+        rake['ai:bridge:refresh'].reenable
       end
 
       it 'exits 0 on a freshly generated fixture' do

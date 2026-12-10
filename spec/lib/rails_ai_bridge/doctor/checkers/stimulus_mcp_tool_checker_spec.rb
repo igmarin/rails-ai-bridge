@@ -30,6 +30,13 @@ RSpec.describe RailsAiBridge::Doctor::Checkers::StimulusMcpToolChecker do
       end
     end
 
+    context 'when rails_get_stimulus is in excluded_tools (#419)' do
+      it 'returns a fail check' do
+        allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_get_stimulus'])
+        expect(checker.call.status).to eq(:fail)
+      end
+    end
+
     context 'when stimulus files are not present' do
       it 'returns a pass check and skips further checks' do
         allow(checker).to receive(:stimulus_files_present?).and_return(false)

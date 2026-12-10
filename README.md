@@ -383,7 +383,8 @@ Frontend introspectors (views, Turbo, Stimulus, assets) degrade gracefully — t
 | `rails ai:serve` | Start MCP server (stdio) |
 | `rails ai:serve_http` | Start MCP server (HTTP) |
 | `rails ai:doctor` | Run diagnostics and AI readiness score (0-100) |
-| `rails ai:bridge:check` | Exit 1 when committed context files are stale or missing (CI, pre-commit); writes nothing |
+| `rails ai:bridge:check` | Exit 1 when committed context files are stale or missing (CI, pre-commit); writes nothing. Only formats with a file on disk can have missing files |
+| `rails ai:bridge:refresh` | Regenerate only the formats that already have files on disk |
 | `rails 'ai:query[schema]' FORMAT=json` | Query any section from the shell without MCP (`STATIC=1` skips boot; quote the brackets in zsh) |
 | `rails ai:watch` | Auto-regenerate bridge files on code changes |
 | `rails ai:inspect` | Print introspection summary to stdout |

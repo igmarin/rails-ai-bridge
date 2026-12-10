@@ -176,8 +176,26 @@ namespace :ai do
       else
         result.stale.each { |path| puts "  ❌ #{path} (stale)" }
         result.missing.each { |path| puts "  ❌ #{path} (missing)" }
-        puts 'Run `rails ai:bridge` (with the same CONTEXT_MODE/MERGE) and commit the result.'
+        puts 'Run `rails ai:bridge:refresh` (with the same CONTEXT_MODE/MERGE) and commit the result.'
         exit 1
+      end
+    end
+
+    desc 'Regenerate only the formats that already have files on disk (the ones ai:bridge:check compares)'
+    task refresh: :environment do
+      require 'rails_ai_bridge'
+
+      RailsAiBridge::RakeHelpers.apply_context_mode_override
+      RailsAiBridge::RakeHelpers.apply_managed_region_override
+      RailsAiBridge::RakeHelpers.run_pre_generation_checks
+
+      installed = RailsAiBridge::Doctor::StaleContextFiles.new.call.installed
+      puts 'No AI bridge files on disk. Run `rails ai:bridge` or `rails ai:bridge:<format>` first.' if installed.empty?
+      installed.group_by(&:last).each do |split_rules, pairs|
+        RailsAiBridge::RakeHelpers.print_result(RailsAiBridge.generate_context(
+                                                  format: pairs.map(&:first), split_rules: split_rules,
+                                                  on_conflict: RailsAiBridge::RakeHelpers.conflict_strategy
+                                                ))
       end
     end
 

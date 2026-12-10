@@ -279,7 +279,8 @@ Disable with `config.output.anti_hallucination_rules = false` (default: `true`).
 | Command | Description |
 |---------|-------------|
 | `rails ai:doctor` | Run 21 diagnostic checks. Reports pass/warn/fail with fix suggestions. AI readiness score (0-100). |
-| `rails ai:bridge:check` | Regenerate into a temp dir and compare with the committed context files (timestamps ignored). Exits 1 and lists stale or missing paths; writes nothing. Honors `CONTEXT_MODE` and `MERGE`. For CI and pre-commit hooks. |
+| `rails ai:bridge:check` | Regenerate into a temp dir and compare with the committed context files (timestamps ignored). Exits 1 and lists stale or missing paths; writes nothing. A file is missing only if its format has a file on disk (split rules: if one of that format's rule files is on disk), so formats you never installed are skipped. Honors `CONTEXT_MODE` and `MERGE`. For CI and pre-commit hooks. |
+| `rails ai:bridge:refresh` | Regenerate only the formats `ai:bridge:check` sees as installed. |
 | `rails ai:watch` | Watch for file changes and auto-regenerate context files. Requires `listen` gem. |
 | `rails ai:inspect` | Print introspection summary to stdout. Useful for debugging. |
 

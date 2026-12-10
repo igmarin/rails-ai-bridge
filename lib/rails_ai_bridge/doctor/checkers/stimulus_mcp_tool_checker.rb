@@ -31,10 +31,6 @@ module RailsAiBridge
 
         private
 
-        def tool_registered?(tool_name)
-          (RailsAiBridge::Server::TOOLS + RailsAiBridge.configuration.additional_tools).any? { |tool| tool.tool_name == tool_name }
-        end
-
         def stimulus_files_present?
           dir = File.join(app.root, 'app/javascript/controllers')
           Dir.exist?(dir) && Dir.glob(File.join(dir, '**/*_controller.{js,ts}')).any?

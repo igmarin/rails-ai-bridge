@@ -2,8 +2,10 @@
 
 A Claude Code plugin with one SessionStart hook. When a session starts in a Rails
 app that uses rails-ai-bridge, the hook runs `bin/rails ai:bridge:check`. If the
-check lists stale or missing context files, the hook runs `bin/rails ai:bridge`
-and prints one line, which Claude Code adds to the session context.
+check lists stale or missing context files, the hook runs `bin/rails ai:bridge:refresh`,
+which rewrites only the formats that already have files on disk, and prints one
+line, which Claude Code adds to the session context. Formats you never installed
+are neither reported nor written.
 
 This folder is not part of the gem package.
 

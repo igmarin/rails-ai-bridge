@@ -30,6 +30,13 @@ RSpec.describe RailsAiBridge::Doctor::Checkers::ViewMcpToolChecker do
       end
     end
 
+    context 'when rails_get_view is in excluded_tools (#419)' do
+      it 'returns a fail check' do
+        allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_get_view'])
+        expect(checker.call.status).to eq(:fail)
+      end
+    end
+
     context 'when view files are not present' do
       it 'returns a pass check and skips further checks' do
         allow(checker).to receive(:view_files_present?).and_return(false)
