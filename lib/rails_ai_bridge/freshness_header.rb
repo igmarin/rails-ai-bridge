@@ -126,7 +126,8 @@ module RailsAiBridge
         return nil unless parsed.is_a?(Hash)
 
         parsed.dig('_meta', 'source_fingerprint')
-      rescue JSON::ParserError, TypeError # TypeError: nil content
+      # TypeError: nil content. EncodingError: malformed bytes, e.g. odd-length UTF-16LE.
+      rescue JSON::ParserError, TypeError, EncodingError
         nil
       end
 

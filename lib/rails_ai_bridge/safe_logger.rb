@@ -11,10 +11,15 @@ module RailsAiBridge
       defined?(Rails) && Rails.respond_to?(:logger) ? Rails.logger : nil
     end
 
+    # Never raises: callers log from rescue blocks, and a failing logger must
+    # not skip the fallback that follows.
+    #
     # @param message [String] the line to log; callers sanitize it first
     # @return [nil]
     def self.warn(message)
       logger&.warn(message)
+      nil
+    rescue StandardError
       nil
     end
   end

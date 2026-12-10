@@ -130,6 +130,11 @@ RSpec.describe RailsAiBridge::FreshnessHeader do
       it 'returns nil for a json root that is not an object' do
         expect(described_class.extract_fingerprint_for(:json, '[]')).to be_nil
       end
+
+      it 'returns nil for malformed UTF-16LE bytes' do
+        malformed = (+"\xFF\xFE{\x00\"").force_encoding(Encoding::UTF_16LE)
+        expect(described_class.extract_fingerprint_for(:json, malformed)).to be_nil
+      end
     end
   end
 end

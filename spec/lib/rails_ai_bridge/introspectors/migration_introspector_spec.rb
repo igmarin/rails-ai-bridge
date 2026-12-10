@@ -114,6 +114,13 @@ RSpec.describe RailsAiBridge::Introspectors::MigrationIntrospector do
     it 'still detects pending migrations from files' do
       expect(result[:pending].pluck(:version)).to include('20240320090000')
     end
+
+    it 'still detects pending migrations and keeps the warning when the logger raises' do
+      allow(Rails.logger).to receive(:warn).and_raise(IOError, 'log closed')
+
+      expect(result[:pending].pluck(:version)).to include('20240320090000')
+      expect(result[:warnings]).to include(/ActiveRecord::ConnectionNotEstablished/)
+    end
   end
 
   describe '#call with no migrate dir' do
