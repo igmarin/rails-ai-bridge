@@ -9,6 +9,7 @@ module RailsAiBridge
 
       def initialize(app)
         @app = app
+        @path_resolver = PathResolver.new(app)
       end
 
       # @return [Hash] multi-database configuration
@@ -71,11 +72,8 @@ module RailsAiBridge
       end
 
       def detect_model_connections
-        models_dir = File.join(root, 'app/models')
-        return [] unless Dir.exist?(models_dir)
-
         connections = []
-        Dir.glob(File.join(models_dir, '**/*.rb')).each do |path|
+        @path_resolver.glob_for('app/models', '**/*.rb').each do |path|
           content = File.read(path)
           model_name = File.basename(path, '.rb').camelize
 

@@ -170,7 +170,7 @@ module RailsAiBridge
       # The pattern must be a safe relative glob. Absolute paths and traversal
       # segments are rejected before +Dir.glob+ runs. Existing matches are kept
       # only when +File.realpath+ stays inside the resolved directory or app root.
-      # Matches are then sorted and truncated to
+      # Matches are then de-duplicated (configured roots may overlap), sorted and truncated to
       # {Config::Introspection#max_files_per_path} (default +2000+).
       #
       # @param logical_path [String] Rails path key, such as +"app/views"+
@@ -185,7 +185,7 @@ module RailsAiBridge
 
           Dir.glob(File.join(path, safe_pattern)).select { |file| contained_existing_path?(file, path) }
         end
-        matches.sort.take(max_files_per_path)
+        matches.uniq.sort.take(max_files_per_path)
       end
 
       # Finds the first existing file under a logical Rails path.

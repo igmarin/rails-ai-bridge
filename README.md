@@ -22,7 +22,7 @@ rails-ai-bridge turns a Rails app into an AI-readable project map:
 
 - **Static context files** give assistants an immediate overview of your app, conventions, schema shape, routes, and important models.
 - **A read-only MCP server** lets assistants ask for exact details only when needed, such as one model, one table, one controller, or one route group.
-- **Assistant-specific output** keeps Claude Code, Cursor, Codex, Copilot, Devin, Gemini, and JSON consumers aligned without making you hand-write context files.
+- **Assistant-specific output** keeps Claude Code, Cursor / Grok Build, Codex, Copilot, Gemini, and JSON consumers aligned without making you hand-write context files. These are the supported assistants: the gem writes and tests a dedicated file for each. Other `AGENTS.md` readers, such as OpenCode and Devin, get the same summary but are not supported ([support levels](docs/assistant-compatibility.md#support-levels)).
 
 The point is that generated code should match this app, not a generic Rails tutorial.
 
@@ -33,7 +33,6 @@ The point is that generated code should match this app, not a generic Rails tuto
 |---|---|
 | Install and generate files | [Quick start](#quick-start) |
 | Connect Claude Code or Cursor | [Connect your AI client](#connect-your-ai-client) |
-| Connect Devin | [docs/devin-setup.md](docs/devin-setup.md) |
 | Know which file each assistant reads | [docs/assistant-compatibility.md](docs/assistant-compatibility.md) |
 | See every tool, command, and config option | [docs/GUIDE.md](docs/GUIDE.md) |
 | Use MCP safely | [docs/mcp-security.md](docs/mcp-security.md) |
@@ -161,8 +160,8 @@ It writes one set of files per assistant. Compact files stay near 150 lines. Spl
 |---|---|
 | Claude Code | `CLAUDE.md` + `.claude/rules/*.md` |
 | Codex | `AGENTS.md` |
-| Cursor | `.cursor/rules/*.mdc` |
-| Devin | `.devin/rules/*.md` |
+| Cursor / Grok Build | `.cursor/rules/*.mdc` |
+| Devin (deprecated, removed in 6.0) | `.devin/rules/*.md` |
 | GitHub Copilot | `.github/copilot-instructions.md` + `.github/instructions/*.instructions.md` |
 | Gemini | `GEMINI.md` |
 | Programmatic | `.ai-context.json`, `.mcp.json` |
@@ -252,8 +251,7 @@ rails-ai-bridge gives every client two things: **static context files** loaded a
 | Client | Static files loaded automatically | MCP wiring |
 |--------|----------------------------------|------------|
 | **Claude Code** | `CLAUDE.md`, `.claude/rules/*.md` | Auto — reads `.mcp.json` |
-| **Cursor** | `.cursor/rules/*.mdc`, `AGENTS.md` | `.cursor/mcp.json` (`--mcp-clients=cursor`) |
-| **Devin** | `AGENTS.md`; Devin CLI also `.devin/rules/*.md` | Web app: Customize → MCPs; Devin CLI: `.devin/mcp_config.json` (manual) |
+| **Cursor / Grok Build** | `.cursor/rules/*.mdc`, `AGENTS.md` | `.cursor/mcp.json` (`--mcp-clients=cursor`) |
 | **Copilot (VS Code)** | `.github/copilot-instructions.md` or `AGENTS.md`, `.github/instructions/` | Workspace-root `.mcp.json`; the cloud agent uses repository settings |
 | **Codex** | `AGENTS.md` | `.codex/config.toml`, trusted projects (`--mcp-clients=codex`) |
 | **Gemini CLI** | `GEMINI.md` | `.gemini/settings.json` (`--mcp-clients=gemini`) |
@@ -379,7 +377,7 @@ Frontend introspectors (views, Turbo, Stimulus, assets) degrade gracefully — t
 | `rails ai:bridge:claude` | Generate Claude Code files only |
 | `rails ai:bridge:codex` | Generate Codex files only (`AGENTS.md`) |
 | `rails ai:bridge:cursor` | Generate Cursor files only |
-| `rails ai:bridge:devin` | Generate Devin files only |
+| `rails ai:bridge:devin` | Generate Devin files only (deprecated, removed in 6.0) |
 | `rails ai:bridge:copilot` | Generate Copilot files only |
 | `rails ai:bridge:gemini` | Generate Gemini files only |
 | `rails ai:serve` | Start MCP server (stdio) |
@@ -463,7 +461,7 @@ The docs are layered so new users do not need to read everything at once.
 | Full API reference (YARD) | [https://igmarin.github.io/rails-ai-bridge/](https://igmarin.github.io/rails-ai-bridge/) — published on every `v*` tag release |
 | How to get better AI output day to day | [docs/BEST_PRACTICES.md](docs/BEST_PRACTICES.md) |
 | Every command, config option, generated file, and MCP parameter | [docs/GUIDE.md](docs/GUIDE.md) |
-| Complete Devin setup — MCP wiring, skills, troubleshooting | [docs/devin-setup.md](docs/devin-setup.md) |
+| Devin setup (deprecated; Devin is not a supported assistant) | [docs/devin-setup.md](docs/devin-setup.md) |
 | HTTP MCP hardening and production safety | [docs/mcp-security.md](docs/mcp-security.md) and [SECURITY.md](SECURITY.md) |
 | Skill packs: setup, sources, pinning, cache, troubleshooting | [docs/skill-registry-guide.md](docs/skill-registry-guide.md) |
 | Skill registry technical reference | [docs/port-registry-resolution.md](docs/port-registry-resolution.md) |

@@ -53,6 +53,7 @@ module RailsAiBridge
         fallback_increment(store, key)
       end
 
+      # :reek:TooManyStatements -- two store strategies plus the fail-open rescue, kept together
       def fallback_increment(store, key)
         if store.respond_to?(:increment)
           store.write(key, 0, expires_in: @window_seconds, unless_exist: true)
@@ -61,8 +62,28 @@ module RailsAiBridge
           store.write(key, store.read(key).to_i + 1, expires_in: @window_seconds)
           store.read(key).to_i
         end
-      rescue StandardError
+      rescue StandardError => error
+        log_degradation(error, key)
         1
+      end
+
+      # Rate limiting is best-effort: when the cache store is broken we fail open
+      # (allow the request) instead of taking down the MCP HTTP endpoint, but the
+      # degradation must be visible — a silent fail-open is indistinguishable from
+      # "no traffic" during an incident. The message is sanitized (store errors can carry
+      # connection URLs with credentials), and a failing logger never blocks the fail-open.
+      # :reek:UtilityFunction -- writes to Rails.logger; needs no limiter state
+      def log_degradation(error, key)
+        logger = defined?(Rails) && Rails.logger
+        return unless logger
+
+        message = Registry::MessageSanitizer.sanitize(error.message)
+        logger.warn(
+          'rails-ai-bridge: CacheRateLimiter degraded - cache store error ' \
+          "(#{error.class}: #{message}); failing open for key #{key}"
+        )
+      rescue StandardError
+        nil
       end
     end
   end

@@ -25,6 +25,13 @@ These warn through `RailsAiBridge.deprecator` only when you set or ask for them:
 | `config.output.legacy_agent_files = true` | Stop relying on `.cursorrules`, `.devinrules` and `.codex/README.md`; their assistants do not read them. |
 | `:devin` format: `:devin` in `watcher_formats`, `generate_context(format: :devin)`, `rails ai:bridge:devin` | Devin also reads `AGENTS.md`, which the `:codex` format (and plain `rails ai:bridge`) writes. |
 
+**Supported assistants (#381).** Supported means the gem writes a file for the assistant and tests it:
+Claude Code, ChatGPT/Codex, Gemini, GitHub Copilot and Cursor / Grok Build. OpenCode, Devin and other
+`AGENTS.md` readers still get the `AGENTS.md` summary but are no longer supported. The deprecated
+`:devin` format still writes `.devin/rules/` and keeps its specs until 6.0; see
+[docs/assistant-compatibility.md](docs/assistant-compatibility.md#support-levels). Nothing changes in
+the generated files.
+
 Internal classes marked YARD `@deprecated` without a runtime warning: `AssistantFormatsPreference`,
 `Service`, `Service::Result`, `ServiceErrors`, `Registry::ProtocolError`,
 `Registry::ResponseTooLargeError`. Stop referencing them before 6.0.

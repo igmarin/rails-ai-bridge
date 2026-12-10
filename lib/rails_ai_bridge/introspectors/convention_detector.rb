@@ -9,6 +9,7 @@ module RailsAiBridge
 
       def initialize(app)
         @app = app
+        @path_resolver = PathResolver.new(app)
       end
 
       # Builds a read-only summary of high-level Rails conventions.
@@ -77,7 +78,7 @@ module RailsAiBridge
         patterns = []
 
         # Check for common Rails patterns in model files
-        model_files = files_for('app/models', extension: 'rb')
+        model_files = @path_resolver.files_for('app/models', extension: 'rb')
         if model_files.any?
           content = model_files.first(50).map do |file|
             File.read(file)
@@ -158,7 +159,7 @@ module RailsAiBridge
       # @param relative_path [String] logical Rails path, such as +"app/services"+
       # @return [Boolean] true when at least one matching directory exists
       def dir_exists?(relative_path)
-        directory_paths(relative_path).any? { |path| Dir.exist?(path) }
+        @path_resolver.directories_for(relative_path).any? { |path| Dir.exist?(path) }
       end
 
       # Checks whether a root-relative file exists.
@@ -169,54 +170,17 @@ module RailsAiBridge
         File.exist?(File.join(root, relative_path))
       end
 
-      # Resolves filesystem directories for a logical Rails path.
-      # Uses configured +app.paths+ entries first and falls back to the conventional
-      # root-relative path when no custom path is configured.
-      #
-      # @param relative_path [String] logical Rails path
-      # @return [Array<String>] absolute directory paths
-      def directory_paths(relative_path)
-        paths = configured_paths_for(relative_path)
-        paths = [relative_path] if paths.empty?
-
-        paths.map { |path| File.expand_path(path.to_s, root) }.uniq
-      end
-
-      # Reads configured Rails paths for a logical key.
-      #
-      # @param relative_path [String] logical Rails path key from +Rails.application.paths+
-      # @return [Array<String>] configured path entries, or an empty array when unavailable
-      def configured_paths_for(relative_path)
-        Array(app.paths[relative_path]).flat_map do |path|
-          Array(path)
-        end.compact
-      rescue StandardError
-        []
-      end
-
       # Counts Ruby files, and JavaScript files for JavaScript paths, under a logical Rails path.
+      # Resolution, containment guards, and the +max_files_per_path+ cap come from
+      # {PathResolver}, which reads configured +app.paths+ entries first and falls
+      # back to the conventional root-relative path when none are configured.
       #
       # @param relative_path [String] logical Rails path
       # @return [Integer] number of matching files under all resolved directories
       def count_files_for(relative_path)
-        directory_paths(relative_path).sum do |path|
-          next 0 unless Dir.exist?(path)
-
-          count = Dir.glob(File.join(path, '**/*.rb')).size
-          count += Dir.glob(File.join(path, '**/*.js')).size if relative_path.include?('javascript')
-          count
-        end
-      end
-
-      # Finds files with the requested extension under all directories for a logical Rails path.
-      #
-      # @param relative_path [String] logical Rails path
-      # @param extension [String] file extension without the leading dot
-      # @return [Array<String>] absolute file paths
-      def files_for(relative_path, extension:)
-        directory_paths(relative_path).flat_map do |path|
-          Dir.exist?(path) ? Dir.glob(File.join(path, "**/*.#{extension}")) : []
-        end
+        count = @path_resolver.files_for(relative_path, extension: 'rb').size
+        count += @path_resolver.files_for(relative_path, extension: 'js').size if relative_path.include?('javascript')
+        count
       end
 
       # Checks whether a gem appears in the lockfile.

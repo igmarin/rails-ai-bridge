@@ -32,6 +32,17 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
     expect(resolver.directories_for('app/models')).to eq([models_dir.to_s])
   end
 
+  context 'with overlapping configured roots' do
+    let(:app) do
+      double('Rails::Application', root: fixture[:root],
+                                   paths: { 'app/models' => [models_dir.to_s, models_dir.join('billing').to_s] })
+    end
+
+    it 'returns each file once, so duplicates do not use up the file cap' do
+      expect(resolver.glob_for('app/models', '**/*.rb')).to eq([models_dir.join('billing/account.rb').to_s])
+    end
+  end
+
   it 'finds files below configured Rails paths' do
     expect(resolver.existing_file_for('app/models', 'billing/account.rb')).to eq(
       models_dir.join('billing/account.rb').to_s

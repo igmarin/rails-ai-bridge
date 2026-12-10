@@ -1,5 +1,10 @@
 # Devin CLI Setup Guide — rails-ai-bridge
 
+> **Deprecated.** Devin is no longer a supported assistant: it still reads the `AGENTS.md` summary,
+> but the gem does not test it, and the `:devin` format (`.devin/rules/`) is removed in 6.0. This guide
+> is kept for existing setups and will not be updated. See
+> [assistant-compatibility.md](assistant-compatibility.md#support-levels).
+
 Setup rails-ai-bridge for Devin CLI to provide static context at session start and live MCP tools for on-demand drill-down.
 ## Overview
 
