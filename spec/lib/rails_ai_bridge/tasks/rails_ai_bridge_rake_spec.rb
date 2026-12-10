@@ -222,9 +222,31 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
 
       before { allow(RailsAiBridge).to receive(:generate_context).and_call_original }
 
-      it 'exits 1 when an installed format lost a file' do
-        RailsAiBridge.generate_context(format: :claude, split_rules: true)
+      # Same guards as write_fresh_fixture in stale_context_files_spec: GC first (a stub_const
+      # class freed mid-run changes the listed classes), an explicit app, and a reset context.
+      def generate_fixture(**options)
+        GC.start
         RailsAiBridge::ContextProvider.reset!
+        RailsAiBridge.generate_context(Rails.application, **options)
+        RailsAiBridge::ContextProvider.reset!
+      end
+
+      # An unexpected `exit 1` would otherwise end the whole RSpec worker silently; fail the
+      # example instead, with the task's output.
+      def invoke_expecting_success(name)
+        original = $stdout
+        output = StringIO.new
+        $stdout = output
+        rake[name].invoke
+        output.string
+      rescue SystemExit => error
+        raise RSpec::Expectations::ExpectationNotMetError, "#{name} exited #{error.status}:\n#{output.string}"
+      ensure
+        $stdout = original
+      end
+
+      it 'exits 1 when an installed format lost a file' do
+        generate_fixture(format: :claude, split_rules: true)
         File.delete(File.join(RailsAiBridge.configuration.output_dir, 'CLAUDE.md'))
 
         expect do
@@ -233,17 +255,16 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
       end
 
       it 'exits 0 on an empty output dir (no format installed)' do
-        expect { rake['ai:bridge:check'].invoke }.to output(/up to date/).to_stdout
+        expect(invoke_expecting_success('ai:bridge:check')).to include('up to date')
       end
 
       it 'ai:bridge:refresh rewrites installed formats only, with their own split_rules setting' do
         dir = RailsAiBridge.configuration.output_dir
-        RailsAiBridge.generate_context(format: :gemini, split_rules: false)
-        RailsAiBridge.generate_context(format: :claude, split_rules: true)
+        generate_fixture(format: :gemini, split_rules: false)
+        generate_fixture(format: :claude, split_rules: true)
         File.delete(File.join(dir, 'CLAUDE.md'))
-        RailsAiBridge::ContextProvider.reset!
 
-        expect { rake['ai:bridge:refresh'].invoke }.to output.to_stdout
+        invoke_expecting_success('ai:bridge:refresh')
         expect(File).to exist(File.join(dir, 'CLAUDE.md'))
         expect(RailsAiBridge::Doctor::StaleContextFiles.files_under(dir))
           .to all(match(%r{\A(CLAUDE\.md|GEMINI\.md|\.claude/rules/)}))
@@ -252,10 +273,9 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
       end
 
       it 'exits 0 on a freshly generated fixture' do
-        RailsAiBridge.generate_context(format: :all, split_rules: true)
-        RailsAiBridge::ContextProvider.reset!
+        generate_fixture(format: :all, split_rules: true)
 
-        expect { rake['ai:bridge:check'].invoke }.to output(/up to date/).to_stdout
+        expect(invoke_expecting_success('ai:bridge:check')).to include('up to date')
       end
     end
 

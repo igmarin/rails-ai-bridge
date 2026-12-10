@@ -92,15 +92,18 @@ module RailsAiBridge
       end
 
       # Which files each format writes, from generating it alone (so layout rules such as
-      # +:agents_md+ adding AGENTS.md to +:claude+ are included).
+      # +:agents_md+ adding AGENTS.md to +:claude+ are included). Silenced: naming +:devin+ alone
+      # would raise its deprecation on every check, which +format: :all+ never does.
       #
       # @param tmp [String]
       # @return [Hash{Symbol => Array(Array<String>, Array<String>)}] main and split-rule paths per format
       def format_files(tmp)
-        Serializers::ContextFileSerializer::FORMAT_MAP.keys.to_h do |fmt|
-          main = generate_into(File.join(tmp, "#{fmt}-main"), format: fmt, split_rules: false)
-          all = generate_into(File.join(tmp, fmt.to_s), format: fmt, split_rules: true)
-          [fmt, [main, all - main]]
+        RailsAiBridge.deprecator.silence do
+          Serializers::ContextFileSerializer::FORMAT_MAP.keys.to_h do |fmt|
+            main = generate_into(File.join(tmp, "#{fmt}-main"), format: fmt, split_rules: false)
+            all = generate_into(File.join(tmp, fmt.to_s), format: fmt, split_rules: true)
+            [fmt, [main, all - main]]
+          end
         end
       end
 

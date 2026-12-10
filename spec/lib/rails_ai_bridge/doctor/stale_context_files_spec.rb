@@ -122,6 +122,16 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
     end
   end
 
+  it 'does not raise the :devin deprecation from its own per-format generation' do
+    write_fresh_fixture
+    original = RailsAiBridge.deprecator.behavior
+    RailsAiBridge.deprecator.behavior = :raise
+
+    expect { result }.not_to raise_error
+  ensure
+    RailsAiBridge.deprecator.behavior = original
+  end
+
   it 'reports a changed source fingerprint as stale even though timestamps are masked' do
     write_fresh_fixture
     path = File.join(fixture_dir, 'CLAUDE.md')
