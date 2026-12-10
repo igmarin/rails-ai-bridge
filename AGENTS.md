@@ -33,7 +33,7 @@ shared `spec/internal`), so concurrent workers never share files.
 
 ## Conventions
 
-- Ruby 3.2+ features OK (pattern matching, etc.)
+- Ruby 3.3+ features OK (pattern matching, etc.)
 - Follow RuboCop with the project's custom limits (see `.rubocop.yml` — plugins performance/rails/rspec; method length, ABC size and class length limits are deliberately more permissive than the omakase defaults)
 - Every introspector returns a Hash, never raises (wraps errors in `{ error: msg }`)
 - MCP tools return `MCP::Tool::Response` objects per SDK convention

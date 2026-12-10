@@ -234,7 +234,7 @@ All tools are **read-only** — they never modify your application or database.
 
 **Confidence tags legend.** Some tools label each fact with its evidence. `[VERIFIED]` means the fact is provable at runtime or from the AST. `[INFERRED]` means it comes from a pattern, a heuristic, or a schema-file parse (the `static` source label). `[STATIC]` is reserved and never emitted. `rails_get_schema` and `rails_get_model_details` tag facts, as do single-controller `rails_get_controllers` output at any detail level, full-detail `rails_get_controllers` lists, and full-detail `rails_get_view` output. The schema and model sections of `rails_get_context` are tagged too, and its controller section is tagged at full detail. Set `config.confidence_tags_enabled = false` in the `RailsAiBridge.configure` block to remove the controller and view tags; schema and model tags are always on.
 
-Tools accept a `detail` parameter (`summary` / `standard` (default) / `full`) — the level table and recommended workflow are in [docs/GUIDE.md — Detail Level Summary](docs/GUIDE.md#detail-level-summary). A safety net (`max_tool_response_chars`, default 120K) truncates oversized responses with hints to use filters.
+Several tools accept a `detail` parameter (`summary` / `standard` / `full`). It defaults to `summary` for `rails_get_schema`, `rails_get_model_details` and `rails_get_context`, and to `standard` elsewhere. The level table and recommended workflow are in [docs/GUIDE.md — Detail Level Summary](docs/GUIDE.md#detail-level-summary). A safety net (`max_tool_response_chars`, default 120K) truncates oversized responses with hints to use filters.
 
 > **Operator callout — data-access tools are opt-in.** `rails_query` and
 > `rails_read_logs` are **disabled by default** (`config.enable_data_tools = false`)
@@ -276,6 +276,7 @@ Or auto-mount inside your running Rails app:
 ```ruby
 RailsAiBridge.configure do |config|
   config.auto_mount = true
+  config.allow_auto_mount_in_production = true               # needed in production, or boot raises
   config.http_mcp_token = ENV["RAILS_AI_BRIDGE_MCP_TOKEN"]   # required in production
   config.http_path  = "/mcp"
   config.http_bind  = "127.0.0.1"
@@ -332,7 +333,7 @@ This adds `small`, `medium`, `large`, or `hot` hints to generated context withou
 rails ai:doctor
 ```
 
-Prints a 0–100 AI readiness score and flags anything missing: `.mcp.json`, generated context files, MCP token in production, and more. Run it after initial setup and after major configuration changes.
+Prints a 0–100 AI readiness score from 21 checks: schema, models, routes, generated context files and their freshness, whether the MCP server builds, security scanners in Gemfile.lock, and more ([full list](docs/GUIDE.md#diagnostics)). Run it after initial setup and after major configuration changes.
 
 ### Optional settings added in 5.6
 
@@ -380,17 +381,21 @@ Frontend introspectors (views, Turbo, Stimulus, assets) degrade gracefully — t
 | `rails ai:bridge:devin` | Generate Devin files only (deprecated, removed in 6.0) |
 | `rails ai:bridge:copilot` | Generate Copilot files only |
 | `rails ai:bridge:gemini` | Generate Gemini files only |
+| `rails ai:bridge:json` | Generate `.ai-context.json` only |
 | `rails ai:serve` | Start MCP server (stdio) |
 | `rails ai:serve_http` | Start MCP server (HTTP) |
 | `rails ai:doctor` | Run diagnostics and AI readiness score (0-100) |
 | `rails ai:bridge:check` | Exit 1 when committed context files are stale or missing (CI, pre-commit); writes nothing. Only formats with a file on disk can have missing files |
 | `rails ai:bridge:refresh` | Regenerate only the formats that already have files on disk |
+| `rails ai:check` | Run the doctor checks and exit 1 if any fails (CI) |
 | `rails 'ai:query[schema]' FORMAT=json` | Query any section from the shell without MCP (`STATIC=1` skips boot; quote the brackets in zsh) |
 | `rails ai:watch` | Auto-regenerate bridge files on code changes |
 | `rails ai:inspect` | Print introspection summary to stdout |
 | `rails ai:skills:list` | Print skill catalog from loaded skill packs |
 | `rails "ai:skills:resolve[pack,name]"` | Resolve and print a skill's full content |
 | `rails ai:skills:clear_cache` | Remove locally cached pack repositories |
+| `rails ai:registry:validate` | Validate the skill pack registry manifest |
+| `rails ai:registry:lockfile` | Write or update the skill pack lockfile |
 
 > **Bridge modes:**
 > ```bash
