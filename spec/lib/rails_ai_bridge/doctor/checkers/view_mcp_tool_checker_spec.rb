@@ -37,6 +37,15 @@ RSpec.describe RailsAiBridge::Doctor::Checkers::ViewMcpToolChecker do
       end
     end
 
+    context 'when excluded_tools names an unknown tool' do
+      it 'returns a fail check instead of raising' do
+        allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_no_such_tool'])
+        result = checker.call
+        expect(result.status).to eq(:fail)
+        expect(result.message).to include('MCP tool list could not be built', 'rails_no_such_tool')
+      end
+    end
+
     context 'when view files are not present' do
       it 'returns a pass check and skips further checks' do
         allow(checker).to receive(:view_files_present?).and_return(false)

@@ -41,6 +41,24 @@ module RailsAiBridge
           new_check(**final_options)
         end
 
+        # Pass/fail check for one MCP tool. An unknown name in +excluded_tools+ makes the tool list
+        # raise; that becomes a failed check here, so {Doctor#run} still runs every other check.
+        # :reek:LongParameterList -- name, tool and the two texts each checker supplies
+        #
+        # @param name [String] check display name
+        # @param tool_name [String] MCP tool name
+        # @param pass_message [String]
+        # @param fix [String] fix shown when the tool is not registered
+        # @return [Doctor::Check]
+        def tool_check(name, tool_name, pass_message:, fix:)
+          check(name, tool_registered?(tool_name),
+                pass: { message: pass_message },
+                fail: { status: :fail, message: "#{tool_name} is not registered", fix: fix })
+        rescue ConfigurationError => error
+          new_check(name: name, status: :fail, message: "MCP tool list could not be built: #{error.message}",
+                    fix: 'Remove unknown names from `config.excluded_tools`')
+        end
+
         # :reek:UtilityFunction -- reads the server's tool list and global config, not checker state
         # @param tool_name [String] MCP tool name
         # @return [Boolean] whether the MCP server registers it (honors +excluded_tools+ and +enable_data_tools+)

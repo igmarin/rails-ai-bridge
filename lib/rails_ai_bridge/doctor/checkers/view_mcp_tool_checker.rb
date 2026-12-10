@@ -21,12 +21,9 @@ module RailsAiBridge
             )
           end
 
-          check(
-            'View MCP tool',
-            tool_registered?('rails_get_view'),
-            pass: { message: 'rails_get_view available for view inspection' },
-            fail: { status: :fail, message: 'rails_get_view is not registered', fix: 'Register `RailsAiBridge::Tools::GetView` in the MCP server' }
-          )
+          tool_check('View MCP tool', 'rails_get_view',
+                     pass_message: 'rails_get_view available for view inspection',
+                     fix: 'Register `RailsAiBridge::Tools::GetView` in the MCP server')
         end
 
         private

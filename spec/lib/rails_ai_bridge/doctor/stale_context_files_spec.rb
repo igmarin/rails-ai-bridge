@@ -120,6 +120,16 @@ RSpec.describe RailsAiBridge::Doctor::StaleContextFiles do
     ensure
       config.context_layout = original
     end
+
+    it 'counts :codex as installed from AGENTS.md alone, its only main file, without its split rules' do
+      original = config.context_layout
+      config.context_layout = :agents_md
+      write_fresh_fixture(format: %i[codex], split_rules: false)
+
+      expect(result.installed).to eq(codex: false)
+    ensure
+      config.context_layout = original
+    end
   end
 
   it 'does not raise the :devin deprecation from its own per-format generation' do

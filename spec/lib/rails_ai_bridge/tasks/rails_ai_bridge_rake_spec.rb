@@ -272,6 +272,35 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
         rake['ai:bridge:refresh'].reenable
       end
 
+      it 'ai:bridge:refresh keeps split rules off for a format installed without them' do
+        dir = RailsAiBridge.configuration.output_dir
+        path = File.join(dir, 'CLAUDE.md')
+        generate_fixture(format: :claude, split_rules: false)
+        File.write(path, "# stale\n")
+
+        invoke_expecting_success('ai:bridge:refresh')
+        expect(File.read(path)).not_to eq("# stale\n")
+        expect(Dir).not_to exist(File.join(dir, '.claude/rules'))
+      ensure
+        rake['ai:bridge:refresh'].reenable
+      end
+
+      it 'ai:bridge:refresh rewrites a stale shared AGENTS.md when :codex is the only format (:agents_md)' do
+        config = RailsAiBridge.configuration
+        original_layout = config.context_layout
+        config.context_layout = :agents_md
+        path = File.join(config.output_dir, 'AGENTS.md')
+        generate_fixture(format: :codex, split_rules: false)
+        File.write(path, "# stale\n")
+
+        invoke_expecting_success('ai:bridge:refresh')
+        expect(File.read(path)).not_to eq("# stale\n")
+        expect(RailsAiBridge::Doctor::StaleContextFiles.files_under(config.output_dir)).to eq(['AGENTS.md'])
+      ensure
+        config.context_layout = original_layout
+        rake['ai:bridge:refresh'].reenable
+      end
+
       it 'exits 0 on a freshly generated fixture' do
         generate_fixture(format: :all, split_rules: true)
 
