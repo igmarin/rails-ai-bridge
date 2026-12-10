@@ -30,6 +30,28 @@ RSpec.describe RailsAiBridge::Doctor::Checkers::ViewMcpToolChecker do
       end
     end
 
+    context 'when rails_get_view is in excluded_tools (#419)' do
+      it 'returns a fail check' do
+        allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_get_view'])
+        expect(checker.call).to have_attributes(status: :fail, fix: include('Remove `rails_get_view` from `config.excluded_tools`'))
+      end
+
+      it 'passes when an additional tool supplies the same name' do
+        allow(RailsAiBridge.configuration).to receive_messages(excluded_tools: ['rails_get_view'],
+                                                               additional_tools: [RailsAiBridge::Tools::GetView])
+        expect(checker.call.status).to eq(:pass)
+      end
+    end
+
+    context 'when excluded_tools names an unknown tool' do
+      it 'returns a fail check instead of raising' do
+        allow(RailsAiBridge.configuration).to receive(:excluded_tools).and_return(['rails_no_such_tool'])
+        result = checker.call
+        expect(result.status).to eq(:fail)
+        expect(result.message).to include('MCP tool list could not be built', 'rails_no_such_tool')
+      end
+    end
+
     context 'when view files are not present' do
       it 'returns a pass check and skips further checks' do
         allow(checker).to receive(:view_files_present?).and_return(false)

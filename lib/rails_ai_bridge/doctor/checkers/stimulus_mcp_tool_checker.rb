@@ -21,19 +21,12 @@ module RailsAiBridge
             )
           end
 
-          check(
-            'Stimulus MCP tool',
-            tool_registered?('rails_get_stimulus'),
-            pass: { message: 'rails_get_stimulus available for Hotwire UI inspection' },
-            fail: { status: :fail, message: 'rails_get_stimulus is not registered', fix: 'Register `RailsAiBridge::Tools::GetStimulus` in the MCP server' }
-          )
+          tool_check('Stimulus MCP tool', 'rails_get_stimulus',
+                     pass_message: 'rails_get_stimulus available for Hotwire UI inspection',
+                     fix: 'Register `RailsAiBridge::Tools::GetStimulus` in the MCP server')
         end
 
         private
-
-        def tool_registered?(tool_name)
-          (RailsAiBridge::Server::TOOLS + RailsAiBridge.configuration.additional_tools).any? { |tool| tool.tool_name == tool_name }
-        end
 
         def stimulus_files_present?
           dir = File.join(app.root, 'app/javascript/controllers')

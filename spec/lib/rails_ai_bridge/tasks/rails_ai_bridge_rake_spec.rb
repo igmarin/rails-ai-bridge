@@ -222,17 +222,89 @@ RSpec.describe 'rails_ai_bridge rake tasks' do
 
       before { allow(RailsAiBridge).to receive(:generate_context).and_call_original }
 
-      it 'exits 1 on a stale (empty) fixture' do
+      # Same guards as write_fresh_fixture in stale_context_files_spec: GC first (a stub_const
+      # class freed mid-run changes the listed classes), an explicit app, and a reset context.
+      def generate_fixture(**options)
+        GC.start
+        RailsAiBridge::ContextProvider.reset!
+        RailsAiBridge.generate_context(Rails.application, **options)
+        RailsAiBridge::ContextProvider.reset!
+      end
+
+      # An unexpected `exit 1` would otherwise end the whole RSpec worker silently; fail the
+      # example instead, with the task's output.
+      def invoke_expecting_success(name)
+        original = $stdout
+        output = StringIO.new
+        $stdout = output
+        rake[name].invoke
+        output.string
+      rescue SystemExit => error
+        raise RSpec::Expectations::ExpectationNotMetError, "#{name} exited #{error.status}:\n#{output.string}"
+      ensure
+        $stdout = original
+      end
+
+      it 'exits 1 when an installed format lost a file' do
+        generate_fixture(format: :claude, split_rules: true)
+        File.delete(File.join(RailsAiBridge.configuration.output_dir, 'CLAUDE.md'))
+
         expect do
           expect { rake['ai:bridge:check'].invoke }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
-        end.to output(/CLAUDE\.md \(missing\)/).to_stdout
+        end.to output(/CLAUDE\.md \(missing\).*ai:bridge:refresh/m).to_stdout
+      end
+
+      it 'exits 0 on an empty output dir (no format installed)' do
+        expect(invoke_expecting_success('ai:bridge:check')).to include('up to date')
+      end
+
+      it 'ai:bridge:refresh rewrites installed formats only, with their own split_rules setting' do
+        dir = RailsAiBridge.configuration.output_dir
+        generate_fixture(format: :gemini, split_rules: false)
+        generate_fixture(format: :claude, split_rules: true)
+        File.delete(File.join(dir, 'CLAUDE.md'))
+
+        invoke_expecting_success('ai:bridge:refresh')
+        expect(File).to exist(File.join(dir, 'CLAUDE.md'))
+        expect(RailsAiBridge::Doctor::StaleContextFiles.files_under(dir))
+          .to all(match(%r{\A(CLAUDE\.md|GEMINI\.md|\.claude/rules/)}))
+      ensure
+        rake['ai:bridge:refresh'].reenable
+      end
+
+      it 'ai:bridge:refresh keeps split rules off for a format installed without them' do
+        dir = RailsAiBridge.configuration.output_dir
+        path = File.join(dir, 'CLAUDE.md')
+        generate_fixture(format: :claude, split_rules: false)
+        File.write(path, "# stale\n")
+
+        invoke_expecting_success('ai:bridge:refresh')
+        expect(File.read(path)).not_to eq("# stale\n")
+        expect(Dir).not_to exist(File.join(dir, '.claude/rules'))
+      ensure
+        rake['ai:bridge:refresh'].reenable
+      end
+
+      it 'ai:bridge:refresh rewrites a stale shared AGENTS.md when :codex is the only format (:agents_md)' do
+        config = RailsAiBridge.configuration
+        original_layout = config.context_layout
+        config.context_layout = :agents_md
+        path = File.join(config.output_dir, 'AGENTS.md')
+        generate_fixture(format: :codex, split_rules: false)
+        File.write(path, "# stale\n")
+
+        invoke_expecting_success('ai:bridge:refresh')
+        expect(File.read(path)).not_to eq("# stale\n")
+        expect(RailsAiBridge::Doctor::StaleContextFiles.files_under(config.output_dir)).to eq(['AGENTS.md'])
+      ensure
+        config.context_layout = original_layout
+        rake['ai:bridge:refresh'].reenable
       end
 
       it 'exits 0 on a freshly generated fixture' do
-        RailsAiBridge.generate_context(format: :all, split_rules: true)
-        RailsAiBridge::ContextProvider.reset!
+        generate_fixture(format: :all, split_rules: true)
 
-        expect { rake['ai:bridge:check'].invoke }.to output(/up to date/).to_stdout
+        expect(invoke_expecting_success('ai:bridge:check')).to include('up to date')
       end
     end
 
