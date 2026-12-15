@@ -14,7 +14,7 @@ group :development, :test do
   gem 'rails', "~> #{ENV.fetch('RAILS_VERSION', '8.1')}.0"
   # ActiveSupport 7.1.x and 8.0.x pass `quirks_mode:` to JSON.generate, which json 3.x rejects.
   gem 'json', '< 3' if %w[7.1 8.0].include?(ENV.fetch('RAILS_VERSION', nil))
-  gem 'reek', '~> 6.5.0'
+  gem 'reek', '~> 6.6.0'
   gem 'rspec', '~> 3.13'
   gem 'rubocop', '~> 1.65'
   gem 'rubocop-performance', '~> 1.27'
