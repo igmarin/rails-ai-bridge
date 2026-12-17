@@ -15,7 +15,12 @@ module RailsAiBridge
 
           # @param models [Array<Array(String, Hash)>] model +[name, data]+ pairs, already sorted
           # @param context [Hash] introspection context with schema and migration data
-          # @param options [Hash] limit, name_style, assoc_count, remainder_line, and optional total_count
+          # @param options [Hash] row and overflow settings
+          # @option options [Integer] :limit maximum model rows (required)
+          # @option options [Symbol] :name_style +:plain+, +:bold+ or +:cursor+; any other value renders as +:plain+
+          # @option options [Integer] :assoc_count maximum associations listed per row (required)
+          # @option options [String, nil] :remainder_line format string with +%<count>s+; omitted means no overflow line
+          # @option options [Integer] :total_count total the overflow count is based on; defaults to +models.size+
           # @return [Array<String>] formatted model rows and the optional remainder line
           def self.call(models, context, **options)
             append_remainder(model_lines(models, options.merge(context: context)), models.size, options)

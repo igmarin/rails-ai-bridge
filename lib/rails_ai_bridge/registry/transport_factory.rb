@@ -36,13 +36,13 @@ module RailsAiBridge
           max_message_bytes: providers.max_response_bytes,
           max_reconnection_wait: timeout
         ) do |faraday|
-          configure_faraday(faraday, { addresses: addresses, host: uri.host, timeout: timeout })
+          configure_faraday(faraday, { addresses: addresses, timeout: timeout })
         end
       end
 
       def self.configure_faraday(faraday, options)
         faraday.options.tap { |connection| connection.timeout = connection.open_timeout = options[:timeout] }
-        faraday.adapter PinningHttpAdapter, addresses: options[:addresses], original_host: options[:host]
+        faraday.adapter PinningHttpAdapter, addresses: options[:addresses]
       end
       private_class_method :build_http_transport, :configure_faraday
     end
