@@ -98,19 +98,27 @@ module RailsAiBridge
       end
 
       def detect_test_helpers
+        matches = test_helper_files
+        cap = max_files_per_path
+        PathResolver.warn_truncated(
+          'TestIntrospector#detect_test_helpers "spec/support + test/helpers" "**/*.rb"', matches.size, cap
+        )
+        matches.take(cap)
+      end
+
+      def test_helper_files
         dirs = [
           File.join(root, 'spec/support'),
           File.join(root, 'test/helpers')
         ]
 
-        matches = dirs.filter_map do |dir|
-          next unless Dir.exist?(dir)
+        dirs.flat_map { |dir| test_helper_files_for(dir) }.sort
+      end
 
-          Dir.glob(File.join(dir, '**/*.rb')).map { |f| f.sub("#{root}/", '') }
-        end.flatten.sort
-        cap = max_files_per_path
-        PathResolver.warn_truncated('TestIntrospector#detect_test_helpers', '"spec/support + test/helpers" "**/*.rb"', matches.size, cap) if matches.size > cap
-        matches.take(cap)
+      def test_helper_files_for(dir)
+        return [] unless Dir.exist?(dir)
+
+        Dir.glob(File.join(dir, '**/*.rb')).map { |file_path| file_path.sub("#{root}/", '') }
       end
 
       # Same cap as PathResolver#max_files_per_path; the shared default lives in

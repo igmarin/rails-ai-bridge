@@ -44,14 +44,15 @@ module RailsAiBridge
       # label and the relative glob are logged, never absolute paths, so the
       # app root stays out of logs.
       #
-      # @param source [String] logical call-site name, e.g. 'PathResolver#glob_for'
-      # @param glob [String] quoted logical label and relative pattern, e.g. +"app/views" "**/*"+
+      # @param label [String] call-site name and quoted relative glob
       # @param count [Integer] total matches before truncation
       # @param cap [Integer] max_files_per_path in effect
       # @return [nil]
-      def self.warn_truncated(source, glob, count, cap)
+      def self.warn_truncated(label, count, cap)
+        return unless count > cap
+
         SafeLogger.warn(
-          "[rails-ai-bridge] #{source} #{glob}: " \
+          "[rails-ai-bridge] #{label}: " \
           "#{count} matches, kept the first #{cap} (max_files_per_path)"
         )
       end
@@ -238,7 +239,7 @@ module RailsAiBridge
         unique = matches.uniq.sort
         count = unique.size
         cap = max_files_per_path
-        warn_truncated("#{logical_path.inspect} #{safe_pattern.inspect}", count, cap) if count > cap
+        warn_truncated("#{logical_path.inspect} #{safe_pattern.inspect}", count, cap)
         unique.take(cap)
       end
 
@@ -295,7 +296,7 @@ module RailsAiBridge
       # @param cap [Integer] max_files_per_path in effect
       # @return [nil]
       def warn_truncated(glob, count, cap)
-        self.class.warn_truncated('PathResolver#glob_for', glob, count, cap)
+        self.class.warn_truncated("PathResolver#glob_for #{glob}", count, cap)
       end
 
       # Accepts an existing candidate only when its realpath stays inside the
