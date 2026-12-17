@@ -35,7 +35,7 @@ module RailsAiBridge
       def initialize(tool_class)
         super
         @tool_class = tool_class
-        @server_context_param = detect_server_context_param(tool_class)
+        @server_context_param = ServerContextInvoker.detect_server_context_param(tool_class)
       end
 
       # @param server_context [Object, nil] passed by the MCP transport (ignored for cache keys)

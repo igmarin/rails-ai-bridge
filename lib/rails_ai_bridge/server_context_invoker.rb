@@ -7,6 +7,9 @@ module RailsAiBridge
   #
   # @api private
   module ServerContextInvoker
+    KEYWORD_PARAM_TYPES = %i[key keyreq].freeze
+    KEYWORD_CONTEXT_NAMES = %i[server_context _server_context].freeze
+
     # Invokes the wrapped tool, forwarding the transport context under the
     # keyword the tool's +call+ method accepts.
     #
@@ -24,24 +27,24 @@ module RailsAiBridge
       end
     end
 
-    # Detects the keyword the tool's +call+ method reserves for transport
-    # metadata: +:server_context+, +:_server_context+, or +**+ (treated as
-    # +:server_context+); +nil+ when the method takes none.
+    # Detects which keyword the tool's +call+ method reserves for transport
+    # metadata. A +**+ parameter is treated as +:server_context+.
     #
     # @param tool [Class] the wrapped MCP tool class
     # @return [Symbol, nil]
-    def detect_server_context_param(tool)
-      parameters = tool.method(:call).parameters
-      keyish = %i[key keyreq].freeze
-      return :server_context if parameters.any? { |type, name| name == :server_context && keyish.include?(type) }
-      return :_server_context if parameters.any? { |type, name| name == :_server_context && keyish.include?(type) }
-      return :server_context if parameters.any? { |type, _| type == :keyrest }
-
-      nil
+    def self.detect_server_context_param(tool)
+      select_server_context_param(tool.method(:call).parameters)
     rescue NameError
       nil
     end
 
-    private :invoke_tool, :detect_server_context_param
+    def self.select_server_context_param(parameters)
+      keyword_names = parameters.filter_map { |type, name| name if KEYWORD_PARAM_TYPES.include?(type) }
+      KEYWORD_CONTEXT_NAMES.find { |name| keyword_names.include?(name) } ||
+        (:server_context if parameters.any? { |type, _| type == :keyrest })
+    end
+    private_class_method :select_server_context_param
+
+    private :invoke_tool
   end
 end
