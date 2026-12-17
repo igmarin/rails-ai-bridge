@@ -7,7 +7,8 @@ module RailsAiBridge
       #
       # Checks (in order):
       # 1. The configured +registry_manifest_path+ exists.
-      # 2. The manifest JSON parses successfully.
+      # 2. The manifest loads; a failure is reported as invalid JSON or as a schema
+      #    validation failure, depending on whether the file is valid JSON.
       # 3. +RegistryManifest.validate!+ passes schema validation.
       # 4. +Registry.build_resolver+ returns a non-nil resolver.
       # 5. The lockfile exists and matches (when +lockfile_path+ is configured).
@@ -20,7 +21,7 @@ module RailsAiBridge
         def call(network: false)
           return missing_manifest_check unless manifest_path_exists?
 
-          return invalid_json_check unless manifest_parses?
+          return load_failed_check unless manifest_loads?
 
           return validation_failed_check unless manifest_validates?
 
@@ -57,8 +58,16 @@ module RailsAiBridge
           )
         end
 
-        def manifest_parses?
+        def manifest_loads?
           %i[missing malformed].exclude?(parsed_manifest)
+        end
+
+        # The shared load status does not say why the manifest failed, so parse it again.
+        def load_failed_check
+          raw_manifest_hash
+          validation_failed_check
+        rescue JSON::ParserError, SystemCallError
+          invalid_json_check
         end
 
         def invalid_json_check

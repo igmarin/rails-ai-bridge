@@ -23,17 +23,29 @@ module RailsAiBridge
       #
       # @param hash [Hash] parsed JSON object
       # @return [ContextProviderDefinition]
-      # @raise [ArgumentError] when a required field is missing
+      # @raise [ArgumentError] when a required field is missing, or the value or its tools have the wrong shape
       def self.from_json(hash)
+        raise ArgumentError, "Context provider definition must be a JSON object, got #{hash.class.name}" unless hash.is_a?(Hash)
+
         new(
           type: hash.fetch('type'),
           endpoint: hash.fetch('endpoint'),
           optional: hash.fetch('optional', false),
-          tools: (hash['tools'] || []).map { |tool| ContextToolSpec.from_json(tool) }
+          tools: parse_tools(hash['tools'] || [])
         )
       rescue KeyError => error
         raise ArgumentError, "Context provider definition missing required field: #{error.key}"
       end
+
+      # @api private
+      def self.parse_tools(tools)
+        # Enumerable, not Array: an empty object has always loaded as "no tools".
+        raise ArgumentError, "Context provider 'tools' must be an Array, got #{tools.class.name}" unless tools.is_a?(Enumerable)
+
+        tools.map { |tool| ContextToolSpec.from_json(tool) }
+      end
+
+      private_class_method :parse_tools
 
       # @return [Boolean]
       def optional? = optional
