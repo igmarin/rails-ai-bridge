@@ -299,6 +299,24 @@ RSpec.describe RailsAiBridge::Registry do
     end
   end
 
+  wrong_shape_manifests = ['[]', '{"packs": []}', '{"packs": {"a": "str"}}'].freeze
+
+  describe '.load_manifest' do
+    wrong_shape_manifests.each do |json|
+      it "returns :malformed and logs once for #{json}" do
+        allow(Rails.logger).to receive(:error)
+
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, 'registry.json')
+          File.write(path, json)
+
+          expect(described_class.load_manifest(path)).to eq(:malformed)
+        end
+        expect(Rails.logger).to have_received(:error).once
+      end
+    end
+  end
+
   describe '.write_lockfile' do
     let(:config) { RailsAiBridge::Config::Registry.new }
 
@@ -314,6 +332,18 @@ RSpec.describe RailsAiBridge::Registry do
         File.write(config.registry_manifest_path, '{ "packs": ')
 
         expect { described_class.write_lockfile(config) }.to raise_error(ArgumentError, /contains invalid JSON: \S+/)
+      end
+    end
+
+    wrong_shape_manifests.each do |json|
+      it "raises ArgumentError naming the file and the problem for #{json}" do
+        Dir.mktmpdir do |dir|
+          config.registry_manifest_path = File.join(dir, 'registry.json')
+          File.write(config.registry_manifest_path, json)
+
+          expect { described_class.write_lockfile(config) }
+            .to raise_error(ArgumentError, /#{Regexp.escape(config.registry_manifest_path)}.*must be a JSON object/)
+        end
       end
     end
 

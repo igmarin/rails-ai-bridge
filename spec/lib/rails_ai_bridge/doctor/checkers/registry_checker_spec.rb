@@ -57,6 +57,46 @@ RSpec.describe RailsAiBridge::Doctor::Checkers::RegistryChecker do
       end
     end
 
+    context 'with a real manifest file that does not load' do
+      let(:manifest_path) { File.join(Dir.mktmpdir, 'registry.json') }
+
+      before { allow(registry_config).to receive(:registry_manifest_path).and_return(manifest_path) }
+
+      after { FileUtils.rm_rf(File.dirname(manifest_path)) }
+
+      [
+        '[]',
+        '{"packs": []}',
+        '{"packs": {"a": "str"}}',
+        '{"version": "1", "context_providers": []}',
+        '{"packs": {}}'
+      ].each do |json|
+        it "reports a schema validation failure for #{json}" do
+          File.write(manifest_path, json)
+
+          result = checker.call
+          expect(result.status).to eq(:fail)
+          expect(result.message).to include('failed schema validation')
+        end
+      end
+
+      it 'reports invalid JSON for unparseable JSON' do
+        File.write(manifest_path, '{ "packs": ')
+
+        result = checker.call
+        expect(result.status).to eq(:fail)
+        expect(result.message).to include('contains invalid JSON or could not be read')
+      end
+
+      it 'reports an unreadable manifest without raising' do
+        Dir.mkdir(manifest_path)
+
+        result = checker.call
+        expect(result.status).to eq(:fail)
+        expect(result.message).to include('contains invalid JSON or could not be read')
+      end
+    end
+
     context 'when the resolver returns nil' do
       let(:manifest_hash) { { 'version' => '1.0.0', 'packs' => {}, 'default_stack' => [] } }
 

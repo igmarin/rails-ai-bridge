@@ -44,6 +44,22 @@ RSpec.describe RailsAiBridge::Tools::ListContextProviders do
     end
   end
 
+  # ── manifest with the wrong shape ──────────────────────────────────────────
+
+  context 'when the manifest is valid JSON with the wrong shape' do
+    ['[]', '{"packs": []}', '{"packs": {"a": "str"}}'].each do |json|
+      it "returns a response instead of raising for #{json}" do
+        Dir.mktmpdir do |dir|
+          path = File.join(dir, 'registry.json')
+          File.write(path, json)
+          allow(RailsAiBridge.configuration.registry).to receive(:registry_manifest_path).and_return(path)
+
+          expect(response).to be_a(MCP::Tool::Response)
+        end
+      end
+    end
+  end
+
   # ── context providers present ──────────────────────────────────────────────
 
   context 'when context providers are declared' do

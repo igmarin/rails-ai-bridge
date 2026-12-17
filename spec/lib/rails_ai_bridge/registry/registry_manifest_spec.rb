@@ -154,6 +154,53 @@ RSpec.describe RailsAiBridge::Registry::RegistryManifest do
     end
   end
 
+  describe '.from_file with valid JSON of the wrong shape' do
+    def load_json(json)
+      Tempfile.create(['registry', '.json']) do |file|
+        file.write(json)
+        file.close
+        described_class.from_file(file.path)
+      end
+    end
+
+    provider = ->(fields) { JSON.generate('version' => '1', 'context_providers' => { 'docs' => fields }) }
+
+    {
+      '[]' => /root must be a JSON object, got Array/,
+      'null' => /root must be a JSON object, got NilClass/,
+      '"text"' => /root must be a JSON object, got String/,
+      '{"packs": []}' => /'packs' must be a JSON object, got Array/,
+      '{"packs": {"a": "str"}}' => /pack 'a' must be a JSON object, got String/,
+      '{"packs": {"a": []}}' => /pack 'a' must be a JSON object, got Array/,
+      '{"version": "1", "context_providers": []}' => /'context_providers' must be a JSON object, got Array/,
+      provider.call('str') => /Context provider definition must be a JSON object, got String/,
+      provider.call('type' => 'mcp', 'endpoint' => 'http://x.test', 'tools' => 'str') => /'tools' must be an Array, got String/,
+      '{"packs": {}}' => /missing required field: version/
+    }.each do |json, problem|
+      it "raises ArgumentError naming the file and the problem for #{json}" do
+        expect { load_json(json) }.to raise_error(ArgumentError) { |error|
+          expect(error.message).to match(/registry.*\.json' is invalid: /).and match(problem)
+        }
+      end
+    end
+
+    it 'does not include manifest values in the message' do
+      expect { load_json('{"packs": {"a": "s3cret"}}') }
+        .to raise_error(ArgumentError) { |error| expect(error.message).not_to include('s3cret') }
+    end
+
+    [
+      '{"version": 1, "packs": null, "default_stack": "core", "context_providers": null}',
+      '{"version": "1", "packs": {"a": {"source": 1, "depends_on": "b", "always_loaded": "yes"}}}',
+      provider.call('type' => 'mcp', 'endpoint' => 'http://x.test', 'tools' => nil),
+      provider.call('type' => 'mcp', 'endpoint' => 'http://x.test', 'tools' => {})
+    ].each do |json|
+      it "still loads #{json}" do
+        expect(load_json(json)).to be_a(described_class)
+      end
+    end
+  end
+
   describe '.from_json (missing required fields)' do
     context 'when version key is missing' do
       it 'raises ArgumentError naming the missing field' do

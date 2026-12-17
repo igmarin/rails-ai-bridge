@@ -23,16 +23,10 @@ module RailsAiBridge
       #
       # @param hash [Hash] parsed JSON object
       # @return [RegistryManifest]
+      # @raise [ArgumentError] when a required field is missing or an object has the wrong shape
       def self.from_json(hash)
-        packs = (hash['packs'] || {}).transform_values do |pack_hash|
-          PackDefinition.new(
-            source: pack_hash.fetch('source'),
-            tile: pack_hash.fetch('tile', 'directory.json'),
-            always_loaded: pack_hash.fetch('always_loaded', false),
-            depends_on: pack_hash.fetch('depends_on', []),
-            ref: pack_hash.fetch('ref', nil)
-          )
-        end
+        require_object!(hash, 'root')
+        packs = parse_packs(hash['packs'] || {})
 
         new(
           version: hash.fetch('version'),
@@ -48,21 +42,54 @@ module RailsAiBridge
       #
       # @param path [String] absolute or relative path to the registry JSON file
       # @return [RegistryManifest]
-      # @raise [ArgumentError] if the file does not exist, cannot be read, or contains malformed JSON
+      # @raise [ArgumentError] if the file does not exist, cannot be read, contains malformed JSON,
+      #   or does not have the shape of a manifest
+      # :reek:TooManyStatements -- one rescue per failure kind, each with its own message
       def self.from_file(path)
         from_json(JSON.parse(File.read(path)))
       rescue JSON::ParserError => error
         raise ArgumentError, "Registry manifest at '#{path}' contains invalid JSON: #{error.message}"
       rescue SystemCallError => error
         raise ArgumentError, "Registry manifest at '#{path}' could not be read: #{error.message}"
+      rescue ArgumentError => error
+        raise ArgumentError, "Registry manifest at '#{path}' is invalid: #{error.message}"
+      end
+
+      # Checks only what parsing needs. Field types stay with {.validate!}, so
+      # manifests with loosely typed fields keep loading.
+      #
+      # @api private
+      def self.require_object!(value, label)
+        return if value.is_a?(Hash)
+
+        raise ArgumentError, "#{label} must be a JSON object, got #{value.class.name}"
+      end
+
+      # @api private
+      def self.parse_packs(packs_hash)
+        require_object!(packs_hash, "'packs'")
+
+        packs_hash.to_h do |name, pack_hash|
+          require_object!(pack_hash, "pack '#{name}'")
+
+          [name, PackDefinition.new(
+            source: pack_hash.fetch('source'),
+            tile: pack_hash.fetch('tile', 'directory.json'),
+            always_loaded: pack_hash.fetch('always_loaded', false),
+            depends_on: pack_hash.fetch('depends_on', []),
+            ref: pack_hash.fetch('ref', nil)
+          )]
+        end
       end
 
       # @api private
       def self.parse_context_providers(providers_hash)
+        require_object!(providers_hash, "'context_providers'")
+
         providers_hash.transform_values { |provider_data| ContextProviderDefinition.from_json(provider_data) }
       end
 
-      private_class_method :parse_context_providers
+      private_class_method :require_object!, :parse_packs, :parse_context_providers
     end
 
     # Validation API lives in a reopened class body rather than in the
