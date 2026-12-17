@@ -185,10 +185,10 @@ module RailsAiBridge
     # @raise [ArgumentError] when the manifest file is missing or malformed
     def self.write_lockfile(config = RailsAiBridge.configuration.registry)
       manifest_path = config.registry_manifest_path
-      manifest = load_manifest(manifest_path)
-      raise ArgumentError, "Registry manifest not found at #{manifest_path}" if manifest == :missing
-      raise ArgumentError, "Registry manifest at '#{manifest_path}' is invalid and could not be loaded" if manifest == :malformed
+      raise ArgumentError, "Registry manifest not found at #{manifest_path}" unless manifest_path && File.exist?(manifest_path)
 
+      # Not load_manifest: the rake task user needs the parse error itself, not a status.
+      manifest = RegistryManifest.from_file(manifest_path)
       git_runner = DefaultGitRunner.new(timeout: config.git_timeout)
       source_resolver = SkillSourceResolver.new(config.skill_cache_dir, git_runner, pull_ttl: config.git_pull_ttl)
 

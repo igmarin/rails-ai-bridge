@@ -111,7 +111,7 @@ module RailsAiBridge
             lines.concat(Collaborators::KeyModelLinesBuilder.call(
                            filtered_models, context,
                            limit: limit, name_style: :bold, assoc_count: 3,
-                           remainder_line: '- _...%<count>s more — use `rails_get_model_details(detail:\"summary\")`._'
+                           remainder_line: '- _...%<count>s more — use `rails_get_model_details(detail:"summary")`._'
                          ))
           end
           lines << ''

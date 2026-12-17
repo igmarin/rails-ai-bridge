@@ -308,6 +308,15 @@ RSpec.describe RailsAiBridge::Registry do
       expect { described_class.write_lockfile(config) }.to raise_error(ArgumentError, /Registry manifest not found/)
     end
 
+    it 'raises ArgumentError with the parse detail when the manifest is malformed' do
+      Dir.mktmpdir do |dir|
+        config.registry_manifest_path = File.join(dir, 'registry.json')
+        File.write(config.registry_manifest_path, '{ "packs": ')
+
+        expect { described_class.write_lockfile(config) }.to raise_error(ArgumentError, /contains invalid JSON: \S+/)
+      end
+    end
+
     it 'writes the lockfile when the manifest exists' do
       Dir.mktmpdir do |dir|
         manifest_path = File.join(dir, 'registry.json')

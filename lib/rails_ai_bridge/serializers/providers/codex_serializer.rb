@@ -128,8 +128,6 @@ module RailsAiBridge
             return
           end
 
-          context.dig(:schema, :tables) || {}
-          context[:migrations]
           limit = @config.codex_compact_model_list_limit.to_i
 
           if limit <= 0
@@ -139,7 +137,7 @@ module RailsAiBridge
             lines.concat(Collaborators::KeyModelLinesBuilder.call(
                            filtered_models, context,
                            limit: limit, name_style: :plain, assoc_count: 2,
-                           remainder_line: '- ...%<count>s more — `rails_get_model_details(detail:\"summary\")`.'
+                           remainder_line: '- ...%<count>s more — `rails_get_model_details(detail:"summary")`.'
                          ))
           end
           lines << ''
