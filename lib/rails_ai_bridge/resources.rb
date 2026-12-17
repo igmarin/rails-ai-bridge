@@ -108,13 +108,8 @@ module RailsAiBridge
       #
       # @return [Registry::RegistryManifest, nil]
       def load_registry_manifest
-        path = RailsAiBridge.configuration.registry.registry_manifest_path
-        return nil unless path && File.exist?(path)
-
-        Registry::RegistryManifest.from_file(path)
-      rescue ArgumentError => error
-        Rails.logger&.error { "[rails-ai-bridge] Resource manifest load failed: #{error.message}" }
-        nil
+        manifest = Registry.load_manifest
+        manifest.is_a?(Registry::RegistryManifest) ? manifest : nil
       end
 
       # Fetches a single context provider by name from the registry manifest.

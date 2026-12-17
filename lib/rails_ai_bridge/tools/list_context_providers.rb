@@ -72,14 +72,10 @@ module RailsAiBridge
       private_class_method :manifest_path
 
       # @api private
+      # @return [Registry::RegistryManifest, nil] the manifest, or nil when missing or malformed
       def self.load_manifest
-        path = manifest_path
-        return nil unless File.exist?(path)
-
-        Registry::RegistryManifest.from_file(path)
-      rescue ArgumentError => error
-        Rails.logger&.error { "[rails-ai-bridge] Context provider manifest load failed: #{error.message}" }
-        nil
+        manifest = Registry.load_manifest(manifest_path)
+        manifest.is_a?(Registry::RegistryManifest) ? manifest : nil
       end
       private_class_method :load_manifest
 

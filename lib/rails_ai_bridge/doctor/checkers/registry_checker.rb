@@ -58,10 +58,7 @@ module RailsAiBridge
         end
 
         def manifest_parses?
-          parsed_manifest
-          true
-        rescue ArgumentError
-          false
+          %i[missing malformed].exclude?(parsed_manifest)
         end
 
         def invalid_json_check
@@ -74,7 +71,7 @@ module RailsAiBridge
         end
 
         def parsed_manifest
-          @parsed_manifest ||= RailsAiBridge::Registry::RegistryManifest.from_file(manifest_path)
+          @parsed_manifest ||= RailsAiBridge::Registry.load_manifest(manifest_path)
         end
 
         def manifest_validates?

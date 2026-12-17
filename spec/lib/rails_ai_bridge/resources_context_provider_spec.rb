@@ -114,7 +114,7 @@ RSpec.describe RailsAiBridge::Resources do
 
         expect(result).to be_nil
         expect(logger).to have_received(:error) do |&block|
-          expect(block.call).to include('Resource manifest load failed')
+          expect(block.call).to include('Registry manifest load failed')
         end
       end
     end

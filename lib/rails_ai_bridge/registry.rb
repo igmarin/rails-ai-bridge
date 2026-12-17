@@ -117,7 +117,8 @@ module RailsAiBridge
     # memoized for the remainder of the request so multiple tool calls in the same
     # request cycle share a single resolver without risking a mid-request rebuild.
     #
-    # Returns +nil+ when the registry manifest file does not exist, allowing callers
+    # Returns +nil+ when the registry manifest file does not exist or cannot be
+    # loaded, allowing callers
     # to surface a helpful setup message rather than raising. A nil result is never
     # cached — the next call will retry.
     #
@@ -157,17 +158,37 @@ module RailsAiBridge
     end
     private_class_method :store_request_resolver
 
+    # Loads the registry manifest from disk behind one shared error contract.
+    #
+    # Returns the parsed {RegistryManifest}, or a status symbol explaining why it
+    # could not be loaded: +:missing+ when no path is configured or the file does
+    # not exist, and +:malformed+ when the file exists but cannot be parsed.
+    # Parse failures are logged once here instead of at each call site.
+    #
+    # @param path [String, nil] path to the registry manifest JSON file; defaults
+    #   to the configured +registry_manifest_path+
+    # @return [RegistryManifest, Symbol] the parsed manifest, or +:missing+, or +:malformed+
+    def self.load_manifest(path = RailsAiBridge.configuration.registry.registry_manifest_path)
+      return :missing unless path && File.exist?(path)
+
+      RegistryManifest.from_file(path)
+    rescue ArgumentError => error
+      Rails.logger&.error { "[rails-ai-bridge] Registry manifest load failed: #{error.message}" }
+      :malformed
+    end
+
     # Writes a lockfile containing the current HEAD commit SHA for every pack in
     # the registry manifest.
     #
     # @param config [RailsAiBridge::Config::Registry] registry configuration
     # @return [void]
-    # @raise [ArgumentError] when the manifest file does not exist
+    # @raise [ArgumentError] when the manifest file is missing or malformed
     def self.write_lockfile(config = RailsAiBridge.configuration.registry)
       manifest_path = config.registry_manifest_path
-      raise ArgumentError, "Registry manifest not found at #{manifest_path}" unless File.exist?(manifest_path)
+      manifest = load_manifest(manifest_path)
+      raise ArgumentError, "Registry manifest not found at #{manifest_path}" if manifest == :missing
+      raise ArgumentError, "Registry manifest at '#{manifest_path}' is invalid and could not be loaded" if manifest == :malformed
 
-      manifest = RegistryManifest.from_file(manifest_path)
       git_runner = DefaultGitRunner.new(timeout: config.git_timeout)
       source_resolver = SkillSourceResolver.new(config.skill_cache_dir, git_runner, pull_ttl: config.git_pull_ttl)
 
@@ -176,10 +197,9 @@ module RailsAiBridge
 
     # @api private
     def self.build_resolver_uncached(config)
-      manifest_path = config.registry_manifest_path
-      return nil unless File.exist?(manifest_path)
+      manifest = load_manifest(config.registry_manifest_path)
+      return nil unless manifest.is_a?(RegistryManifest)
 
-      manifest = RegistryManifest.from_file(manifest_path)
       git_runner = Registry::DefaultGitRunner.new(timeout: config.git_timeout)
       source_resolver = SkillSourceResolver.new(config.skill_cache_dir, git_runner, pull_ttl: config.git_pull_ttl)
       pack_resolver = PackResolver.new(source_resolver)

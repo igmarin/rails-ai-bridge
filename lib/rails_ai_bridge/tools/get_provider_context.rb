@@ -93,14 +93,9 @@ module RailsAiBridge
       private_class_method :providers_config
 
       # @return [RegistryManifest, Symbol] the manifest, or :missing, or :malformed
+      # @see Registry.load_manifest
       def self.load_manifest
-        path = manifest_path
-        return :missing unless path && File.exist?(path)
-
-        Registry::RegistryManifest.from_file(path)
-      rescue ArgumentError, JSON::ParserError => error
-        Rails.logger&.error { "[rails-ai-bridge] Manifest load failed: #{error.message}" }
-        :malformed
+        Registry.load_manifest(manifest_path)
       end
       private_class_method :load_manifest
 

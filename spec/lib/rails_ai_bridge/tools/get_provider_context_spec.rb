@@ -89,7 +89,11 @@ RSpec.describe RailsAiBridge::Tools::GetProviderContext do
     before do
       allow(File).to receive(:exist?).and_call_original
       allow(File).to receive(:exist?).with('config/rails_ai_bridge/registry.json').and_return(true)
-      allow(RailsAiBridge::Registry::RegistryManifest).to receive(:from_file).and_raise(JSON::ParserError.new('unexpected token'))
+      # Reality after #426: the shared loader rescues ArgumentError
+      # (from_file already converts JSON::ParserError), so that is the
+      # exception the malformed path actually receives.
+      allow(RailsAiBridge::Registry::RegistryManifest).to receive(:from_file)
+        .and_raise(ArgumentError, "Registry manifest at 'config/rails_ai_bridge/registry.json' contains invalid JSON")
     end
 
     it 'returns a malformed manifest message instead of raising' do
