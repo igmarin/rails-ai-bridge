@@ -5,7 +5,8 @@ module RailsAiBridge
     # MCP tool summarizing test framework, factories, fixtures, CI, and coverage setup.
     class GetTestInfo < BaseTool
       tool_name 'rails_get_test_info'
-      description 'Get test infrastructure information including framework, factories/fixtures, CI config, and coverage setup.'
+      description 'Get test infrastructure: framework, factory and fixture locations, system tests, CI config, coverage setup, ' \
+                  'and test helpers. Use it before writing tests or choosing a test command. It does not run tests or report results.'
 
       input_schema(properties: {})
 

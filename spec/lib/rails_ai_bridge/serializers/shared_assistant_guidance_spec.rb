@@ -156,7 +156,7 @@ RSpec.describe RailsAiBridge::Serializers::SharedAssistantGuidance do
       expect(md).to include('- **Conventions:** Follow the patterns listed in this document')
       expect(md).to include('- **Schema:** Take column names, types, and relationships from the schema')
       expect(md).not_to match(/\b(Always|Strictly|definitive|must)\b/)
-      expect(md).to include('Run `bundle exec rspec` and `bundle exec rubocop`')
+      expect(md).to include('Run `bundle exec rspec` after changes, and `bundle exec rubocop` if the project uses RuboCop')
       expect(md).to include('---')
       expect(md).to include('_This context file is auto-generated. Run `rails ai:bridge` to regenerate._')
     end

@@ -98,7 +98,7 @@ Core configuration files for this application:
 ## Commands
 - `bin/dev` — start dev server
 - `bundle exec rspec` — run tests
-- `bundle exec rubocop` — run linter
+- `bundle exec rubocop` — run linter, if the project uses it
 - `rails db:migrate` — run pending migrations
 
 ## Rules
@@ -106,7 +106,7 @@ Core configuration files for this application:
 - **Conventions:** Follow the patterns listed in this document; they were detected from this codebase.
 - **Schema:** Take column names, types, and relationships from the schema (`rails_get_schema`), which reads the database or the schema files; model code can omit columns.
 - **Match Architecture:** Align with the project's architectural style (hotwire, service_objects).
-- **Verify Correctness:** Run `bundle exec rspec` and `bundle exec rubocop` after changes to catch regressions and style issues.
+- **Verify Correctness:** Run `bundle exec rspec` after changes, and `bundle exec rubocop` if the project uses RuboCop, to catch regressions and style issues.
 
 ---
 _This context file is auto-generated. Run `rails ai:bridge` to regenerate._

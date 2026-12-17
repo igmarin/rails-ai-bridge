@@ -12,7 +12,9 @@ module RailsAiBridge
     class SearchCode < BaseTool
       tool_name 'rails_search_code'
       description 'Search the Rails codebase for a pattern using ripgrep (rg) or Ruby fallback. Returns
-      matching lines with file paths and line numbers. Useful for finding usages, implementations, and patterns.'
+      matching lines with file paths and line numbers. Useful for finding usages, implementations, and patterns.
+      Returns 30 matches by default and at most 100, so a full page may be incomplete. Searches only allowed
+      file types (by default rb, erb, js, ts, jsx, tsx, yml, yaml, json) plus any the app configures.'
 
       # Hard upper bound for +max_results+ regardless of client input.
       MAX_RESULTS_CAP = 100

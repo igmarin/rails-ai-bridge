@@ -209,8 +209,8 @@ module RailsAiBridge
           'or the schema files; model code can omit columns.'
         )
         lines << "- **Match Architecture:** Align with the project's architectural style (#{arch_summary})." if arch_summary
-        lines << "- **Verify Correctness:** Run #{ContextSummary.test_command_reference(context)} and `bundle exec rubocop` " \
-                 'after changes to catch regressions and style issues.'
+        lines << "- **Verify Correctness:** Run #{ContextSummary.test_command_reference(context)} after changes, " \
+                 'and `bundle exec rubocop` if the project uses RuboCop, to catch regressions and style issues.'
         lines << ''
         lines << '---'
         lines << RegenerationFooter.message_line(command: 'rails ai:bridge', variant: :context_file)
