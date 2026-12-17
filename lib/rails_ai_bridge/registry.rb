@@ -173,7 +173,7 @@ module RailsAiBridge
 
       RegistryManifest.from_file(path)
     rescue ArgumentError => error
-      Rails.logger&.error { "[rails-ai-bridge] Registry manifest load failed: #{error.message}" }
+      log_manifest_error(error)
       :malformed
     end
 
@@ -214,5 +214,11 @@ module RailsAiBridge
       nil
     end
     private_class_method :build_resolver_uncached
+
+    # @api private
+    def self.log_manifest_error(error)
+      Rails.logger&.error { "[rails-ai-bridge] Registry manifest load failed: #{error.message}" }
+    end
+    private_class_method :log_manifest_error
   end
 end

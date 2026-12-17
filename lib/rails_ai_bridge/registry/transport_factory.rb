@@ -24,21 +24,27 @@ module RailsAiBridge
       # @param headers [Hash]
       # @return [MCP::Client] configured MCP client
       def self.build(uri, addresses, headers)
+        MCP::Client.new(transport: build_http_transport(uri, addresses, headers))
+      end
+
+      def self.build_http_transport(uri, addresses, headers)
         providers = RailsAiBridge.configuration.context_providers
         timeout = providers.timeout_seconds.to_f
-        http = MCP::Client::HTTP.new(
+        MCP::Client::HTTP.new(
           url: uri,
           headers: headers,
           max_message_bytes: providers.max_response_bytes,
           max_reconnection_wait: timeout
         ) do |faraday|
-          options = faraday.options
-          options.timeout = timeout
-          options.open_timeout = timeout
-          faraday.adapter PinningHttpAdapter, addresses: addresses, original_host: uri.host
+          configure_faraday(faraday, { addresses: addresses, host: uri.host, timeout: timeout })
         end
-        MCP::Client.new(transport: http)
       end
+
+      def self.configure_faraday(faraday, options)
+        faraday.options.tap { |connection| connection.timeout = connection.open_timeout = options[:timeout] }
+        faraday.adapter PinningHttpAdapter, addresses: options[:addresses], original_host: options[:host]
+      end
+      private_class_method :build_http_transport, :configure_faraday
     end
   end
 end
