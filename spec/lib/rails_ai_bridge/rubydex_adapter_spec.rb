@@ -99,7 +99,7 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
     context 'when available' do
       let(:mock_graph) { double('Graph') }
       let(:success_result) do
-        RailsAiBridge::Service::Result.new(true, data: { graph: mock_graph, file_mtimes: {} })
+        RailsAiBridge::RubydexAdapter::IncrementalIndexer::Result.new(success: true, data: { graph: mock_graph, file_mtimes: {} })
       end
 
       before do
@@ -159,7 +159,7 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
     context 'when indexed and available' do
       let(:new_graph) { double('NewGraph') }
       let(:success_result) do
-        RailsAiBridge::Service::Result.new(true, data: { graph: new_graph, file_mtimes: {} })
+        RailsAiBridge::RubydexAdapter::IncrementalIndexer::Result.new(success: true, data: { graph: new_graph, file_mtimes: {} })
       end
       let(:test_mtime) { Time.zone.now.to_i }
 
@@ -182,7 +182,7 @@ RSpec.describe RailsAiBridge::RubydexAdapter do
       end
 
       it 'preserves existing graph when reindex returns a failure result' do
-        failure_result = RailsAiBridge::Service::Result.new(false, errors: ['transient error'])
+        failure_result = RailsAiBridge::RubydexAdapter::IncrementalIndexer::Result.new(success: false, errors: ['transient error'])
         allow(RailsAiBridge::RubydexAdapter::IncrementalIndexer).to receive(:call).and_return(failure_result)
 
         adapter.reindex!

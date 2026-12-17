@@ -269,13 +269,13 @@ module RailsAiBridge
       IndexPath.sanitize(@root, configured)
     end
 
-    # Applies a {Service::Result} from {IncrementalIndexer} to instance state.
+    # Applies an {IncrementalIndexer::Result} to instance state.
     #
     # For +:index!+, failure clears the graph. For +:reindex!+, failure
     # deliberately preserves the existing graph so in-flight queries keep
     # working after a transient error.
     #
-    # @param result [Service::Result]
+    # @param result [IncrementalIndexer::Result]
     # @param operation [Symbol] +:index!+ or +:reindex!+
     # @return [void]
     def handle_index_result(result, operation)

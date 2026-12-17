@@ -20,11 +20,37 @@ module RailsAiBridge
       # @return [String]
       MTIMES_FILENAME = 'mtimes.json'
 
+      # Result of an indexing operation: success flag, payload, and failures.
+      # Owns its shape so the 6.0 removal of the deprecated service framework
+      # cannot strand the indexer.
+      #
+      # @!attribute [r] success
+      #   @return [Boolean] whether the operation succeeded
+      # @!attribute [r] data
+      #   @return [Hash, nil] payload; +:graph+ and +:file_mtimes+ on success
+      # @!attribute [r] errors
+      #   @return [Array<String>] error messages, empty on success
+      Result = Data.define(:success, :data, :errors) do
+        def initialize(success:, data: nil, errors: [])
+          super
+        end
+
+        # @return [Boolean] true when the operation succeeded
+        def success?
+          success
+        end
+
+        # @return [Boolean] true when the operation failed
+        def failure?
+          !success
+        end
+      end
+
       # Entry point that creates an instance and dispatches the operation.
       #
       # @param operation [Symbol] +:build+ or +:reindex+
       # Keyword arguments are forwarded to {#call}.
-      # @return [Service::Result]
+      # @return [Result]
       def self.call(operation, **)
         new.call(operation, **)
       end
@@ -38,10 +64,9 @@ module RailsAiBridge
       # @option options [Float] :threshold fallback rebuild threshold (0.0–1.0), default +0.3+
       # @option options [Boolean] :persist whether to persist mtimes to disk, default +false+
       # @option options [String, nil] :index_path directory for the mtime JSON file, default +nil+
-      # @return [Service::Result] result with +graph+ and +file_mtimes+ in data
-      # @note {ServiceErrors::BaseError} is rescued internally and returned as a failure result with its message.
+      # @return [Result] result with +graph+ and +file_mtimes+ in data
       # @note Other +StandardError+ subclasses are rescued internally and returned as a failure result.
-      # :reek:DuplicateMethodCall -- each rescue builds its own failure message from error.message
+      # :reek:DuplicateMethodCall -- the rescue builds the failure message from error.message
       def call(operation, root:, graph: nil, file_mtimes: {}, **options)
         threshold = options.fetch(:threshold, 0.3)
         persist = options.fetch(:persist, false)
@@ -53,15 +78,13 @@ module RailsAiBridge
         when :reindex
           reindex(root, graph, file_mtimes, threshold, persist, index_path)
         else
-          raise ServiceErrors::ValidationError, "Unsupported operation: #{operation}"
+          Result.new(success: false, data: nil, errors: ["Unsupported operation: #{operation}"])
         end
-      rescue ServiceErrors::BaseError => error
-        Service::Result.new(false, errors: [error.message])
       rescue StandardError => error
         log_error(operation, error)
         logger = defined?(Rails) && Rails.respond_to?(:logger) ? Rails.logger : nil
         logger&.debug error.backtrace
-        Service::Result.new(false, errors: ["#{self.class} #{operation} failed: #{error.message}"])
+        Result.new(success: false, data: nil, errors: ["#{self.class} #{operation} failed: #{error.message}"])
       end
 
       private
@@ -73,12 +96,12 @@ module RailsAiBridge
       # @param _threshold [Float] unused (present for consistent arity with {#reindex})
       # @param persist [Boolean] whether to write mtimes to disk
       # @param index_path [String, nil] directory for the JSON mtime file
-      # @return [Service::Result] success result with +:graph+ and +:file_mtimes+
+      # @return [Result] success result with +:graph+ and +:file_mtimes+
       def build(root, _threshold, persist, index_path)
         graph = Indexer.build_index(root)
         file_mtimes = record_mtimes(root)
         persist_mtimes(file_mtimes, index_path) if persist && index_path
-        Service::Result.new(true, data: { graph: graph, file_mtimes: file_mtimes })
+        Result.new(success: true, data: { graph: graph, file_mtimes: file_mtimes })
       end
 
       # Detects changed files and patches the graph incrementally or rebuilds.
@@ -89,7 +112,7 @@ module RailsAiBridge
       # @param threshold [Float] change fraction above which a full rebuild is triggered
       # @param persist [Boolean] whether to load/save mtimes to disk
       # @param index_path [String, nil] directory for the JSON mtime file
-      # @return [Service::Result] success result with +:graph+ and +:file_mtimes+
+      # @return [Result] success result with +:graph+ and +:file_mtimes+
       def reindex(root, graph, file_mtimes, threshold, persist, index_path)
         file_mtimes = load_mtimes(index_path) if persist && index_path && file_mtimes.empty?
         rebuild = -> { build(root, threshold, persist, index_path) }
@@ -97,14 +120,14 @@ module RailsAiBridge
 
         files   = current_files(root)
         changes = changed_files(files, file_mtimes)
-        return Service::Result.new(true, data: { graph: graph, file_mtimes: file_mtimes }) if changes.empty?
+        return Result.new(success: true, data: { graph: graph, file_mtimes: file_mtimes }) if changes.empty?
 
         return rebuild.call if threshold_exceeded?(changes.size, files.size, threshold)
 
         apply_incremental_changes(graph, changes, files)
         updated_mtimes = update_mtimes(file_mtimes, files, changes)
         persist_mtimes(updated_mtimes, index_path) if persist && index_path
-        Service::Result.new(true, data: { graph: graph, file_mtimes: updated_mtimes })
+        Result.new(success: true, data: { graph: graph, file_mtimes: updated_mtimes })
       end
 
       # Iterates over changed paths, updating the graph in-place.
