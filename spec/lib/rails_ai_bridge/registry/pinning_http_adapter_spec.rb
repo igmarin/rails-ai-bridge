@@ -3,9 +3,8 @@
 require 'spec_helper'
 
 RSpec.describe RailsAiBridge::Registry::PinningHttpAdapter do
-  let(:adapter) { described_class.new(nil, addresses: addresses, original_host: original_host) }
+  let(:adapter) { described_class.new(nil, addresses: addresses) }
   let(:addresses) { ['192.0.2.1'] }
-  let(:original_host) { 'example.com' }
 
   describe '#net_http_connection' do
     def build_env(url)
@@ -39,7 +38,7 @@ RSpec.describe RailsAiBridge::Registry::PinningHttpAdapter do
     end
 
     it 'picks the first address when multiple addresses are approved' do
-      adapter = described_class.new(nil, addresses: %w[192.0.2.1 198.51.100.7], original_host: 'example.com')
+      adapter = described_class.new(nil, addresses: %w[192.0.2.1 198.51.100.7])
       http = adapter.net_http_connection(build_env('https://example.com/mcp'))
 
       expect(http.ipaddr).to eq('192.0.2.1')

@@ -16,17 +16,16 @@ module RailsAiBridge
     #
     # The default Faraday :net_http adapter resolves the URL hostname at connect
     # time, which allows a DNS rebinding attack to bypass the SSRF allowlist.
-    # This adapter closes that gap by connecting directly to a policy-validated
-    # address and setting Net::HTTP#hostname to the original host so certificate
-    # validation and SNI continue to work.
+    # This adapter closes that gap by setting Net::HTTP#ipaddr to a
+    # policy-validated address, which only changes where the socket connects.
+    # Net::HTTP#address stays the URL hostname, and Net::HTTP takes the default
+    # Host header, SNI and the certificate hostname check from it.
     class PinningHttpAdapter < Faraday::Adapter::NetHttp
       # @param app [#call] the next middleware/adapter in the Faraday stack
       # @param addresses [Array<String>] policy-approved IP addresses
-      # @param original_host [String] the original hostname from the canonical URI
       # @param opts [Hash] standard Faraday adapter options
-      def initialize(app = nil, addresses:, original_host:, **opts, &)
+      def initialize(app = nil, addresses:, **opts, &)
         @addresses = Array(addresses)
-        @original_host = original_host
         super(app, opts, &)
       end
 
