@@ -109,6 +109,8 @@ module Eval
         system_: SYSTEM,
         messages: [{ role: 'user', content: text }]
       )
+      # Without this a cut-off or refused reply looks like a wrong answer.
+      warn "stop_reason: #{message.stop_reason}" unless message.stop_reason.to_s == 'end_turn'
       # A refusal or empty reply is scored as a fail.
       message.content.select { |block| block.type == :text }.map(&:text).join("\n")
     end
