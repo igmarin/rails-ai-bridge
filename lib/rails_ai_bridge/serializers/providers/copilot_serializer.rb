@@ -101,8 +101,6 @@ module RailsAiBridge
         def append_compact_copilot_models_section(lines, models)
           return unless models.is_a?(Hash) && !models[:error] && models.any?
 
-          schema_tables = context.dig(:schema, :tables) || {}
-          migrations    = context[:migrations]
           limit = @config.copilot_compact_model_list_limit.to_i
 
           lines << "## Models (#{models.size} total)"
@@ -110,20 +108,11 @@ module RailsAiBridge
             lines << '- _No model names listed here — use `rails_get_model_details(detail:"summary")` for the full list._'
           else
             filtered_models = ContextSummary.models_by_relevance(models, context: context).to_a
-            filtered_models.first(limit).each do |name, data|
-              assocs     = (data[:associations] || []).first(3).map { |a| "#{a[:type]} :#{a[:name]}" }.join(', ')
-              table_name = data[:table_name]
-              line = "- **#{name}**"
-              line += " — #{assocs}" unless assocs.empty?
-
-              cols = ContextSummary.top_columns(schema_tables[table_name])
-              line += " [cols: #{cols.map { |c| "#{c[:name]}:#{c[:type]}" }.join(', ')}]" if cols.any?
-
-              line += ' [recently migrated]' if table_name && ContextSummary.recently_migrated?(table_name, migrations)
-              lines << line
-            end
-            remainder = [filtered_models.size - limit, 0].max
-            lines << "- _...#{remainder} more — use `rails_get_model_details(detail:\"summary\")`._" if remainder.positive?
+            lines.concat(Collaborators::ModelLineFormatter.key_model_lines(
+                           filtered_models, context,
+                           limit: limit, name_style: :bold, assoc_count: 3,
+                           remainder_line: '- _...%<count>s more — use `rails_get_model_details(detail:\"summary\")`._'
+                         ))
           end
           lines << ''
         end

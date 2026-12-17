@@ -128,28 +128,19 @@ module RailsAiBridge
             return
           end
 
-          schema_tables = context.dig(:schema, :tables) || {}
-          migrations    = context[:migrations]
+          context.dig(:schema, :tables) || {}
+          context[:migrations]
           limit = @config.codex_compact_model_list_limit.to_i
 
           if limit <= 0
             lines << '- _Use `rails_get_model_details(detail:"summary")` for names — not listed here to save context._'
           else
             filtered_models = ContextSummary.models_by_relevance(models, context: context).to_a
-            filtered_models.first(limit).each do |name, data|
-              assocs     = (data[:associations] || []).first(2).map { |a| "#{a[:type]} :#{a[:name]}" }.join(', ')
-              table_name = data[:table_name]
-              line = "- #{name}"
-              line += " — #{assocs}" unless assocs.empty?
-
-              cols = ContextSummary.top_columns(schema_tables[table_name])
-              line += " [cols: #{cols.map { |c| "#{c[:name]}:#{c[:type]}" }.join(', ')}]" if cols.any?
-
-              line += ' [recently migrated]' if table_name && ContextSummary.recently_migrated?(table_name, migrations)
-              lines << line
-            end
-            remainder = filtered_models.size - limit
-            lines << "- ...#{remainder} more — `rails_get_model_details(detail:\"summary\")`." if remainder.positive?
+            lines.concat(Collaborators::ModelLineFormatter.key_model_lines(
+                           filtered_models, context,
+                           limit: limit, name_style: :plain, assoc_count: 2,
+                           remainder_line: '- ...%<count>s more — `rails_get_model_details(detail:\"summary\")`.'
+                         ))
           end
           lines << ''
         end

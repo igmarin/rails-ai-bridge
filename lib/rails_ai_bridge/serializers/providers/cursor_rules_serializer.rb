@@ -214,10 +214,8 @@ module RailsAiBridge
             line = "- #{name} (#{assocs} associations, table: #{table_name || '?'})"
             line += " [enums: #{enum_names.join(', ')}]" if enum_names.any?
 
-            cols = ContextSummary.top_columns(schema_tables[table_name])
-            line += " [cols: #{cols.map { |c| "#{c[:name]}:#{c[:type]}" }.join(', ')}]" if cols.any?
-
-            line += ' [recently migrated]' if table_name && ContextSummary.recently_migrated?(table_name, migrations)
+            line += Collaborators::ModelLineFormatter.columns_section(data, schema_tables)
+            line += Collaborators::ModelLineFormatter.migration_section(data, migrations)
 
             lines << line
           end

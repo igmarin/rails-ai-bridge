@@ -49,23 +49,13 @@ module RailsAiBridge
           # Key models — complexity-sorted, with column hints and migration flags
           models = context[:models]
           if models.is_a?(Hash) && !models[:error] && models.any?
-            schema_tables = context.dig(:schema, :tables) || {}
-            migrations    = context[:migrations]
-
             lines << '## Key Models'
             sorted = models.sort_by { |_name, data| -ContextSummary.model_complexity_score(data) }
-            sorted.first(20).each do |name, data|
-              table_name = data[:table_name]
-              line = "- #{name}"
-
-              cols = ContextSummary.top_columns(schema_tables[table_name])
-              line += " [cols: #{cols.map { |c| "#{c[:name]}:#{c[:type]}" }.join(', ')}]" if cols.any?
-
-              line += ' [recently migrated]' if table_name && ContextSummary.recently_migrated?(table_name, migrations)
-
-              lines << line
-            end
-            lines << "- ...#{models.size - 20} more" if models.size > 20
+            lines.concat(Collaborators::ModelLineFormatter.key_model_lines(
+                           sorted, context,
+                           limit: 20, name_style: :plain, assoc_count: 0,
+                           remainder_line: '- ...%<count>s more'
+                         ))
             lines << ''
           end
 

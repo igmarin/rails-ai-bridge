@@ -370,4 +370,56 @@ RSpec.describe RailsAiBridge::Serializers::Providers::Collaborators::ModelLineFo
       end
     end
   end
+
+  describe '.key_model_lines' do
+    let(:schema_context) do
+      { schema: { tables: { 'users' => { columns: [{ name: 'email', type: 'string' }] } } }, migrations: {} }
+    end
+
+    let(:models) do
+      [
+        ['User', { table_name: 'users' }],
+        ['Post', { table_name: 'posts', associations: [{ type: 'has_many', name: 'comments' }, { type: 'has_many', name: 'likes' }] }]
+      ]
+    end
+
+    it 'renders plain names, top columns, and the remainder line' do
+      allow(RailsAiBridge::Serializers::ContextSummary).to receive(:recently_migrated?).with('users', {}).and_return(false)
+
+      lines = described_class.key_model_lines(
+        models, schema_context, limit: 1, name_style: :plain, assoc_count: 1,
+                                remainder_line: '- ...%<count>s more'
+      )
+
+      expect(lines).to eq(['- User [cols: email:string]', '- ...1 more'])
+    end
+
+    it 'renders bold names and truncates the association list to assoc_count' do
+      lines = described_class.key_model_lines(
+        models, schema_context, limit: 10, name_style: :bold, assoc_count: 1,
+                                remainder_line: '- ...%<count>s more'
+      )
+
+      expect(lines).to eq(['- **User** [cols: email:string]', '- **Post** — has_many :comments'])
+    end
+
+    it 'omits the association suffix and the remainder line when disabled' do
+      lines = described_class.key_model_lines(
+        models, schema_context, limit: 10, name_style: :plain, assoc_count: 0, remainder_line: nil
+      )
+
+      expect(lines).to eq(['- User [cols: email:string]', '- Post'])
+    end
+
+    it 'marks recently migrated models when the context flags them' do
+      allow(RailsAiBridge::Serializers::ContextSummary).to receive(:recently_migrated?).with('users', {}).and_return(true)
+
+      lines = described_class.key_model_lines(
+        models, schema_context, limit: 1, name_style: :plain, assoc_count: 0,
+                                remainder_line: '- ...%<count>s more'
+      )
+
+      expect(lines).to eq(['- User [cols: email:string] [recently migrated]', '- ...1 more'])
+    end
+  end
 end
