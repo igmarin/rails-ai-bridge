@@ -1,6 +1,6 @@
 # rails-ai-bridge — Roadmap
 
-Last updated: 2026-12-09
+Last updated: 2026-12-17
 
 ## Vision
 
@@ -74,6 +74,17 @@ Epic [#259](https://github.com/igmarin/rails-ai-bridge/issues/259) — Growth & 
 | #370 | Eager-load failures reported in `context[:warnings]`; linear rubydex enrichment | Done |
 | #372 | Ruby ≥ 3.3, `mcp` ≥ 1.12 | Done |
 | #340, #379 | [Assistant compatibility page](assistant-compatibility.md), UPGRADING 5.6 | Done |
+
+## 5.7.0 (released 2026-12-17): internal refactors — shared registry, serializer, and introspection helpers
+
+| # | Item | Status |
+|---|------|--------|
+| #426 | One `Registry.load_manifest` across five loading sites | Done |
+| #427 | Shared `ServerContextInvoker` mixin for the MCP tool wrappers | Done |
+| #428 | One `Registry::TransportFactory.build` for address-pinned MCP transports | Done |
+| #429 | One Key-models builder across the four context formats | Done |
+| #430 | `RubydexAdapter::IncrementalIndexer` returns its own result | Done |
+| #434 | Shared per-path file-cap warnings behind `Config::Introspection` | Done |
 
 ## Backlog (unscheduled)
 

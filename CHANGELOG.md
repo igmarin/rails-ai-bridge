@@ -5,7 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.7.0] - 2026-12-17
+
+### Changed
+
+- Internal: registry manifest loading is consolidated into `Registry.load_manifest`, used by the five loading sites with one shared error contract and one place logging parse failures; behavior unchanged (#426).
+- Internal: the MCP tool wrappers share one `ServerContextInvoker` mixin for provider and tool context setup and error wrapping; tool output is unchanged (#427).
+- Internal: outbound registry providers build their MCP transport through one `Registry::TransportFactory.build`, consolidating the address-pinned Faraday adapter wiring; the loopback spec now exercises it end-to-end (#428).
+- Internal: the "Key models" list in the context serializers is built by one `KeyModelLinesBuilder` collaborator across all four formats; generated output is unchanged (#429).
+- Internal: `RubydexAdapter::IncrementalIndexer` returns its own result object; the adapter's public API is unchanged (#430).
+- Internal: the per-path file-cap and truncation warnings across introspectors share one helper behind `Config::Introspection::DEFAULT_MAX_FILES_PER_PATH`; warnings are unchanged (#434).
 
 ### Maintenance
 
