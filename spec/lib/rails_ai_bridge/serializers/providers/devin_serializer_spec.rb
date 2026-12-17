@@ -78,8 +78,8 @@ RSpec.describe RailsAiBridge::Serializers::Providers::DevinSerializer do
     lines = described_class.new(context).call.lines(chomp: true)
     expect(lines.grep(/\A- Model\d+\z/).size).to eq(20)
     expect(lines).to include('- ...3 more')
-    # The last line survives, so the character cap did not cut this output.
-    expect(lines.last).to eq('- Verify Correctness with `rubocop` and tests')
+    # The suffix appears only when the character cap cuts the output.
+    expect(lines).not_to include('# Use MCP tools for full details.')
   end
 
   # A2 — dynamic test command
