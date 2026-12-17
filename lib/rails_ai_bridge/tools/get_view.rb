@@ -7,7 +7,8 @@ module RailsAiBridge
     class GetView < BaseTool
       tool_name 'rails_get_view'
       description 'Get view-layer information including layouts, templates, partials, helpers, and components. ' \
-                  'Optionally inspect a specific view file or filter by controller/partial.'
+                  'Optionally inspect a specific view file or filter by controller/partial. ' \
+                  'Needs the :views introspector, which the default :standard preset leaves out.'
 
       input_schema(
         properties: {
