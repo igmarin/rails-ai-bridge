@@ -221,48 +221,6 @@ module RailsAiBridge
               ' [recently migrated]'
             end
 
-            # Builds the compact Key-models body shared by the Codex, Copilot, and
-            # Devin serializers. Each line renders the model name, its leading
-            # associations, the top columns, and the recently migrated flag; the
-            # remainder line is emitted once when the list is truncated.
-            #
-            # @param models [Array<Array(String, Hash)>] model +[name, data]+ pairs,
-            #   already sorted by the caller
-            # @param context [Hash] Introspection context with +:schema+ and +:migrations+
-            # @param limit [Integer] maximum number of models to list
-            # @param name_style [Symbol] +:plain+ for +"- Name"+ or +:bold+ for +"- **Name**"+
-            # @param assoc_count [Integer] leading associations to render per model (0 for none)
-            # @param remainder_line [String, nil] format string receiving +%<count>s+, emitted
-            #   when models remain past the limit; nil suppresses the line
-            # @return [Array<String>] compacted model lines plus the remainder line
-            def key_model_lines(models, context, limit:, name_style:, assoc_count:, remainder_line:)
-              schema_tables = context.dig(:schema, :tables) || {}
-              migrations = context[:migrations]
-              lines = models.first(limit).map do |name, data|
-                key_model_line(name, data, schema_tables, migrations, name_style, assoc_count)
-              end
-              remainder = models.size - limit
-              lines << format(remainder_line, count: remainder) if remainder_line && remainder.positive?
-              lines
-            end
-
-            # Formats one compact Key-models line.
-            # @param name [String] model name
-            # @param data [Hash] single model introspection
-            # @param schema_tables [Hash] schema tables keyed by table name
-            # @param migrations [Hash, nil] migration summary data
-            # @param name_style [Symbol] +:plain+ or +:bold+
-            # @param assoc_count [Integer] leading associations to render
-            # @return [String] compacted model line
-            def key_model_line(name, data, schema_tables, migrations, name_style, assoc_count)
-              assocs = (data[:associations] || []).first(assoc_count).map { |assoc| "#{assoc[:type]} :#{assoc[:name]}" }.join(', ')
-              line = name_style == :bold ? "- **#{name}**" : "- #{name}"
-              line += " — #{assocs}" unless assocs.empty?
-
-              line + columns_section(data, schema_tables) + migration_section(data, migrations)
-            end
-            private :key_model_line
-
             # Formats a single association using Ruby 3.2 pattern matching (class method)
             # @param association [Hash] Association definition
             # @return [String] Formatted association string

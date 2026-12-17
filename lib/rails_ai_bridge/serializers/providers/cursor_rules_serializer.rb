@@ -202,25 +202,12 @@ module RailsAiBridge
             ''
           ]
 
-          schema_tables = context.dig(:schema, :tables) || {}
-          migrations    = context[:migrations]
-
           sorted = ContextSummary.models_by_relevance(models, context: context)
-          sorted.first(30).each do |name, data|
-            assocs     = (data[:associations] || []).size
-            table_name = data[:table_name]
-            enum_names = (data[:enums] || {}).keys
-
-            line = "- #{name} (#{assocs} associations, table: #{table_name || '?'})"
-            line += " [enums: #{enum_names.join(', ')}]" if enum_names.any?
-
-            line += Collaborators::ModelLineFormatter.columns_section(data, schema_tables)
-            line += Collaborators::ModelLineFormatter.migration_section(data, migrations)
-
-            lines << line
-          end
-
-          lines << "- ...#{models.size - 30} more" if models.size > 30
+          lines.concat(Collaborators::KeyModelLinesBuilder.call(
+                         sorted, context,
+                         limit: 30, name_style: :cursor, assoc_count: 0,
+                         remainder_line: '- ...%<count>s more', total_count: models.size
+                       ))
           lines << ''
           lines << 'Use `rails_get_model_details` MCP tool with model:"Name" for full detail.'
 

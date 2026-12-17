@@ -108,7 +108,7 @@ module RailsAiBridge
             lines << '- _No model names listed here — use `rails_get_model_details(detail:"summary")` for the full list._'
           else
             filtered_models = ContextSummary.models_by_relevance(models, context: context).to_a
-            lines.concat(Collaborators::ModelLineFormatter.key_model_lines(
+            lines.concat(Collaborators::KeyModelLinesBuilder.call(
                            filtered_models, context,
                            limit: limit, name_style: :bold, assoc_count: 3,
                            remainder_line: '- _...%<count>s more — use `rails_get_model_details(detail:\"summary\")`._'

@@ -136,7 +136,7 @@ module RailsAiBridge
             lines << '- _Use `rails_get_model_details(detail:"summary")` for names — not listed here to save context._'
           else
             filtered_models = ContextSummary.models_by_relevance(models, context: context).to_a
-            lines.concat(Collaborators::ModelLineFormatter.key_model_lines(
+            lines.concat(Collaborators::KeyModelLinesBuilder.call(
                            filtered_models, context,
                            limit: limit, name_style: :plain, assoc_count: 2,
                            remainder_line: '- ...%<count>s more — `rails_get_model_details(detail:\"summary\")`.'

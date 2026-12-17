@@ -51,7 +51,7 @@ module RailsAiBridge
           if models.is_a?(Hash) && !models[:error] && models.any?
             lines << '## Key Models'
             sorted = models.sort_by { |_name, data| -ContextSummary.model_complexity_score(data) }
-            lines.concat(Collaborators::ModelLineFormatter.key_model_lines(
+            lines.concat(Collaborators::KeyModelLinesBuilder.call(
                            sorted, context,
                            limit: 20, name_style: :plain, assoc_count: 0,
                            remainder_line: '- ...%<count>s more'

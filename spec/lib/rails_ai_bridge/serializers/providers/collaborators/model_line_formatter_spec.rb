@@ -371,7 +371,9 @@ RSpec.describe RailsAiBridge::Serializers::Providers::Collaborators::ModelLineFo
     end
   end
 
-  describe '.key_model_lines' do
+  describe 'KeyModelLinesBuilder.call' do
+    let(:builder) { RailsAiBridge::Serializers::Providers::Collaborators::KeyModelLinesBuilder }
+
     let(:schema_context) do
       { schema: { tables: { 'users' => { columns: [{ name: 'email', type: 'string' }] } } }, migrations: {} }
     end
@@ -386,7 +388,7 @@ RSpec.describe RailsAiBridge::Serializers::Providers::Collaborators::ModelLineFo
     it 'renders plain names, top columns, and the remainder line' do
       allow(RailsAiBridge::Serializers::ContextSummary).to receive(:recently_migrated?).with('users', {}).and_return(false)
 
-      lines = described_class.key_model_lines(
+      lines = builder.call(
         models, schema_context, limit: 1, name_style: :plain, assoc_count: 1,
                                 remainder_line: '- ...%<count>s more'
       )
@@ -395,7 +397,7 @@ RSpec.describe RailsAiBridge::Serializers::Providers::Collaborators::ModelLineFo
     end
 
     it 'renders bold names and truncates the association list to assoc_count' do
-      lines = described_class.key_model_lines(
+      lines = builder.call(
         models, schema_context, limit: 10, name_style: :bold, assoc_count: 1,
                                 remainder_line: '- ...%<count>s more'
       )
@@ -404,7 +406,7 @@ RSpec.describe RailsAiBridge::Serializers::Providers::Collaborators::ModelLineFo
     end
 
     it 'omits the association suffix and the remainder line when disabled' do
-      lines = described_class.key_model_lines(
+      lines = builder.call(
         models, schema_context, limit: 10, name_style: :plain, assoc_count: 0, remainder_line: nil
       )
 
@@ -414,12 +416,40 @@ RSpec.describe RailsAiBridge::Serializers::Providers::Collaborators::ModelLineFo
     it 'marks recently migrated models when the context flags them' do
       allow(RailsAiBridge::Serializers::ContextSummary).to receive(:recently_migrated?).with('users', {}).and_return(true)
 
-      lines = described_class.key_model_lines(
+      lines = builder.call(
         models, schema_context, limit: 1, name_style: :plain, assoc_count: 0,
                                 remainder_line: '- ...%<count>s more'
       )
 
       expect(lines).to eq(['- User [cols: email:string] [recently migrated]', '- ...1 more'])
+    end
+
+    it 'preserves Cursor rules metadata in the shared row' do
+      allow(RailsAiBridge::Serializers::ContextSummary).to receive(:recently_migrated?).with('users', {}).and_return(true)
+      cursor_models = [
+        ['User', { table_name: 'users', associations: [{ type: 'has_many', name: 'posts' }], enums: { status: %w[active] } }]
+      ]
+
+      lines = builder.call(
+        cursor_models, schema_context, limit: 1, name_style: :cursor, assoc_count: 0, remainder_line: nil
+      )
+
+      expect(lines).to eq([
+                            '- User (1 associations, table: users) [enums: status] [cols: email:string] [recently migrated]'
+                          ])
+    end
+
+    it 'uses the supplied total count for the remainder line' do
+      lines = builder.call(
+        models.first(1), schema_context,
+        limit: 1,
+        name_style: :plain,
+        assoc_count: 0,
+        remainder_line: '- ...%<count>s more',
+        total_count: 2
+      )
+
+      expect(lines).to eq(['- User [cols: email:string]', '- ...1 more'])
     end
   end
 end
