@@ -44,7 +44,9 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
     MCP::Server.new(name: 'loopback', version: '1.0.0', tools: [EchoTool])
   end
 
-  let(:transport_app) { MCP::Server::Transports::StreamableHTTPTransport.new(mcp_server) }
+  let(:transport_app) do
+    MCP::Server::Transports::StreamableHTTPTransport.new(mcp_server, allowed_hosts: ['mcp.example.test'])
+  end
 
   let(:policy) do
     RailsAiBridge::Registry::EndpointPolicy.new(
@@ -60,7 +62,7 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
   let(:provider) do
     RailsAiBridge::Registry::ContextProviderDefinition.new(
       type: 'mcp',
-      endpoint: "http://127.0.0.1:#{port}/mcp",
+      endpoint: "http://mcp.example.test:#{port}/mcp",
       optional: false,
       tools: [
         RailsAiBridge::Registry::ContextToolSpec.new(name: 'echo_test', field: nil, arguments: nil)
@@ -72,11 +74,20 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
     described_class.new(
       provider: provider,
       policy: policy,
-      transport_factory: method(:build_client),
+      transport_factory: RailsAiBridge::Registry::TransportFactory.method(:build),
       auth_resolver: nil,
       timeout_seconds: 5,
       cleanup_deadline_seconds: 2.0
     )
+  end
+
+  around do |example|
+    providers = RailsAiBridge.configuration.context_providers
+    original_timeout = providers.timeout_seconds
+    providers.timeout_seconds = 5
+    example.run
+  ensure
+    providers.timeout_seconds = original_timeout
   end
 
   around do |example|
@@ -99,31 +110,11 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
     server_thread&.join(2)
   end
 
-  # @param uri [URI]
-  # @param addresses [Array<String>]
-  # @param headers [Hash]
-  # @return [MCP::Client]
-  def build_client(uri, addresses, headers)
-    http = MCP::Client::HTTP.new(
-      url: uri,
-      headers: headers,
-      max_reconnection_wait: 5.0
-    ) do |faraday|
-      faraday.options.timeout = 5.0
-      faraday.options.open_timeout = 5.0
-      faraday.adapter RailsAiBridge::Registry::PinningHttpAdapter,
-                      addresses: addresses,
-                      original_host: uri.host
-    end
-
-    MCP::Client.new(transport: http)
-  end
-
   describe '#probe' do
     it 'succeeds against a real loopback MCP server' do
       result = client.probe
 
-      expect(result.status).to eq(:success)
+      expect(result.status).to eq(:success), result.error&.message
       expect(result.error).to be_nil
     end
   end
@@ -132,7 +123,7 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
     it 'calls a real read-only tool and unwraps the JSON-RPC result content' do
       result = client.call_tool('echo_test', arguments: { 'message' => 'hello' })
 
-      expect(result.status).to eq(:success)
+      expect(result.status).to eq(:success), result.error&.message
       expect(result.content).to eq([{ 'type' => 'text', 'text' => 'ok: hello' }])
     end
   end
