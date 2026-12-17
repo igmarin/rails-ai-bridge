@@ -24,7 +24,9 @@ module RailsAiBridge
     # directly rather than this resolver. +app.paths+ cannot relocate those
     # directories, so resolving them through it adds nothing. Readers that can
     # return large lists still apply +max_files_per_path+ themselves (see
-    # TestIntrospector).
+    # TestIntrospector) and must log dropped matches through
+    # {PathResolver.warn_truncated} so the cap-and-warn behavior stays identical
+    # everywhere.
     #
     # The three private helper classes — SafeRelativePath, SafeJoin, and
     # ConfiguredPathsError — are kept nested and private_constant so they
@@ -36,6 +38,23 @@ module RailsAiBridge
     # split: a utility with many callers and a single responsibility is
     # healthy, not smelly.
     class PathResolver
+      # Logs, once through {SafeLogger}, that a capped file read kept only the
+      # first +cap+ of +count+ matches. Shared by {#glob_for} and the fixed-location
+      # readers that cap their own lists (TestIntrospector). Only the call-site
+      # label and the relative glob are logged, never absolute paths, so the
+      # app root stays out of logs.
+      #
+      # @param source [String] logical call-site name, e.g. 'PathResolver#glob_for'
+      # @param glob [String] quoted logical label and relative pattern, e.g. +"app/views" "**/*"+
+      # @param count [Integer] total matches before truncation
+      # @param cap [Integer] max_files_per_path in effect
+      # @return [nil]
+      def self.warn_truncated(source, glob, count, cap)
+        SafeLogger.warn(
+          "[rails-ai-bridge] #{source} #{glob}: " \
+          "#{count} matches, kept the first #{cap} (max_files_per_path)"
+        )
+      end
       # Conventional root-relative directory for each Rails logical path. Shared with
       # {RailsAiBridge::StaticApp::CONVENTIONAL_PATHS}; logical paths not listed resolve to themselves.
       CONVENTIONAL_PATHS = {
@@ -182,7 +201,8 @@ module RailsAiBridge
       # Finds files under every directory for a logical Rails path.
       #
       # Results are sorted then truncated to
-      # {Config::Introspection#max_files_per_path} (default +2000+).
+      # {Config::Introspection#max_files_per_path} (default
+      # {Config::Introspection::DEFAULT_MAX_FILES_PER_PATH}).
       #
       # @param logical_path [String] Rails path key, such as +"app/models"+
       # @param extension [String] file extension without a leading dot
@@ -197,7 +217,8 @@ module RailsAiBridge
       # segments are rejected before +Dir.glob+ runs. Existing matches are kept
       # only when +File.realpath+ stays inside the resolved directory or app root.
       # Matches are then de-duplicated (configured roots may overlap), sorted and truncated to
-      # {Config::Introspection#max_files_per_path} (default +2000+).
+      # {Config::Introspection#max_files_per_path} (default
+      # {Config::Introspection::DEFAULT_MAX_FILES_PER_PATH}).
       # The cap applies per call, not per logical path: separate calls under the
       # same logical path can each return up to the cap. When matches are
       # dropped, one warning is logged through {RailsAiBridge::SafeLogger}.
@@ -261,7 +282,7 @@ module RailsAiBridge
 
       def max_files_per_path
         configured = RailsAiBridge.configuration&.max_files_per_path
-        configured.nil? ? 2000 : Integer(configured)
+        configured.nil? ? Config::Introspection::DEFAULT_MAX_FILES_PER_PATH : Integer(configured)
       end
 
       # Logs that {#glob_for} dropped matches past the cap. Only the logical
@@ -274,10 +295,7 @@ module RailsAiBridge
       # @param cap [Integer] max_files_per_path in effect
       # @return [nil]
       def warn_truncated(glob, count, cap)
-        SafeLogger.warn(
-          "[rails-ai-bridge] PathResolver#glob_for #{glob}: " \
-          "#{count} matches, kept the first #{cap} (max_files_per_path)"
-        )
+        self.class.warn_truncated('PathResolver#glob_for', glob, count, cap)
       end
 
       # Accepts an existing candidate only when its realpath stays inside the

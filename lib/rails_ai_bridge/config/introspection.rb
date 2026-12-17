@@ -4,6 +4,13 @@ module RailsAiBridge
   module Config
     # Holds introspector selection, exclusion rules, and caching settings.
     class Introspection
+      # Default for {#max_files_per_path}: the maximum paths {Introspectors::PathResolver}
+      # and {Introspectors::TestIntrospector} return from one logical read before
+      # they warn and truncate.
+      #
+      # @return [Integer]
+      DEFAULT_MAX_FILES_PER_PATH = 2000
+
       # @return [Array<Symbol>] active introspector keys
       attr_reader :introspectors
 
@@ -37,7 +44,8 @@ module RailsAiBridge
       attr_accessor :cache_ttl
 
       # @return [Integer] maximum paths returned by {Introspectors::PathResolver#glob_for} and
-      #   {Introspectors::PathResolver#files_for} (sorted, then taken). Default is +2000+.
+      #   {Introspectors::PathResolver#files_for} (sorted, then taken).
+      #   Defaults to {DEFAULT_MAX_FILES_PER_PATH}.
       attr_accessor :max_files_per_path
 
       # @return [Boolean] include credential key names in config introspection output
@@ -87,7 +95,7 @@ module RailsAiBridge
       # | +excluded_tables+                  | +[]+                                                 |
       # | +disabled_introspection_categories+| +[]+                                                 |
       # | +cache_ttl+                        | +30+ (seconds)                                       |
-      # | +max_files_per_path+               | +2000+                                               |
+      # | +max_files_per_path+               | +DEFAULT_MAX_FILES_PER_PATH+                       |
       # | +expose_credentials_key_names+     | +false+                                              |
       # | +additional_introspectors+         | +{}+                                                 |
       # | +search_code_allowed_file_types+   | +[]+                                                 |
@@ -113,7 +121,7 @@ module RailsAiBridge
         @excluded_tables                   = []
         @disabled_introspection_categories = []
         @cache_ttl                         = 30
-        @max_files_per_path                = 2000
+        @max_files_per_path                = DEFAULT_MAX_FILES_PER_PATH
         @expose_credentials_key_names      = false
         @additional_introspectors          = {}
         @search_code_allowed_file_types    = []

@@ -33,8 +33,12 @@ RSpec.describe RailsAiBridge::Config::Introspection do
     expect(introspection.cache_ttl).to eq(30)
   end
 
-  it 'defaults max_files_per_path to 2000' do
-    expect(introspection.max_files_per_path).to eq(2000)
+  it 'defines the shared max_files_per_path default as 2000' do
+    expect(described_class::DEFAULT_MAX_FILES_PER_PATH).to eq(2000)
+  end
+
+  it 'defaults max_files_per_path to the shared default' do
+    expect(introspection.max_files_per_path).to eq(described_class::DEFAULT_MAX_FILES_PER_PATH)
   end
 
   it 'defaults expose_credentials_key_names to false' do

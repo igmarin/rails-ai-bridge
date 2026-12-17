@@ -103,18 +103,22 @@ module RailsAiBridge
           File.join(root, 'test/helpers')
         ]
 
-        dirs.filter_map do |dir|
+        matches = dirs.filter_map do |dir|
           next unless Dir.exist?(dir)
 
           Dir.glob(File.join(dir, '**/*.rb')).map { |f| f.sub("#{root}/", '') }
-        end.flatten.sort.take(max_files_per_path)
+        end.flatten.sort
+        cap = max_files_per_path
+        PathResolver.warn_truncated('TestIntrospector#detect_test_helpers', '"spec/support + test/helpers" "**/*.rb"', matches.size, cap) if matches.size > cap
+        matches.take(cap)
       end
 
-      # Same cap and default as PathResolver#max_files_per_path. Only the
-      # file list is capped; the +count+ values elsewhere stay exact.
+      # Same cap as PathResolver#max_files_per_path; the shared default lives in
+      # {Config::Introspection::DEFAULT_MAX_FILES_PER_PATH}. Only the file list
+      # is capped; the +count+ values elsewhere stay exact.
       def max_files_per_path
         configured = RailsAiBridge.configuration&.max_files_per_path
-        configured.nil? ? 2000 : Integer(configured)
+        configured.nil? ? Config::Introspection::DEFAULT_MAX_FILES_PER_PATH : Integer(configured)
       end
 
       def detect_vcr

@@ -32,6 +32,27 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
     expect(resolver.directories_for('app/models')).to eq([models_dir.to_s])
   end
 
+  context 'when matches exceed the cap' do
+    before do
+      allow(RailsAiBridge).to receive(:configuration)
+        .and_return(instance_double(RailsAiBridge::Configuration, max_files_per_path: 1))
+      File.write(models_dir.join('other.rb'), 'class Other; end')
+    end
+
+    it 'keeps the first cap matches and warns once without absolute paths' do
+      warnings = []
+      allow(RailsAiBridge::SafeLogger).to receive(:warn) { |message| warnings << message }
+
+      files = resolver.files_for('app/models', extension: 'rb')
+
+      expect(files).to eq([models_dir.join('billing/account.rb').to_s])
+      expect(warnings.size).to eq(1)
+      expect(warnings.first).to include('PathResolver#glob_for')
+      expect(warnings.first).to include('2 matches, kept the first 1 (max_files_per_path)')
+      expect(warnings.first).not_to include(fixture[:root_path])
+    end
+  end
+
   context 'with overlapping configured roots' do
     let(:app) do
       double('Rails::Application', root: fixture[:root],
@@ -166,7 +187,9 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
                             models_dir.join('billing/account.rb').to_s,
                             models_dir.join('mid.rb').to_s
                           ])
-      expect(Rails.logger).to have_received(:warn).once.with(%r{"app/models" "\*\*/\*\.rb": 4 matches.*first 3})
+      expect(Rails.logger).to have_received(:warn).once.with(
+        '[rails-ai-bridge] PathResolver#glob_for "app/models" "**/*.rb": 4 matches, kept the first 3 (max_files_per_path)'
+      )
     end
 
     it 'does not warn when glob_for matches exactly the cap' do
@@ -344,17 +367,17 @@ RSpec.describe RailsAiBridge::Introspectors::PathResolver do
       RailsAiBridge.configuration.max_files_per_path = original
     end
 
-    it 'falls back to the default of 2000' do
-      expect(resolver.send(:max_files_per_path)).to eq(2000)
+    it 'falls back to the shared default' do
+      expect(resolver.send(:max_files_per_path)).to eq(RailsAiBridge::Config::Introspection::DEFAULT_MAX_FILES_PER_PATH)
       expect(resolver.files_for('app/models', extension: 'rb').size).to eq(1)
     end
   end
 
   context 'when RailsAiBridge.configuration is nil' do
-    it 'falls back to the default of 2000' do
+    it 'falls back to the shared default' do
       allow(RailsAiBridge).to receive(:configuration).and_return(nil)
 
-      expect(resolver.send(:max_files_per_path)).to eq(2000)
+      expect(resolver.send(:max_files_per_path)).to eq(RailsAiBridge::Config::Introspection::DEFAULT_MAX_FILES_PER_PATH)
       expect(resolver.files_for('app/models', extension: 'rb').size).to eq(1)
     end
   end

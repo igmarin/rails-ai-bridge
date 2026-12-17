@@ -260,6 +260,15 @@ RSpec.describe RailsAiBridge::Introspectors::TestIntrospector do
       it 'detects test helpers from spec/support' do
         expect(result[:test_helpers]).to include('spec/support/auth_helper.rb')
       end
+
+      it 'stays silent when the helper list fits under the cap' do
+        warnings = []
+        allow(RailsAiBridge::SafeLogger).to receive(:warn) { |message| warnings << message }
+
+        result
+
+        expect(warnings.select { |m| m.include?('TestIntrospector#detect_test_helpers') }).to be_empty
+      end
     end
 
     context 'when max_files_per_path caps the test helper list' do
@@ -298,6 +307,21 @@ RSpec.describe RailsAiBridge::Introspectors::TestIntrospector do
 
       it 'keeps counts exact above the cap' do
         expect(result[:system_tests][:count]).to eq(3)
+      end
+
+      it 'warns once with the match counts and no app-root path when capped' do
+        warnings = []
+        allow(RailsAiBridge::SafeLogger).to receive(:warn) { |message| warnings << message }
+
+        result
+
+        helper_warnings = warnings.select { |m| m.include?('TestIntrospector#detect_test_helpers') }
+        expect(helper_warnings.size).to eq(1)
+        expect(helper_warnings.first).to eq(
+          '[rails-ai-bridge] TestIntrospector#detect_test_helpers "spec/support + test/helpers" "**/*.rb": ' \
+          '3 matches, kept the first 2 (max_files_per_path)'
+        )
+        expect(helper_warnings.first).not_to include(Rails.root.to_s)
       end
     end
 
