@@ -5,13 +5,6 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Fixed
-
-- Generated guidance no longer says `rails_get_schema` reflects the database; it can also read the schema files.
-- `rails_get_config`, `rails_get_stimulus` and `rails_get_view` descriptions say which introspector they need, since the default `:standard` preset leaves it out.
-
 ## [5.7.0] - 2026-12-17
 
 ### Changed
@@ -22,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Internal: the "Key models" list in the context serializers is built by one `KeyModelLinesBuilder` collaborator across all four formats; generated output is unchanged (#429).
 - Internal: `RubydexAdapter::IncrementalIndexer` returns its own result object; the adapter's public API is unchanged (#430).
 - `TestIntrospector` now logs one warning when `max_files_per_path` truncates its test helper list, as `PathResolver` already did. Both share one warning helper and the `Config::Introspection::DEFAULT_MAX_FILES_PER_PATH` default (#434).
+
+### Fixed
+
+- Generated guidance no longer says `rails_get_schema` reflects the database; it can also read the schema files.
+- `rails_get_config`, `rails_get_stimulus` and `rails_get_view` descriptions say which introspector they need, since the default `:standard` preset leaves it out.
 
 ### Maintenance
 
