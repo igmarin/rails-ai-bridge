@@ -9,12 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Internal: registry manifest loading is consolidated into `Registry.load_manifest`, used by the five loading sites with one shared error contract and one place logging parse failures; behavior unchanged (#426).
-- Internal: the MCP tool wrappers share one `ServerContextInvoker` mixin for provider and tool context setup and error wrapping; tool output is unchanged (#427).
+- Internal: registry manifest loading is consolidated into `Registry.load_manifest`, used by the resolver, the MCP resources and tools, and the doctor check, with one shared error contract. Return values are unchanged; parse failures now all log as `Registry manifest load failed: ...` (#426).
+- Internal: the MCP tool wrappers share one `ServerContextInvoker` mixin that forwards the server context under the keyword each tool accepts; tool output is unchanged (#427).
 - Internal: outbound registry providers build their MCP transport through one `Registry::TransportFactory.build`, consolidating the address-pinned Faraday adapter wiring; the loopback spec now exercises it end-to-end (#428).
 - Internal: the "Key models" list in the context serializers is built by one `KeyModelLinesBuilder` collaborator across all four formats; generated output is unchanged (#429).
 - Internal: `RubydexAdapter::IncrementalIndexer` returns its own result object; the adapter's public API is unchanged (#430).
-- Internal: the per-path file-cap and truncation warnings across introspectors share one helper behind `Config::Introspection::DEFAULT_MAX_FILES_PER_PATH`; warnings are unchanged (#434).
+- `TestIntrospector` now logs one warning when `max_files_per_path` truncates its test helper list, as `PathResolver` already did. Both share one warning helper and the `Config::Introspection::DEFAULT_MAX_FILES_PER_PATH` default (#434).
 
 ### Maintenance
 

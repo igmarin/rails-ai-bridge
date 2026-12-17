@@ -114,7 +114,7 @@ RSpec.describe RailsAiBridge::Serializers::Providers::CodexSerializer do
         }
 
         output = described_class.new(context).call
-        expect(output).to include('...1 more')
+        expect(output.lines(chomp: true)).to include('- ...1 more — `rails_get_model_details(detail:"summary")`.')
       end
     end
   end
