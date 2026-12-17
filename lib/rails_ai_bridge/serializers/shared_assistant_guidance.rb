@@ -205,8 +205,8 @@ module RailsAiBridge
           rules_heading,
           '',
           '- **Conventions:** Follow the patterns listed in this document; they were detected from this codebase.',
-          '- **Schema:** Take column names, types, and relationships from the schema (`rails_get_schema`); it reflects the database, ' \
-          'while model code can omit columns.'
+          '- **Schema:** Take column names, types, and relationships from the schema (`rails_get_schema`), which reads the database ' \
+          'or the schema files; model code can omit columns.'
         )
         lines << "- **Match Architecture:** Align with the project's architectural style (#{arch_summary})." if arch_summary
         lines << "- **Verify Correctness:** Run #{ContextSummary.test_command_reference(context)} and `bundle exec rubocop` " \

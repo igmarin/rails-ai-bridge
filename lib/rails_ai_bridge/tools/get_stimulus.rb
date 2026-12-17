@@ -6,8 +6,9 @@ module RailsAiBridge
     # Hotwire wiring without reading every JavaScript controller file.
     class GetStimulus < BaseTool
       tool_name 'rails_get_stimulus'
-      description 'Get Stimulus controller information including targets, values, actions, outlets, and classes.
-      Optionally filter by controller name.'
+      description 'Get Stimulus controller information including targets, values, actions, outlets, and classes. ' \
+                  'Optionally filter by controller name. ' \
+                  'Needs the :stimulus introspector, which the default :standard preset leaves out.'
 
       input_schema(
         properties: {
