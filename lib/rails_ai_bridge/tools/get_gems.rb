@@ -6,7 +6,9 @@ module RailsAiBridge
     class GetGems < BaseTool
       tool_name 'rails_get_gems'
       description "Analyze the app's Gemfile.lock to identify notable gems, their categories (auth, jobs,
-      frontend, API, database, testing, deploy), and what they mean for the app's architecture."
+      frontend, API, database, files, testing, deploy), and what they mean for the app's architecture.
+      Use it to check what a feature can rely on. It lists notable gems only, so a gem missing here
+      is not proof that the app lacks it."
 
       input_schema(
         properties: {

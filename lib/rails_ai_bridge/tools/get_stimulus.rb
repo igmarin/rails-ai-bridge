@@ -7,7 +7,7 @@ module RailsAiBridge
     class GetStimulus < BaseTool
       tool_name 'rails_get_stimulus'
       description 'Get Stimulus controller information including targets, values, actions, outlets, and classes. ' \
-                  'Optionally filter by controller name. ' \
+                  'Optionally filter by controller name. Use it before editing Stimulus controllers or their data attributes. ' \
                   'Needs the :stimulus introspector, which the default :standard preset leaves out.'
 
       input_schema(
