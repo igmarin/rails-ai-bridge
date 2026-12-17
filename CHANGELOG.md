@@ -5,12 +5,6 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Fixed
-
-- A registry manifest that is valid JSON with the wrong shape (for example `[]` or `{"packs": []}`) no longer raises `TypeError` or `NoMethodError`: `rails ai:doctor` reports a schema validation failure and finishes its other checks, the registry MCP tools return a response, and `Registry.write_lockfile` raises an `ArgumentError` that names the file and the problem. A missing required field is also reported as a schema failure instead of invalid JSON (#441).
-
 ## [5.7.0] - 2026-12-17
 
 ### Changed
@@ -26,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Generated guidance no longer says `rails_get_schema` reflects the database; it can also read the schema files.
 - `rails_get_config`, `rails_get_stimulus` and `rails_get_view` descriptions say which introspector they need, since the default `:standard` preset leaves it out.
+- A registry manifest that is valid JSON with the wrong shape (for example `[]` or `{"packs": []}`) no longer raises `TypeError` or `NoMethodError`: `rails ai:doctor` reports a schema validation failure and finishes its other checks, the registry MCP tools return a response, and `Registry.write_lockfile` raises an `ArgumentError` that names the file and the problem. A missing required field is also reported as a schema failure instead of invalid JSON (#441).
 
 ### Maintenance
 
