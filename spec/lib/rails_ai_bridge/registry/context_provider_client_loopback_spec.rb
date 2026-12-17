@@ -40,11 +40,8 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
     chosen
   end
 
-  let(:mcp_server) do
-    MCP::Server.new(name: 'loopback', version: '1.0.0', tools: [EchoTool])
-  end
-
   let(:transport_app) do
+    mcp_server = MCP::Server.new(name: 'loopback', version: '1.0.0', tools: [EchoTool])
     MCP::Server::Transports::StreamableHTTPTransport.new(mcp_server, allowed_hosts: ['mcp.example.test'])
   end
 
@@ -70,12 +67,14 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
     )
   end
 
+  let(:auth_resolver) { nil }
+
   let(:client) do
     described_class.new(
       provider: provider,
       policy: policy,
       transport_factory: RailsAiBridge::Registry::TransportFactory.method(:build),
-      auth_resolver: nil,
+      auth_resolver: auth_resolver,
       timeout_seconds: 5,
       cleanup_deadline_seconds: 2.0
     )
@@ -125,6 +124,24 @@ RSpec.describe RailsAiBridge::Registry::ContextProviderClient do
 
       expect(result.status).to eq(:success), result.error&.message
       expect(result.content).to eq([{ 'type' => 'text', 'text' => 'ok: hello' }])
+    end
+
+    context 'with an auth resolver' do
+      let(:auth_resolver) { ->(_endpoint, _uri) { { 'Authorization' => 'Bearer fake-loopback-token' } } }
+
+      it 'sends the resolved header on every request the server receives' do
+        received_authorizations = []
+        allow(transport_app).to receive(:call).and_wrap_original do |original, env|
+          received_authorizations << env['HTTP_AUTHORIZATION']
+          original.call(env)
+        end
+
+        result = client.call_tool('echo_test', arguments: { 'message' => 'hello' })
+
+        expect(result.status).to eq(:success), result.error&.message
+        expect(received_authorizations).not_to be_empty
+        expect(received_authorizations).to all(eq('Bearer fake-loopback-token'))
+      end
     end
   end
 end

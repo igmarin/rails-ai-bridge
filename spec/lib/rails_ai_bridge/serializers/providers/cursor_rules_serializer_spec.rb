@@ -130,6 +130,18 @@ RSpec.describe RailsAiBridge::Serializers::Providers::CursorRulesSerializer do
     end
   end
 
+  it 'lists 30 models and counts the rest, including models that failed introspection' do
+    context[:models] = Array.new(32) { |i| ["Model#{i}", { associations: [], table_name: "t#{i}" }] }.to_h
+    context[:models]['Broken'] = { error: 'could not introspect' }
+
+    Dir.mktmpdir do |dir|
+      described_class.new(context).call(dir)
+      lines = File.readlines(File.join(dir, '.cursor', 'rules', 'rails-models.mdc'), chomp: true)
+      expect(lines.grep(/\A- Model\d+ /).size).to eq(30)
+      expect(lines).to include('- ...3 more')
+    end
+  end
+
   # A2 — dynamic test command
   it 'uses dynamic test command from context in project rule' do
     context[:tests] = { framework: 'minitest' }

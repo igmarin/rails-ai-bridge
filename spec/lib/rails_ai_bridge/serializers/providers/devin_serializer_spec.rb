@@ -68,6 +68,20 @@ RSpec.describe RailsAiBridge::Serializers::Providers::DevinSerializer do
     expect(zebra_pos).to be < aardvark_pos, 'expected ZebraModel before AardvarkModel'
   end
 
+  it 'lists 20 models and counts the rest' do
+    context = {
+      app_name: 'App', rails_version: '8.0', ruby_version: '3.4',
+      schema: {}, routes: {}, gems: {}, conventions: {},
+      models: Array.new(23) { |i| ["Model#{i}", { associations: [] }] }.to_h
+    }
+
+    lines = described_class.new(context).call.lines(chomp: true)
+    expect(lines.grep(/\A- Model\d+\z/).size).to eq(20)
+    expect(lines).to include('- ...3 more')
+    # The last line survives, so the character cap did not cut this output.
+    expect(lines.last).to eq('- Verify Correctness with `rubocop` and tests')
+  end
+
   # A2 — dynamic test command
   it 'uses dynamic test command based on framework' do
     context = {
