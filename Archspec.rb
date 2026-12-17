@@ -51,6 +51,7 @@ component :runtime_context, in: %w[
   lib/rails_ai_bridge/fingerprinter/**/*.rb
   lib/rails_ai_bridge/freshness_header.rb
   lib/rails_ai_bridge/instrumentation.rb
+  lib/rails_ai_bridge/server_context_invoker.rb
   lib/rails_ai_bridge/tasks/**/*.rb
   lib/rails_ai_bridge/tool_result_cache.rb
   lib/rails_ai_bridge/view_file_analyzer.rb

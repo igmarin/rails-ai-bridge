@@ -29,6 +29,8 @@ module RailsAiBridge
     # event. Caching, when enabled, is handled by the inner wrapper so cache
     # hit/miss events stay separate from the invocation event.
     class InstrumentedTool < SimpleDelegator
+      include ServerContextInvoker
+
       def initialize(tool_class)
         super
         @tool_class = tool_class
@@ -49,32 +51,6 @@ module RailsAiBridge
           payload[:error_class] = error.class.name
           raise
         end
-      end
-
-      private
-
-      def invoke_tool(arguments, server_context)
-        case @server_context_param
-        when :server_context
-          @tool_class.call(**arguments, server_context: server_context)
-        when :_server_context
-          @tool_class.call(**arguments, _server_context: server_context)
-        else
-          @tool_class.call(**arguments)
-        end
-      end
-
-      def detect_server_context_param(tool_class)
-        method_object = tool_class.method(:call)
-        parameters = method_object.parameters
-        keyish = %i[key keyreq].freeze
-        return :server_context if parameters.any? { |type, name| name == :server_context && keyish.include?(type) }
-        return :_server_context if parameters.any? { |type, name| name == :_server_context && keyish.include?(type) }
-        return :server_context if parameters.any? { |type, _| type == :keyrest }
-
-        nil
-      rescue NameError
-        nil
       end
     end
   end
