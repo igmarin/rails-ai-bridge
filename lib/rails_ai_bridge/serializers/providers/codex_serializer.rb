@@ -76,7 +76,7 @@ module RailsAiBridge
             '- Prefer the MCP tools over guessing the Rails structure.',
             '- Start with `detail:"summary"`, then drill into specifics.',
             "- Run #{ContextSummary.test_command_reference(context)} after behavior changes.",
-            '- Run `bundle exec rubocop --parallel` before finishing substantial code changes.',
+            '- If the project uses RuboCop, run `bundle exec rubocop --parallel` before finishing substantial code changes.',
             ''
           ]
         end
