@@ -6,6 +6,7 @@ module RailsAiBridge
     class GetConfig < BaseTool
       tool_name 'rails_get_config'
       description 'Get Rails application configuration including cache store, session store, timezone, middleware stack, and initializers. ' \
+                  'Use it for how the app is set up, not for database or route facts. ' \
                   'Needs the :config introspector, which the default :standard preset leaves out.'
 
       input_schema(

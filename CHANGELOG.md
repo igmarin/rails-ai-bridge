@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Generated guidance no longer says `rails_get_schema` reflects the database; it can also read the schema files.
 - `rails_get_config`, `rails_get_stimulus` and `rails_get_view` descriptions say which introspector they need, since the default `:standard` preset leaves it out.
+- Generated guidance asks for RuboCop only if the project uses it.
+- Six MCP tool descriptions say more about when to use them, their limits and what they leave out.
 
 ### Maintenance
 

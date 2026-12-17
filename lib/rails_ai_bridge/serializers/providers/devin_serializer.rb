@@ -81,7 +81,7 @@ module RailsAiBridge
           lines << '## Commands'
           lines << '- `bin/dev` — dev server'
           lines << ContextSummary.test_command_list_item(context)
-          lines << '- `bundle exec rubocop` — linter'
+          lines << '- `bundle exec rubocop` — linter, if the project uses it'
           lines << '- `rails db:migrate` — migrations'
           lines << ''
 
@@ -103,7 +103,7 @@ module RailsAiBridge
           lines << '- Schema as Source of Truth'
           lines << '- Respect Existing Logic'
           lines << '- Write Tests'
-          lines << '- Verify Correctness with `rubocop` and tests'
+          lines << '- Verify Correctness with tests, and `rubocop` if used'
 
           lines.join("\n")
         end

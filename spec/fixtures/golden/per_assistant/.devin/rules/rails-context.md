@@ -39,7 +39,7 @@ Detected architectural styles and common patterns:
 ## Commands
 - `bin/dev` — dev server
 - `bundle exec rspec` — run tests
-- `bundle exec rubocop` — linter
+- `bundle exec rubocop` — linter, if the project uses it
 - `rails db:migrate` — migrations
 
 ## MCP Tools (detail:"summary"|"standard"|"full")
@@ -59,4 +59,4 @@ Start with detail:"summary", then drill into specifics.
 - Schema as Source of Truth
 - Respect Existing Logic
 - Write Tests
-- Verify Correctness with `rubocop` and tests
+- Verify Correctness with tests, and `rubocop` if used

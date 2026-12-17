@@ -6,7 +6,8 @@ module RailsAiBridge
     class GetConventions < BaseTool
       tool_name 'rails_get_conventions'
       description 'Detect architectural patterns and conventions used in this Rails app. Returns architecture style, design patterns, ' \
-                  'directory structure, and config files present.'
+                  'directory structure, and config files present. Use it before adding a new kind of class. ' \
+                  'These are detected patterns, not rules the project has written down.'
 
       input_schema(properties: {})
 

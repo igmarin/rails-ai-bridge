@@ -64,7 +64,7 @@ _Regenerated files are snapshots. Re-merge team-specific performance, security, 
 - Prefer the MCP tools over guessing the Rails structure.
 - Start with `detail:"summary"`, then drill into specifics.
 - Run the test suite (confirm the command via `rails_get_test_info` or the CI config) after behavior changes.
-- Run `bundle exec rubocop --parallel` before finishing substantial code changes.
+- If the project uses RuboCop, run `bundle exec rubocop --parallel` before finishing substantial code changes.
 
 ## Performance & security (baseline)
 - Large or hot tables: mind indexes and N+1s; use `includes`, batching, and bounded queries — validate with `rails_get_schema` and real load patterns.

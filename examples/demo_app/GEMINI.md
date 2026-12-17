@@ -98,14 +98,14 @@ Core configuration files for this application:
 ## Commands
 - `bin/dev` — start dev server
 - Tests: confirm the command via `rails_get_test_info` or the CI config
-- `bundle exec rubocop` — run linter
+- `bundle exec rubocop` — run linter, if the project uses it
 - `rails db:migrate` — run pending migrations
 
 ## Rules
 
 - **Conventions:** Follow the patterns listed in this document; they were detected from this codebase.
 - **Schema:** Take column names, types, and relationships from the schema (`rails_get_schema`), which reads the database or the schema files; model code can omit columns.
-- **Verify Correctness:** Run the test suite (confirm the command via `rails_get_test_info` or the CI config) and `bundle exec rubocop` after changes to catch regressions and style issues.
+- **Verify Correctness:** Run the test suite (confirm the command via `rails_get_test_info` or the CI config) after changes, and `bundle exec rubocop` if the project uses RuboCop, to catch regressions and style issues.
 
 ---
 _This context file is auto-generated. Run `rails ai:bridge` to regenerate._

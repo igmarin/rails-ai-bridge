@@ -266,7 +266,7 @@ module RailsAiBridge
             '## Commands',
             '- `bin/dev` — start dev server',
             ContextSummary.test_command_list_item(context),
-            '- `bundle exec rubocop` — run linter',
+            '- `bundle exec rubocop` — run linter, if the project uses it',
             '- `rails db:migrate` — run pending migrations',
             ''
           ]
