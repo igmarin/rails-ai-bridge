@@ -28,9 +28,14 @@ RSpec.describe RailsAiBridge::Registry::TileManifest do
       },
       'deprecated_skills' => {
         'old-review' => {
-          'moved_to' => 'code-review',
+          'moved_to' => 'igmarin/rails-agent-skills',
+          'new_name' => 'code-review',
           'message' => 'Use code-review instead',
           'removed_in' => 'v2.0.0'
+        },
+        'gone-skill' => {
+          'moved_to' => nil,
+          'message' => 'Removed with no replacement.'
         }
       }
     }
@@ -100,7 +105,16 @@ RSpec.describe RailsAiBridge::Registry::TileManifest do
     end
 
     it 'parses deprecated moved_to' do
-      expect(tile.deprecated_skills['old-review'].moved_to).to eq('code-review')
+      expect(tile.deprecated_skills['old-review'].moved_to).to eq('igmarin/rails-agent-skills')
+    end
+
+    it 'parses deprecated new_name' do
+      expect(tile.deprecated_skills['old-review'].new_name).to eq('code-review')
+    end
+
+    it 'parses a null moved_to with no new_name' do
+      entry = tile.deprecated_skills['gone-skill']
+      expect([entry.moved_to, entry.new_name]).to eq([nil, nil])
     end
 
     it 'parses deprecated message' do

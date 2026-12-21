@@ -427,13 +427,17 @@ Example `directory.json` deprecation entry:
 {
   "deprecated_skills": {
     "old-code-review": {
-      "moved_to": "code-review",
+      "moved_to": "igmarin/rails-agent-skills",
+      "new_name": "code-review",
       "message": "Renamed to code-review in v2.0",
       "removed_in": "3.0.0"
     }
   }
 }
 ```
+
+`moved_to` is the tile `name` of the pack that holds the replacement; `new_name` is the replacement skill
+name and defaults to the old name. `"moved_to": null` means removed with no replacement.
 
 ### Dependency validation
 

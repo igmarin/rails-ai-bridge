@@ -25,12 +25,21 @@ module RailsAiBridge
     # Deprecation redirect entry for a renamed or moved skill.
     #
     # @!attribute [r] moved_to
-    #   @return [String] name of the skill this has been moved to
+    #   @return [String, nil] tile name of the pack that holds the replacement
+    #     (e.g. "igmarin/ruby-core-skills"), or nil when the skill was removed with no replacement
     # @!attribute [r] message
     #   @return [String] human-readable deprecation message
     # @!attribute [r] removed_in
     #   @return [String, nil] version in which this alias will be removed
-    DeprecatedEntry = Data.define(:moved_to, :message, :removed_in) do
+    # @!attribute [r] new_name
+    #   @return [String, nil] replacement skill name; nil means the skill kept its name
+    DeprecatedEntry = Data.define(:moved_to, :message, :removed_in, :new_name) do
+      # @param moved_to [String, nil]
+      # @param message [String]
+      # @param removed_in [String, nil]
+      # @param new_name [String, nil]
+      def initialize(moved_to:, message:, removed_in:, new_name: nil) = super
+
       # @return [Boolean]
       # :reek:NilCheck
       def removed_in? = !removed_in.nil?
@@ -116,7 +125,8 @@ module RailsAiBridge
           DeprecatedEntry.new(
             moved_to: entry_data.fetch('moved_to'),
             message: entry_data.fetch('message'),
-            removed_in: entry_data['removed_in']
+            removed_in: entry_data['removed_in'],
+            new_name: entry_data['new_name']
           )
         rescue KeyError => error
           raise ArgumentError, "Deprecated skill entry missing required field: #{error.key}"
