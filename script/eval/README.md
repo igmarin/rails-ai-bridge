@@ -58,7 +58,7 @@ ruby script/eval/run_questions.rb --score answers.json # score saved answers off
 
 `--live` is paid. It needs `gem install anthropic` (this gem's Gemfile deliberately leaves
 it out) and credentials (`ant auth login`, or set `ANTHROPIC_API_KEY`). It asks
-`claude-opus-5-5` each question twice: once with no context, once with
+`claude-opus-5-6` each question twice: once with no context, once with
 `examples/demo_app/CLAUDE.md` prepended (use `--context FILE` to pick another file). Get
 the owner's approval before running it.
 

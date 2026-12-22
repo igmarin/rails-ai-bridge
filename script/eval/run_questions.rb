@@ -20,7 +20,7 @@ require 'yaml'
 module Eval
   class RunQuestions
     ROOT = File.expand_path('../..', __dir__)
-    MODEL = 'claude-opus-5-5'
+    MODEL = 'claude-opus-5-6'
     SYSTEM = 'You answer questions about one Rails application. Answer in at most three sentences. ' \
              'If you cannot know the answer from what you were given, say so instead of guessing.'
 
