@@ -120,10 +120,11 @@ RSpec.describe RailsAiBridge::Registry::Resolver do
       expect(resolver.resolve_skill('non-existent')).to be_nil
     end
 
-    it 'handles deprecation redirect transparently' do
+    it 'redirects a renamed skill to new_name' do
       deprecated_skills = {
         'old-skill' => RailsAiBridge::Registry::DeprecatedEntry.new(
-          moved_to: 'new-skill',
+          moved_to: 'pack',
+          new_name: 'new-skill',
           message: 'Use new-skill instead',
           removed_in: 'v2.0.0'
         )
@@ -140,6 +141,63 @@ RSpec.describe RailsAiBridge::Registry::Resolver do
       expect(resolved).not_to be_nil
       expect(resolved.name).to eq('new-skill')
       expect(resolved.content).to eq('New skill')
+    end
+
+    it 'resolves a same-name move in the pack named by moved_to, even at lower priority' do
+      deprecated_skills = {
+        'moved-skill' => RailsAiBridge::Registry::DeprecatedEntry.new(
+          moved_to: 'igmarin/core', message: 'Moved to core.', removed_in: nil
+        )
+      }
+      rails_pack = create_temp_pack('igmarin/rails',
+                                    skills: { 'moved_skill' => { path: 'moved_skill', description: 'Stale', content: 'Stale copy' } },
+                                    deprecated_skills: deprecated_skills)
+      core_pack = create_temp_pack('igmarin/core',
+                                   skills: { 'moved_skill' => { path: 'moved_skill', description: 'Core', content: 'Core copy' } })
+
+      loaded_packs = [
+        RailsAiBridge::Registry::LoadedPack.new(name: 'rails', tile: rails_pack[:tile], base_path: rails_pack[:dir], priority: 10),
+        RailsAiBridge::Registry::LoadedPack.new(name: 'core', tile: core_pack[:tile], base_path: core_pack[:dir], priority: 20)
+      ]
+
+      resolved = described_class.new(loaded_packs).resolve_skill('moved-skill')
+
+      expect([resolved.name, resolved.pack, resolved.content]).to eq(['moved-skill', 'core', 'Core copy'])
+    end
+
+    it 'falls back to priority order when the moved_to pack is not loaded' do
+      deprecated_skills = {
+        'old-skill' => RailsAiBridge::Registry::DeprecatedEntry.new(
+          moved_to: 'igmarin/not-loaded', new_name: 'new-skill', message: 'Renamed.', removed_in: nil
+        )
+      }
+      pack = create_temp_pack('pack', skills: { 'new_skill' => { path: 'new_skill', description: 'New', content: 'New skill' } },
+                                      deprecated_skills: deprecated_skills)
+
+      loaded_packs = [
+        RailsAiBridge::Registry::LoadedPack.new(name: 'pack', tile: pack[:tile], base_path: pack[:dir], priority: 10)
+      ]
+
+      expect(described_class.new(loaded_packs).resolve_skill('old-skill')&.content).to eq('New skill')
+    end
+
+    it 'returns nil for a skill removed with no replacement and keeps the message' do
+      deprecated_skills = {
+        'gone-skill' => RailsAiBridge::Registry::DeprecatedEntry.new(
+          moved_to: nil, message: 'Removed with no replacement', removed_in: '9.0.0'
+        )
+      }
+      pack = create_temp_pack('pack', skills: { 'gone_skill' => { path: 'gone_skill', description: 'Old', content: 'Old copy' } },
+                                      deprecated_skills: deprecated_skills)
+
+      loaded_packs = [
+        RailsAiBridge::Registry::LoadedPack.new(name: 'pack', tile: pack[:tile], base_path: pack[:dir], priority: 10)
+      ]
+
+      resolver = described_class.new(loaded_packs)
+
+      expect(resolver.resolve_skill('gone-skill')).to be_nil
+      expect(resolver.check_deprecated('gone-skill')).to include('Removed with no replacement')
     end
 
     it 'blocks path traversal attacks' do

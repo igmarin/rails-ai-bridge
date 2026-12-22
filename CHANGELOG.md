@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Internal: pull requests are reviewed by ocr (open-code-review) with Claude; `scripts/ocr-review.sh` runs the same review locally.
 
+### Fixed
+
+- Deprecated-skill redirects follow the pack `deprecated_skills` convention: `moved_to` is the tile name of the pack that holds the replacement (for example `igmarin/ruby-core-skills`), and the optional `new_name` is the replacement skill name. `resolve_skill` looks up `new_name` (or the same name) in that pack first, then in all packs by priority. A `null` `moved_to` means the skill was removed: it resolves to nothing, and `check_deprecated` still returns the message. Before this, `moved_to` was used as the skill name, so every redirect in rails-agent-skills 9.0.0 failed. `DeprecatedEntry` gains an optional `new_name`.
+- `rails_resolve_skill` with `pack:` follows deprecated-skill redirects like a call without `pack:`. It returned the pinned pack's stale copy of a moved skill, and "not found" for a renamed one.
+
 ## [5.7.0] - 2026-12-17
 
 ### Changed

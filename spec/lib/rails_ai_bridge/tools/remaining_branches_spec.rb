@@ -192,7 +192,7 @@ RSpec.describe 'Remaining branch coverage' do
 
     context 'when pack-pinned resolution finds skill in different pack' do
       let(:skill) { build_resolved(name: 'code-review', pack: 'core', path: '/cache/code-review.md', content: '# Code Review') }
-      let(:pack) { RailsAiBridge::Registry::LoadedPack.new(name: 'rails', tile: nil, base_path: '/tmp', priority: 1) }
+      let(:pack) { RailsAiBridge::Registry::LoadedPack.new(name: 'rails', tile: RailsAiBridge::Registry::TileManifest.from_json('name' => 'pack', 'version' => '1.0.0'), base_path: '/tmp', priority: 1) }
       let(:resolver) { build_resolver(active_packs: [pack], list_skills: [skill], resolve_skill: skill) }
 
       before do
@@ -209,7 +209,7 @@ RSpec.describe 'Remaining branch coverage' do
 
     context 'when pack-pinned resolution falls back to priority-based' do
       let(:skill) { build_resolved(name: 'code-review', pack: 'core', path: '/cache/code-review.md', content: '# Code Review') }
-      let(:pack) { RailsAiBridge::Registry::LoadedPack.new(name: 'other', tile: nil, base_path: '/tmp', priority: 1) }
+      let(:pack) { RailsAiBridge::Registry::LoadedPack.new(name: 'other', tile: RailsAiBridge::Registry::TileManifest.from_json('name' => 'pack', 'version' => '1.0.0'), base_path: '/tmp', priority: 1) }
       let(:resolver) { build_resolver(active_packs: [pack], list_skills: [skill]) }
 
       before do

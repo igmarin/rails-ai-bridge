@@ -242,13 +242,16 @@ Each skill pack repository should have a `directory.json` at its root. Here is a
   },
   "deprecated_skills": {
     "review-rails-code": {
-      "moved_to": "code-review",
+      "moved_to": "rails-agent-skills",
+      "new_name": "code-review",
       "message": "Renamed to code-review in v1.1",
       "removed_in": "2.0.0"
     }
   }
 }
 ```
+
+In a `deprecated_skills` entry, `moved_to` is the `name` of the pack that holds the replacement, and `new_name` is the replacement skill name (leave it out when the name did not change). The bridge looks for the skill in that pack first, then in all loaded packs. `"moved_to": null` means the skill was removed with no replacement: it resolves to nothing and the tools report it as not found; `Resolver#check_deprecated` still returns the message.
 
 | Field | Type | Description |
 |-------|------|-------------|
