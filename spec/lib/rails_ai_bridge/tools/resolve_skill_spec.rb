@@ -129,7 +129,7 @@ RSpec.describe RailsAiBridge::Tools::ResolveSkill do
   describe 'with pack filter' do
     let(:loaded_pack) do
       instance_double(RailsAiBridge::Registry::LoadedPack,
-                      name: 'rails', tile: double(skills: {}, agents: {}),
+                      name: 'rails', tile: double(skills: {}, agents: {}, deprecated_skills: {}),
                       base_path: '/cache/rails', priority: 10)
     end
 
@@ -174,6 +174,70 @@ RSpec.describe RailsAiBridge::Tools::ResolveSkill do
 
       it 'falls back to priority-based resolution and includes the pack name' do
         expect(content).to include('rails')
+      end
+    end
+  end
+
+  # ── pack-pinned deprecation redirects (real resolver) ──────────────────────
+
+  describe 'with pack filter and a deprecated name' do
+    let(:params) { { name: 'old-skill', pack: 'rails' } }
+    let(:skills) { { rails: { 'old-skill' => 'Stale copy' }, core: { 'old-skill' => 'Core copy' } } }
+    let(:redirect) { { 'moved_to' => 'igmarin/core', 'message' => 'Moved.' } }
+
+    let(:root) { Dir.mktmpdir }
+
+    after { FileUtils.remove_entry(root) }
+
+    before do
+      packs = [
+        real_pack('rails', 10, skills[:rails], 'old-skill' => redirect),
+        real_pack('core', 20, skills[:core])
+      ]
+      allow(RailsAiBridge::Registry).to receive(:build_resolver).and_return(RailsAiBridge::Registry::Resolver.new(packs))
+    end
+
+    def real_pack(name, priority, skills, deprecated = {})
+      base = File.join(root, name)
+      FileUtils.mkdir_p(base)
+      entries = skills.to_h do |skill, text|
+        File.write(File.join(base, "#{skill}.md"), text)
+        [skill, { 'path' => "#{skill}.md" }]
+      end
+      manifest = { 'name' => "igmarin/#{name}", 'version' => '1.0.0', 'skills' => entries, 'deprecated_skills' => deprecated }
+      tile = RailsAiBridge::Registry::TileManifest.from_json(manifest)
+      RailsAiBridge::Registry::LoadedPack.new(name: name, tile: tile, base_path: base, priority: priority)
+    end
+
+    it 'follows a same-name move instead of returning the stale copy of the pinned pack' do
+      expect(content).to include('Core copy', 'was found in pack `core`, not `rails`')
+      expect(content).not_to include('Stale copy')
+    end
+
+    context 'when the skill was renamed and the old name is in no catalog' do
+      let(:redirect) { { 'moved_to' => 'igmarin/core', 'new_name' => 'new-skill', 'message' => 'Renamed.' } }
+      let(:skills) { { rails: {}, core: { 'new-skill' => 'Renamed copy' } } }
+
+      it 'follows the rename' do
+        expect(content).to include('Renamed copy')
+      end
+    end
+
+    context 'when the skill was removed with no replacement' do
+      let(:redirect) { { 'moved_to' => nil, 'message' => 'Removed.' } }
+      let(:skills) { { rails: { 'old-skill' => 'Stale copy' }, core: {} } }
+
+      it 'reports it as not found' do
+        expect(content).to include('not found')
+      end
+    end
+
+    context 'when another pack deprecates a name the pinned pack still serves' do
+      let(:params) { { name: 'old-skill', pack: 'core' } }
+      let(:redirect) { { 'moved_to' => nil, 'message' => 'Removed.' } }
+
+      it 'returns the pinned pack copy' do
+        expect(content).to include('Core copy')
       end
     end
   end

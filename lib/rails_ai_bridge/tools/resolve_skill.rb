@@ -78,27 +78,21 @@ module RailsAiBridge
       end
       private_class_method :manifest_path
 
+      # Tries the pinned pack first, then every pack by priority. A pinned pack that
+      # deprecates the name is skipped, so the full resolver can follow the redirect.
+      #
       # @api private
       def self.resolve(resolver, name:, pack:, type:)
-        if pack
-          # Pack-pinned resolution: find all matches and select the one from the requested pack
-          all = type == 'agent' ? resolver.list_agents : resolver.list_skills
-          return nil unless all.any? { |s| s.name == name }
+        method = type == 'agent' ? :resolve_agent : :resolve_skill
 
-          # Re-resolve using the resolver to get content — try pack-specific lookup
-          resolver.active_packs
-                  .select { |p| p.name == pack }
-                  .each do |loaded_pack|
-            method = type == 'agent' ? :resolve_agent : :resolve_skill
-            candidate = single_pack_resolver(loaded_pack).public_send(method, name)
-            return candidate if candidate
-          end
+        resolver.active_packs.select { |loaded_pack| loaded_pack.name == pack }.each do |loaded_pack|
+          next if method == :resolve_skill && loaded_pack.tile.deprecated_skills.key?(name)
 
-          # Fall back to priority-based resolution if pack filter found nothing
-          type == 'agent' ? resolver.resolve_agent(name) : resolver.resolve_skill(name)
-        else
-          type == 'agent' ? resolver.resolve_agent(name) : resolver.resolve_skill(name)
+          candidate = single_pack_resolver(loaded_pack).public_send(method, name)
+          return candidate if candidate
         end
+
+        resolver.public_send(method, name)
       end
       private_class_method :resolve
 
