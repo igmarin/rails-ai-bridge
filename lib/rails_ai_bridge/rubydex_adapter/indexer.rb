@@ -7,6 +7,18 @@ module RailsAiBridge
     # Scans a project root for +.rb+ files, excluding common
     # non-source directories, creates a graph, indexes all
     # matching files, and resolves references.
+    #
+    # == Deliberately uncapped
+    #
+    # +source_files+ skips the +max_files_per_path+ cap on purpose. Its list
+    # never reaches generated context: it only feeds +Rubydex::Graph+, and
+    # every query surface bounds its own output (+RubydexAdapter#search+
+    # +max_results+, +RelatedModels::LIMIT+, per-model +get_declaration+).
+    # Capping the index would silently drop declarations in apps with more
+    # than the cap's worth of +.rb+ files and make semantic enrichment
+    # answer wrongly without warning - the silent-truncation failure mode
+    # this project avoids elsewhere. Index cost is controlled by
+    # incremental reindexing and the +rubydex_*+ config instead.
     class Indexer
       EXCLUDED_DIRS = %w[node_modules tmp log vendor .git .bundle].freeze
 
@@ -31,6 +43,8 @@ module RailsAiBridge
       end
 
       # Collects all non-excluded Ruby source files under the project root.
+      #
+      # Uncapped by design - see "Deliberately uncapped" above.
       #
       # @param root [String] the project root directory path
       # @return [Array<String>] absolute file paths
