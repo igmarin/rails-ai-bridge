@@ -11,14 +11,18 @@ module RailsAiBridge
     # == Deliberately uncapped
     #
     # +source_files+ skips the +max_files_per_path+ cap on purpose. Its list
-    # never reaches generated context: it only feeds +Rubydex::Graph+, and
-    # every query surface bounds its own output (+RubydexAdapter#search+
-    # +max_results+, +RelatedModels::LIMIT+, per-model +get_declaration+).
-    # Capping the index would silently drop declarations in apps with more
-    # than the cap's worth of +.rb+ files and make semantic enrichment
-    # answer wrongly without warning - the silent-truncation failure mode
-    # this project avoids elsewhere. Index cost is controlled by
-    # incremental reindexing and the +rubydex_*+ config instead.
+    # never reaches generated context: it only feeds +Rubydex::Graph+. The
+    # context-facing readers bound their own slices - +RubydexAdapter#search+
+    # (+max_results+), +RelatedModels+ (LIMIT), +SemanticIntrospector+
+    # (+first(MAX_HOTSPOTS)+, +first(MAX_PATTERN_DECLARATIONS)+, inheritance
+    # tree +first(15)+) - while the adapter's bulk surfaces (+all_declarations+,
+    # +descendants+, +ancestors+, +constant_references+) are uncapped and only
+    # ever consumed through those bounded slices. Capping the index would
+    # silently drop declarations in apps with more than the cap's worth of
+    # +.rb+ files and make semantic enrichment answer wrongly without
+    # warning - the silent-truncation failure mode this project avoids
+    # elsewhere. Index cost is controlled by incremental reindexing and the
+    # +rubydex_*+ config instead.
     class Indexer
       EXCLUDED_DIRS = %w[node_modules tmp log vendor .git .bundle].freeze
 
